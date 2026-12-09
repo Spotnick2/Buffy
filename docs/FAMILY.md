@@ -161,7 +161,7 @@ pet filters), apart from how they reach their settings. The exceptions:
 |---|---|---|---|---|---|
 | Reopen a hidden window for a detected aura, combat latch | yes | no (#150) | no in combat (#91, PR #93) | n/a | step 1 fixes |
 | Saved scope of settings | account, by class | account (and **`pos`** account-wide), legacy adoption | per character | per character | intentionally different |
-| Learned-duration key | Interface | build | build | build | planned adoption (#151/#92/#75) |
+| Learned-duration key | Interface | build | build | build | planned adoption (priestly#151, Magely#92, Wildly#68: in Wildly's release with the r40 pin, before the pilot) |
 | Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |
 | Test preview, merchant restock, `showReagents`, `growDirection`, `frameScale`, GlassUI look | yes, **pending acceptance** (#7-#11: no Druid purchase was due on 70959; more than one merchant stack is unmeasured) | `frameScale` only (0.70-2.00) | no | no | planned, existing issues (priestly#119-122, Magely#57, Wildly#50) |
 | Druid Mark of the Wild in game | confirmed on 70532; the five Thorns modes and Gift **pending acceptance** | | | in use | `docs/ACCEPTANCE.md` |

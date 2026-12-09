@@ -13,9 +13,11 @@
 Libs\LibGlass-1.0\LibGlass-1.0.xml
 Libs\LibGroupBuffs-1.0\LibGroupBuffs-1.0.xml
 BuffyCompat.lua
+Family/Family.lua
+Family/Druid.lua
 Classes/Priest.lua
-Classes/Druid.lua
 Classes/Mage.lua
+BuffyFamily.lua
 BuffyConfig.lua
 BuffyAppearance.lua
 BuffyOptions.lua

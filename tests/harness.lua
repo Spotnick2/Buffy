@@ -17,13 +17,16 @@ H.read = read
 function H.check(ok, msg) check(ok, msg or "assertion") end
 function H.eq(a, b, msg) eq(a, b, msg or "values") end
 function H.near(a, b, msg) H.check(type(a) == "number" and math.abs(a-b)<0.0001, msg) end
-local function xml(root, path)
+-- The client passes every file of one addon the same two values: its folder name
+-- and one private table, a different one per addon (embedded libraries included).
+-- Family/ files rely on that table (docs/FAMILY.md), so a load gets one `ns`.
+local function xml(root, path, ns)
     local dir = path:match("^(.*/)") or ""
     local s = read(root .. "/" .. path):gsub("<!%-%-.-%-%->", "")
     for tag, file in s:gmatch('<(%a+)%s+file="([^"]+)"') do
         local p = dir .. file:gsub("\\", "/")
-        if tag == "Include" then xml(root,p)
-        elseif tag == "Script" then assert(loadfile(root .. "/" .. p))("Buffy", {}) end
+        if tag == "Include" then xml(root, p, ns)
+        elseif tag == "Script" then assert(loadfile(root .. "/" .. p))("Buffy", ns) end
     end
 end
 function H.load(class, suite, beforeLogin)
@@ -35,10 +38,12 @@ function H.load(class, suite, beforeLogin)
     WoW.reset()
     Buffy, LibStub, BuffyDB, BuffyAccountDB = nil, nil, nil, nil
     GlassUI = suite and { Suite = suite } or nil
-    xml(glass, "LibGlass-1.0.xml")
-    xml(library, "LibGroupBuffs-1.0.xml")
+    local ns = {}
+    H.ns = ns
+    xml(glass, "LibGlass-1.0.xml", ns)
+    xml(library, "LibGroupBuffs-1.0.xml", ns)
     for line in read("Buffy.toc"):gmatch("[^\n]+") do
-        if line:match("^[^#].*%.lua$") then assert(loadfile(line))("Buffy", {}) end
+        if line:match("^[^#].*%.lua$") then assert(loadfile(line))("Buffy", ns) end
     end
     if beforeLogin then beforeLogin() end
     WoW.dispatch("ADDON_LOADED", "Buffy")

@@ -6,8 +6,12 @@ Author: Spotnick. CurseForge project: 1760483. Lua 5.1 only; Vanilla content on 
 ## Architecture
 
 - BuffyCompat.lua is the only library bootstrap and reporter. It requires LibGroupBuffs minor 40 (`NEEDS_MINOR`, kept equal to the `.pkgmeta` pin).
-- Classes/Priest.lua, Druid.lua, Mage.lua contain definitions, defaults, instance data,
-  targeting rules, spec appearance, and reagent data adapted from the original addons.
+- Family/Druid.lua (#86) and Classes/Priest.lua, Mage.lua contain definitions, defaults, instance
+  data, targeting rules, spec appearance, and reagent data adapted from the original addons.
+  Family/ files are factories registered in the addon's private table (Family/Family.lua,
+  `F.API`); BuffyFamily.lua builds Buffy's host (`Get`, `IsBuffEnabled`, `API`) and fills
+  `B.classes` from them. A Family/ file never touches a global or saved variables
+  (docs/FAMILY.md). Priest and Mage move there in their own milestones.
 - Buffy.lua selects one class at ADDON_LOADED, creates exactly one engine/UI/visibility
   controller for supported classes, and owns the event dispatcher and /buffy command.
 - BuffyConfig.lua owns every saved write. BuffyAccountDB.classes stores profiles by class

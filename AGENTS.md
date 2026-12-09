@@ -50,6 +50,11 @@ pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r40 -LibGlass .work/LibGlass-r13
 pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r40 -LibGlass .work/LibGlass-r13
 ```
 
+Family/'s copy tooling (docs/FAMILY.md): `bash Tools/family/export.sh <standalone> <CLASS>...`
+writes a standalone's Family/, family.pin and tests/verify_family.sh from a commit on Buffy's
+main; the standalone's CI runs verify_family.sh. Both are tested by tests/test_family_tools.sh
+(run.ps1 and CI run it). Never edit Family/ in a standalone.
+
 The companion changes are merged (LibGroupBuffs #69 and #70, GlassUI #160). The .work
 worktrees above sit at the declared pins; any checkout at those pins will do, and the runner
 reports whether each library matches its pin. tests/check_package.py checks a staged directory

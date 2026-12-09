@@ -46,9 +46,20 @@ jobs:
         env:
           FOREVERPROBE_OPTIONAL: "1"   # ForeverProbe is private and local: the probe test runs locally
         run: |
+          shopt -s nullglob   # a tag older than Family/ (#86) has no Family/*.lua
           luac5.1 -p Buffy*.lua Classes/*.lua Family/*.lua Tools/BuffyProbe/BuffyProbe.lua "$LIBGROUPBUFFS/LibGroupBuffs.lua"
           for f in tests/test_*.lua; do lua5.1 "$f"; done
+      # The tools' own tests run on the revision they test: every push, PR and
+      # tag push. A manual retry checks out an older tag, which may predate
+      # them; it only re-checks that tag's package below (#88).
+      - name: Tool tests
+        if: inputs.tag == ''
+        env:
+          LUA: lua5.1
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
           bash tests/test_family_tools.sh
+          python3 tests/test_check_package.py
       - name: Only the requested tag at HEAD
         if: inputs.tag != ''
         env:
@@ -62,8 +73,19 @@ jobs:
         uses: BigWigsMods/packager@e50a250f8705041e40f2fa1ddcb280a686d65aa0
         with:
           args: -d
+      # The package against the checked-out source (#88). The checker and the
+      # extras list come from the workflow's commit, as release_files.sh does,
+      # so a manual retry of an older tag runs today's checker; a tag that has
+      # its own tests/package.txt uses that one.
       - name: Verify exact runtime contents
-        run: python3 tests/check_package.py .release/*.zip --lua lua5.1
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+        run: |
+          git show "$GITHUB_SHA:tests/check_package.py" > "$RUNNER_TEMP/check_package.py"
+          git show "$GITHUB_SHA:tests/package.txt" > "$RUNNER_TEMP/package.txt"
+          set -- --repo . --lua lua5.1 --extras "$RUNNER_TEMP/package.txt"
+          if [ -n "$VERSION" ]; then set -- "$@" --version "$VERSION"; fi
+          python3 "$RUNNER_TEMP/check_package.py" .release/*.zip "$@"
       - name: Build release notes and release.json
         env:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}

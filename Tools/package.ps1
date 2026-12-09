@@ -17,7 +17,11 @@ if (Test-Path -LiteralPath $addon) {
     throw "Package destination already exists: $addon. Choose a new -Destination or remove that staging folder."
 }
 $toc = Get-Content -LiteralPath (Join-Path $repo 'Buffy.toc')
-$own = @('Buffy.toc', 'Media/Logo.tga', 'LICENSE', 'THIRD_PARTY_NOTICES.md') + @($toc |
+# The files the TOC doesn't load come from tests/package.txt, the list
+# tests/check_package.py checks a package against (#88).
+$extras = @(Get-Content -LiteralPath (Join-Path $repo 'tests/package.txt') |
+    ForEach-Object { ($_ -split '#', 2)[0].Trim() } | Where-Object { $_ })
+$own = @('Buffy.toc') + $extras + @($toc |
     ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[^#].*\.lua$' })
 $libFiles = & $Lua (Join-Path $repo 'tests/libfiles.lua') $Library ship $LibGlass
 if ($LASTEXITCODE -ne 0) { throw 'LibGroupBuffs manifest failed.' }
@@ -44,6 +48,8 @@ foreach ($item in $copies) {
     Copy-Item -LiteralPath $item.source -Destination $target
 }
 $tocPath = Join-Path $addon 'Buffy.toc'
+# -NoNewline: Get-Content -Raw keeps the TOC's own final newline, and
+# Set-Content would add a second one, which check_package.py rejects (#88).
 (Get-Content -LiteralPath $tocPath -Raw).Replace('@project-version@', 'dev') |
-    Set-Content -LiteralPath $tocPath -Encoding utf8
+    Set-Content -LiteralPath $tocPath -Encoding utf8NoBOM -NoNewline
 Write-Host "Staged $($copies.Count) runtime files in $addon"

@@ -1,0 +1,5 @@
+# Files Buffy ships that Buffy.toc does not load (tests/check_package.py, Buffy #88).
+# One path per line; the standalones keep their own list.
+Media/Logo.tga
+LICENSE
+THIRD_PARTY_NOTICES.md

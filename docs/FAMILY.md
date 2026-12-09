@@ -181,7 +181,8 @@ pet filters), apart from how they reach their settings. The exceptions:
 - No global names collide. Each standalone defines `X_*` functions; Buffy defines none.
 - If a standalone loaded Buffy's `Classes/*.lua` unchanged, it would reuse the global `Buffy`
   table (`BuffyCompat.lua:22` does `Buffy = Buffy or {}`), and overwrite `Buffy.classes.<CLASS>`
-  in the real Buffy. That's why a `Family/` file never touches a global.
+  in the real Buffy. That's why a `Family/` file never creates or writes an addon-owned global
+  (it still calls the client's API, such as `UnitExists`).
 - Wildly at r39: `Settings.New` fails without `measuredOnBuild`; only r40 accepts it missing.
   Dropping the build notice (Wildly#68) therefore needs the r40 pin. The pilot starts after it.
 

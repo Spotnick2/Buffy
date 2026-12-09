@@ -1,0 +1,239 @@
+# The addon family: what Buffy owns, and how the standalones get it
+
+Decision record for [#85](https://github.com/Spotnick2/Buffy/issues/85), under the family audit
+[#84](https://github.com/Spotnick2/Buffy/issues/84). Status: **proposed**. The owner approves it on
+its PR. Until then nothing below is in force, and no code moves.
+
+## Why
+
+Buffy, Priestly, Magely and Wildly share LibGroupBuffs, so the engine, aura reads, secure clicks
+and the window are written once. Everything above the library is still written four times: the
+buff definitions, defaults, targeting rules, instance lists, reagents, and the event handling that
+decides when the window should reconsider itself. Fixes made in one addon don't reach the others.
+The audit found two that never left Buffy: a detect-mode window that never reopens
+(priestly#150, Magely#91), and the candle for each Prayer (priestly#49). A library pin bump
+can't carry them, because the bugs aren't in the library.
+
+## Who owns what
+
+| Layer | Owner | Holds | Never holds |
+|---|---|---|---|
+| Engine and UI | **LibGroupBuffs** | compat API, aura reads, buff engine, secure click mapping, window, popovers, preview, visibility controller, settings write mechanics | anything that knows a class, a spell list or an addon's saved data |
+| Class behaviour | **Buffy**, in `Family/` | per class: definitions, defaults, targeting (`membersFor`, tank lists, pet rules), instance registry, reagents (footer, restock), spec appearance, the flags the host reads (`reopenForAura`, `enabledKeys`, `modeKeys`, ...) | saved variables, slash commands, product names, chat text, anything Buffy-only |
+| Common host policy | **Buffy**, in `Family/` (second milestone) | event routing that every host repeats: aura → visibility with the combat latch, roster and talent forgetting, spell refresh | storage, options layout |
+| Product | **each addon** (its adapter) | TOC, identity (title, CurseForge/Wago ids), slash commands, saved-data schema and every saved write, migrations, options panel, reporter text, declared product differences | its own copy of class behaviour |
+
+Class-specific behaviour doesn't move into LibGroupBuffs just to remove duplication: the library
+stays class-agnostic.
+
+## How the code is shared: a pinned copy
+
+**Chosen:** each standalone carries a **byte-for-byte copy** of Buffy's `Family/` files. A pin
+file names the Buffy commit the copy came from, and CI proves the copy matches that commit.
+
+```
+Wildly/
+  Family/Family.lua      -- copied from Buffy, never edited here
+  Family/Druid.lua       -- copied from Buffy, never edited here
+  family.pin             -- sha=<40-hex Buffy commit>, files=Family/Family.lua Family/Druid.lua
+```
+
+- **Update:** one Buffy-owned script copies the chosen classes' files from a Buffy commit and
+  writes `family.pin`. It's the only way the copy changes. Each consumer PR is a pin bump plus
+  whatever its adapter needs. The pin names a commit merged on Buffy's `main`.
+- **Verify:** a consumer CI step fetches Buffy at the pinned sha (the way `tests/fetch_kit.sh`
+  fetches WowTestKit). For **exactly** the files the pin lists, it compares the git blob ids at
+  the pin with the consumer's committed ones. A missing, extra or edited file fails, and so does a
+  sha that can't be fetched (a history rewrite, lost access), with that reason. Blob ids rather
+  than working-tree bytes, because Windows checkouts convert line endings (`Classes/Druid.lua` is
+  `i/lf w/crlf` here today). Both repos also add `Family/*.lua text eol=lf` to `.gitattributes`.
+  Installed copies are unaffected by any of this: it's a repository check.
+- **Package and deploy:** the consumer's package check (#88) compares the packaged `Family/`
+  files with the verified sources, under the packager's existing line-ending allowance.
+  `family.pin` is repository metadata, excluded in `.pkgmeta`. Deploy helpers that copy only
+  root-level `*.lua` (Wildly's `Tools/deploy.ps1:126`) must follow the TOC's paths instead.
+  That's part of each consumer's adoption PR, tested against a staging folder.
+- **Provenance:** `family.pin` holds the Buffy commit. `Family/Family.lua` holds `FAMILY_API`, an
+  integer that changes only when the recipe interface breaks. The sha already identifies it, so
+  the pin doesn't repeat it. The adapter refuses to start on an API it doesn't know, and says so,
+  like `NEEDS_MINOR` does for the library.
+
+**Rejected:**
+- **Building every addon's ZIP from Buffy.** Every repo already has its own release workflow,
+  CurseForge/Wago project, tag webhook, changelog and issue tracker. Moving packaging to Buffy
+  rewrites all four release paths, and couples releases that should keep their own pace.
+- **A `.pkgmeta` external pointing at Buffy.** CurseForge's packager builds no file for a
+  `commit:` pin (Buffy v0.1.1-alpha1/-alpha2, see `.pkgmeta`), so it would need a Buffy tag for
+  every change. It would fetch the whole Buffy repo, and CurseForge's packager ignores the
+  fetched repo's own ignore list (Priestly v2.0.6 shipped 46 library files instead of 7). The
+  shipped bytes would also never appear in the consumer's own diff.
+- **A LibStub library ("LibBuffyFamily").** LibStub loads one copy per client: the newest minor
+  wins. With Buffy and Wildly both installed, Wildly would then run Buffy's newer Druid rules,
+  or the reverse, unreviewed. Class rules aren't a generic library.
+
+## The recipe interface
+
+A `Family/` file registers a **factory** in the private table the client gives each addon, never
+in a global:
+
+```lua
+local _, ns = ...
+local F = ns.family            -- created by Family/Family.lua, loaded first
+
+F.recipes.DRUID = function(host)
+    -- host.Get(key), host.IsBuffEnabled(id), host.API (LibGroupBuffs' compat table)
+    local DEFS = { ... }       -- built fresh on every call
+    local C = {}
+    ...
+    return C                   -- the table Buffy's Classes/Druid.lua builds today
+end
+```
+
+- **No shared recipe state.** The client passes each addon its own `ns` (the same table to every
+  file of that addon, a different one to each addon). So Buffy's copy and Wildly's copy are
+  separate closures even at different revisions. Each factory call builds new `DEFS`, defaults,
+  caches and callbacks. The engine keeps `host.defs` and writes into its entries when spells
+  refresh, so two hosts must never share them. The test gives two Druid factories different
+  hosts, refreshes one engine, and checks that the other's nested definitions and cached
+  targeting still give their own results. This covers **recipe-owned** state only. The library is
+  one LibStub copy and its `lib.API` is shared (`rankUnreadable`, for one). That stays
+  LibGroupBuffs' to keep correct, under its #107 coexistence tests. Recipes look API methods up
+  at call time.
+- **The host interface is what Buffy's class files use today:** `Get`, `IsBuffEnabled` and `API`
+  (counted in `Classes/*.lua` at b55379f). Anything new goes through `host` too, and raises
+  `FAMILY_API` if an existing field changes meaning.
+- **No saved data in a recipe.** A recipe returns defaults and pure rules (for example
+  `C.normalize(key, value)`, Thorns' enabled rule), and reads settings through `host.Get`. Where
+  they're stored, when a repair is written back, their scope and their migrations stay the
+  adapter's: BuffyAccountDB by class, PriestlyDB account-wide with legacy character adoption,
+  MagelyDB and WildlyDB per character. An adapter seeds **only the keys it already stores**. Buffy's
+  extra Druid defaults (`autoBuyGift`, `giftTarget`, `growDirection`, `showReagents`,
+  `frameScale`) don't appear in WildlyDB through adoption.
+- **Text is the adapter's.** A recipe gives data, and the adapter words it. The title
+  (Buffy's Mage appearance hard-codes `Buffy` at `Classes/Mage.lua:87`; Magely shows `Magely` in
+  the same spec colour) and the unknown-instance and spell warnings: the shared rule reports the
+  name and map id once, and the adapter writes the sentence.
+- **Allowed differences are declared, not forked.** A product difference is either an option
+  the recipe reads through `host` with a declared default, or a row in the table below with its
+  issue. Anything else is drift, and the byte check stops it at the source.
+- **The tests load a TOC the way the client does.** `tests/harness.lua` passes a new `{}` to every
+  file today. It must pass one table per addon, or `Family/` can't work under test. That's the
+  pilot's first change.
+
+## What differs today
+
+Read at Buffy b55379f, Wildly c29f92a, Magely 07fc580 and Priestly 4e299cf (#84's audited mains).
+The Druid part comes from the Wildly session's read
+([Wildly#75 comment](https://github.com/Spotnick2/Wildly/issues/75#issuecomment-7559555577)).
+
+### Class rules that aren't in `Classes/` yet
+
+Buffy's class files aren't the whole class yet. These rules sit in Buffy's host and move into
+`Family/` with their class, or with the host-policy module:
+
+| Rule | Today | Moves to |
+|---|---|---|
+| always / detect / instance visibility, with the unknown-instance message | `BuffyConfig.lua:139-179` (`B.IsVisible`), reading `engine:ReadAura`, `B.Say` | `Family/Family.lua` (`F.ShowRule(host, C)`), with Mage |
+| Amplify/Dampen instance columns 3 and 4 | `BuffyConfig.lua:79-80` | `Family/Mage.lua` (`C.instanceColumn`) |
+| `thornsMode` repair; Thorns on unless `"disabled"` | `BuffyConfig.lua:84`, `:134` | `Family/Druid.lua` (pilot) |
+| Shadow in battlegrounds (`shadowInBG`) | `BuffyConfig.lua:142-145`, `BuffyOptions.lua:196-200` | `Family/Priest.lua` |
+| Spell name and rank warnings | `Buffy.lua:13-28` | host policy (wording stays the adapter's) |
+
+So the host interface grows by milestone: `Get`, `IsBuffEnabled`, `API` for the Druid pilot, then
+`engine` (for `ReadAura`) and `Say` with the visibility rule.
+
+### Class code: the same nearly everywhere
+
+The definitions, targeting, spec icons, appearance, footer reagents and instance tables of all three
+standalones match Buffy's `Classes/` files (empty diffs for `DEFS`, `INSTANCE_DB`, `SPECS`, the
+pet filters), apart from how they reach their settings. The exceptions:
+- **Priest candles:** Priestly shows one candle chosen by the Fortitude rank only (priestly#49);
+  Buffy chooses per Prayer. Fixed in step 1 of #84, before any migration.
+- **Druid Thorns:** Wildly repairs an invalid `thornsMode` when reading it. Buffy repairs it once
+  at init. The result is the same after init.
+
+### Host behaviour
+
+| | Buffy | Priestly | Magely | Wildly | Column |
+|---|---|---|---|---|---|
+| Reopen a hidden window for a detected aura, combat latch | yes | no (#150) | no in combat (#91, PR #93) | n/a | step 1 fixes |
+| Saved scope of settings | account, by class | account (and **`pos`** account-wide), legacy adoption | per character | per character | intentionally different |
+| Learned-duration key | Interface | build | build | build | planned adoption (#151/#92/#75) |
+| Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |
+| Test preview, merchant restock, `showReagents`, `growDirection`, `frameScale`, GlassUI look | yes, **pending acceptance** (#7-#11: no Druid purchase was due on 70959; more than one merchant stack is unmeasured) | `frameScale` only (0.70-2.00) | no | no | planned, existing issues (priestly#119-122, Magely#57, Wildly#50) |
+| Druid Mark of the Wild in game | confirmed on 70532; the five Thorns modes and Gift **pending acceptance** | | | in use | `docs/ACCEPTANCE.md` |
+| Instance matching | `mapID` then name, per check | `mapID` then name, per zone | name only, per zone | n/a | #87 |
+| Instances tab: select/deselect all, reset | no | yes | reset | n/a | intentionally different, for now |
+| Slash: `opt` alias, detailed `pos`, live click legend in help, unknown word toggles | no | yes | yes | yes | product (adapter) |
+| Green `settingsLoaded` filter | no (the comment at `BuffyCompat.lua:37` says it should) | yes | yes | yes | product |
+| Class gate (nothing on another class) | yes | **no**: defaults, panel, instance detector and slash run on every class | yes | yes | Priestly's adapter, under #151 |
+| Opacity slider | 0-1 by 0.01 | 0.20-1 by 0.05 | same | same | product |
+
+### Loading them together today
+
+- LibStub runs one LibGroupBuffs: the newest loaded. With Buffy installed (r40), the three
+  standalones run r40 code, not their r39 pin. Shared library tables such as
+  `API.rankUnreadable` are keyed by spell name, so Buffy and Priestly both write Prayer of
+  Fortitude there. That's the library's to keep correct (LibGroupBuffs #107's coexistence tests).
+- No global names collide. Each standalone defines `X_*` functions; Buffy defines none.
+- If a standalone loaded Buffy's `Classes/*.lua` unchanged, it would reuse the global `Buffy`
+  table (`BuffyCompat.lua:22` does `Buffy = Buffy or {}`), and overwrite `Buffy.classes.<CLASS>`
+  in the real Buffy. That's why a `Family/` file never touches a global.
+- Wildly at r39: `Settings.New` fails without `measuredOnBuild`; only r40 accepts it missing.
+  Dropping the build notice (Wildly#68) therefore needs the r40 pin. The pilot starts after it.
+
+## Running Buffy and a standalone together
+
+- Both load their own copy into their own `ns`, and each creates its own library instance
+  (`lib:New`). Each window is separate, as today. Coexistence doesn't change visibility policy.
+- Neither reads or writes the other's saved variables. Buffy's rule against importing
+  PriestlyDB, WildlyDB or MagelyDB stays.
+- Mixed `Family/` revisions are expected (Buffy ahead, a standalone pinned behind) and harmless,
+  because no recipe state is shared. What the library shares (one LibStub copy, `lib.API`) is
+  covered by the library's own upgrade fixtures and, soon, LibGroupBuffs #107.
+
+## Adopting it, and rolling back
+
+- A consumer adopts `Family/` in one PR with **no change to saved data**: the adapter maps its
+  existing keys onto what the recipe reads. Rollback is reverting that PR. Released data stays
+  readable both ways, and the parity tests prove it.
+- A change that does touch saved data (stable instance ids for #87, the Interface-keyed duration
+  cache) is its own PR, with an idempotent migration that keeps the old keys for at least one
+  release.
+
+## The contribution path
+
+1. A class or host-policy fix starts in Buffy: `Family/`, with its test, reviewed and merged.
+2. Each consumer bumps `family.pin` in its own PR, which can lag on purpose. The lag is recorded
+   in #89's manifest.
+3. A consumer never edits `Family/`. A fix found in a standalone is filed on Buffy, or made there
+   first.
+
+Each addon's AGENTS.md points to this document once it's adopted (the five small PRs in #85's
+acceptance list).
+
+## The pilot and the PRs
+
+The pilot is **Druid/Wildly**: the smallest saved data (per character, no legacy adoption), and no
+instance list.
+
+1. **Buffy, #86 part 1:** `Family/Family.lua` (`FAMILY_API = 1`, `ns.family`), then
+   `Classes/Druid.lua` becomes `Family/Druid.lua` as a factory. The Druid rules still in
+   Buffy's host move into it (`thornsMode` repair, Thorns enabled). Buffy calls it with its own
+   host. It includes the harness fix (one `ns` per addon), the test that two calls share nothing,
+   and no change in behaviour: the existing suite passes unchanged. Priest and Mage stay in
+   `Classes/` until their own milestones.
+2. **Buffy, #86 part 2:** the export script and the consumer verifier (a bootstrap copy, like
+   WowTestKit's), with negative tests: a missing file, an extra file, an edited file, a sha that
+   can't be fetched.
+3. **Wildly #75:** `Family/` at the pinned sha, the storage adapter (Thorns normalization at its
+   existing write points; its read fallback kept), the deploy helper following the TOC, the
+   package check covering `Family/`, and parity tests from an existing `WildlyDB` fixture,
+   including reading it back after a rollback. The coexistence test loads Buffy and Wildly into
+   **one** mock client: Buffy's `H.load` resets `LibStub` on each call, so calling it twice tests
+   nothing.
+4. Mage (Magely #92) and Priest (priestly #151) follow the same pattern. The common host-policy
+   module waits until both have used the interface.
+
+Each PR changes one repo. Bug fixes, assignments (#65), new features, releases and deploys stay
+out of these PRs.

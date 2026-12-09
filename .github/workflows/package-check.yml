@@ -48,6 +48,7 @@ jobs:
         run: |
           luac5.1 -p Buffy*.lua Classes/*.lua Tools/BuffyProbe/BuffyProbe.lua "$LIBGROUPBUFFS/LibGroupBuffs.lua"
           for f in tests/test_*.lua; do lua5.1 "$f"; done
+          bash tests/test_family_tools.sh
       - name: Only the requested tag at HEAD
         if: inputs.tag != ''
         env:

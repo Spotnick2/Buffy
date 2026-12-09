@@ -111,4 +111,15 @@ $extra += @(Get-ChildItem (Join-Path $RepoRoot "Tools") -Recurse -Filter "*.lua"
 . (Join-Path $PSScriptRoot "kit.ps1")
 $kit = Get-WowTestKit -RepoRoot $RepoRoot -KitDev:$KitDev
 & (Join-Path $kit "scripts\run.ps1") -RepoRoot $RepoRoot -Toc "Buffy.toc" -Extra $extra -Lua $Lua
-exit $LASTEXITCODE
+$luaExit = $LASTEXITCODE
+
+# Family/'s export and verify scripts (docs/FAMILY.md, #86), against throwaway
+# repositories. Bash: Git for Windows ships it, and CI runs the same script.
+$bash = Get-Command bash -ErrorAction SilentlyContinue
+if ($bash) {
+    & $bash.Source (Join-Path $PSScriptRoot "test_family_tools.sh")
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+} else {
+    Write-Host "test_family_tools.sh skipped: no bash on PATH (CI runs it)" -ForegroundColor Yellow
+}
+exit $luaExit

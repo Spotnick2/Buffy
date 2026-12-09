@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# tests/test_family_tools.sh - Tools/family/export.sh and verify_family.sh against
+# throwaway repositories: a Buffy with a remote (main and a topic branch) and a
+# standalone. No network.  bash tests/test_family_tools.sh
+set -uo pipefail
+
+here=$(cd "$(dirname "$0")/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+pass=0; failed=0
+ok()   { pass=$((pass + 1)); }
+bad()  { failed=$((failed + 1)); echo "  FAIL: $*"; }
+g()    { git -c user.name=t -c user.email=t@t -c init.defaultBranch=main -c core.autocrlf=false "$@"; }
+
+# Buffy: its remote is a bare repository, as GitHub is.
+g init -q --bare "$work/buffy.git"
+g init -q "$work/buffy"
+mkdir -p "$work/buffy/Family" "$work/buffy/Tools/family"
+printf '## Interface: 16001\n' > "$work/buffy/Buffy.toc"
+printf 'local _, ns = ...\n' > "$work/buffy/Family/Family.lua"
+printf 'local _, ns = ...\n-- druid\n' > "$work/buffy/Family/Druid.lua"
+cp "$here/Tools/family/verify_family.sh" "$here/Tools/family/export.sh" "$work/buffy/Tools/family/"
+g -C "$work/buffy" add -A && g -C "$work/buffy" commit -qm main1
+g -C "$work/buffy" remote add origin "$work/buffy.git"
+g -C "$work/buffy" push -q origin main
+main1=$(g -C "$work/buffy" rev-parse HEAD)
+# A topic branch whose Family/ blobs are identical to main's: only another file changes.
+g -C "$work/buffy" switch -q -c topic
+printf 'x\n' > "$work/buffy/README.md"
+g -C "$work/buffy" add -A && g -C "$work/buffy" commit -qm topic
+g -C "$work/buffy" push -q origin topic
+topic=$(g -C "$work/buffy" rev-parse HEAD)
+g -C "$work/buffy" switch -q main
+
+# The standalone.
+g init -q "$work/wildly"
+printf '## Interface: 16001\n' > "$work/wildly/Wildly.toc"
+printf 'Family/*.lua text eol=lf\n' > "$work/wildly/.gitattributes"
+mkdir -p "$work/wildly/Family"
+printf 'stale\n' > "$work/wildly/Family/Old.lua"
+g -C "$work/wildly" add -A && g -C "$work/wildly" commit -qm base
+
+export BUFFY_REPO="$work/buffy.git"
+export_() { (cd "$work/buffy" && bash Tools/family/export.sh "$@") >"$work/out" 2>&1; }
+verify() { bash "$work/wildly/tests/verify_family.sh" "$work/wildly" >"$work/out" 2>&1; }
+commit() { g -C "$work/wildly" add -A >/dev/null && g -C "$work/wildly" commit -qm "$1" >/dev/null; }
+expect_fail() { # <label> <pattern>
+    if verify; then bad "$1: verify passed"; else
+        grep -q "$2" "$work/out" && ok || bad "$1: wrong reason: $(cat "$work/out")"; fi
+}
+
+# 1. Export, commit, verify.
+if export_ "$work/wildly" DRUID; then ok; else bad "export failed: $(cat "$work/out")"; fi
+[ ! -e "$work/wildly/Family/Old.lua" ] && ok || bad "export left a stale Family/ file"
+cmp -s "$work/wildly/Family/Druid.lua" "$work/buffy/Family/Druid.lua" && ok || bad "exported bytes differ"
+grep -q "^sha=$main1\$" "$work/wildly/family.pin" && ok || bad "pin sha"
+grep -q "^files=Family/Family.lua Family/Druid.lua\$" "$work/wildly/family.pin" && ok || bad "pin files"
+commit export
+good=$(g -C "$work/wildly" rev-parse HEAD)
+if verify; then ok; else bad "verify failed on a clean export: $(cat "$work/out")"; fi
+reset() { g -C "$work/wildly" reset -q --hard "$good"; }
+
+# 2. Edited file.
+printf '\n-- local edit\n' >> "$work/wildly/Family/Druid.lua"; commit edit
+expect_fail "edited" "doesn't match"; reset
+# 3. Missing file.
+g -C "$work/wildly" rm -q Family/Druid.lua; commit missing
+expect_fail "missing" "doesn't match"; reset
+# 4. Extra file.
+printf 'x\n' > "$work/wildly/Family/Extra.lua"; commit extra
+expect_fail "extra" "doesn't match"; reset
+# 5. A sha that can't be fetched.
+sed -i.bak "s/^sha=.*/sha=0123456789abcdef0123456789abcdef01234567/" "$work/wildly/family.pin"; commit unfetchable
+expect_fail "unfetchable" "can't be fetched"; reset
+# 6. A fetchable sha off main, whose Family/ blobs match.
+sed -i.bak "s/^sha=.*/sha=$topic/" "$work/wildly/family.pin"; commit offmain
+expect_fail "off main" "not on Buffy's main"; reset
+# 7. A malformed pin.
+sed -i.bak "s/^sha=.*/sha=${main1:0:7}/" "$work/wildly/family.pin"; commit short
+expect_fail "short sha" "40 lowercase hex"; reset
+sed -i.bak "s#^files=.*#files=Family/Family.lua ../Druid.lua#" "$work/wildly/family.pin"; commit badpath
+expect_fail "bad path" "not a Family"; reset
+# 8. Uncommitted edits aren't what CI sees: the check reads HEAD.
+printf '\n-- not committed\n' >> "$work/wildly/Family/Druid.lua"
+if verify; then ok; else bad "verify read the working tree, not HEAD"; fi; reset
+
+# 9. export refuses a sha off main, and a class Buffy hasn't moved yet.
+if export_ "$work/wildly" DRUID --sha "$topic"; then bad "export took an off-main sha"
+else grep -q "not on Buffy's main" "$work/out" && ok || bad "export off-main reason: $(cat "$work/out")"; fi
+if export_ "$work/wildly" MAGE; then bad "export took a class with no Family/ file"
+else grep -q "no Family/Mage.lua" "$work/out" && ok || bad "export missing-class reason: $(cat "$work/out")"; fi
+
+echo "-- test_family_tools.sh family tools: $pass passed, $failed failed"
+[ "$failed" -eq 0 ]

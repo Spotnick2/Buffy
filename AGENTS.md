@@ -14,12 +14,12 @@ Author: Spotnick. CurseForge project: 1760483. Lua 5.1 only; Vanilla content on 
   merchant purchase, Personal buffs #92) stay outside `Family/`. `Family/` files never create or
   write an addon-owned global or saved variables. Calling the client's API (`UnitExists`,
   `UnitGroupRolesAssigned`) is fine.
-- BuffyCompat.lua is the only library bootstrap and reporter. It requires LibGroupBuffs minor 40 (`NEEDS_MINOR`, kept equal to the `.pkgmeta` pin).
+- BuffyCompat.lua is the only library bootstrap and reporter. It requires LibGroupBuffs minor 41 (`NEEDS_MINOR`, kept equal to the `.pkgmeta` pin).
 - Family/Druid.lua (#86) and Classes/Priest.lua, Mage.lua contain definitions, defaults, instance
   data, targeting rules, spec appearance, and reagent data adapted from the original addons.
   Family/ files are factories registered in the addon's private table (Family/Family.lua,
   `F.API`); BuffyFamily.lua builds Buffy's host (`Get`, `IsBuffEnabled`, `API`) and fills
-  `B.classes` from them. A Family/ file never touches a global or saved variables
+  `B.classes` from them, under the rule on globals and saved variables in the first bullet
   (docs/FAMILY.md). Priest and Mage move there in their own milestones.
 - Buffy.lua selects one class at ADDON_LOADED, creates exactly one engine/UI/visibility
   controller for supported classes, and owns the event dispatcher and /buffy command.
@@ -55,9 +55,14 @@ frames in combat. Let the library defer the operation. Register events through B
 Libraries are sibling checkouts or explicit paths, never committed in Libs/.
 
 ```powershell
-pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r40 -LibGlass .work/LibGlass-r13
-pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r40 -LibGlass .work/LibGlass-r13
+pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r41 -LibGlass .work/LibGlass-r13
+pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r41 -LibGlass .work/LibGlass-r13
 ```
+
+Family/'s copy tooling (docs/FAMILY.md): `bash Tools/family/export.sh <standalone> <CLASS>...`
+writes a standalone's Family/, family.pin and tests/verify_family.sh from a commit on Buffy's
+main; the standalone's CI runs verify_family.sh. Both are tested by tests/test_family_tools.sh
+(run.ps1 and CI run it). Never edit Family/ in a standalone.
 
 The companion changes are merged (LibGroupBuffs #69 and #70, GlassUI #160). The .work
 worktrees above sit at the declared pins; any checkout at those pins will do, and the runner
@@ -91,13 +96,13 @@ authoritative for the WoW code-review method and verdict.
 
 ## Packaging and release
 
-.pkgmeta embeds LibGlass r13 (`5b2c9ab`) and LibGroupBuffs r40 (52b6f9e, minor 40). Pin tags only:
+.pkgmeta embeds LibGlass r13 (`5b2c9ab`) and LibGroupBuffs r41 (9a0ef9c, minor 41). Pin tags only:
 v0.1.1-alpha1 and -alpha2 pinned the same library commit by `commit:`, and CurseForge's tag
 webhook built no file for either, so a library pilot gets a tag first. v0.1.0 shipped on r32,
 v1.0.0-beta1 on r33, v1.0.0 and v1.0.1 on r34. v1.0.0 and v1.0.1 shipped LibGlass r11; main pins
 LibGlass r13 since 2026-11-18. It pinned LibGroupBuffs r39 (refusal memory, #97) from #68, after
 its in-game pilot on that commit (r37 and r38 were never tagged), and r40 (no build check,
-LibGroupBuffs#101) since #78, after its pilot on 52b6f9e on 2026-11-28.
+LibGroupBuffs#101) from #78, after its pilot on 52b6f9e on 2026-11-28, and r41 (the preview over a minimized window, LibGroupBuffs#106) since 2026-12-09, after its in-game check on 9a0ef9c.
 Never use latest.
 Include dependency licenses. Exclude tests, Tools, docs, .work, and the source PNG from packages.
 

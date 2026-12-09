@@ -174,8 +174,8 @@ pet filters), apart from how they reach their settings. The exceptions:
 
 ### Loading them together today
 
-- LibStub runs one LibGroupBuffs: the newest loaded. With Buffy installed (r40), the three
-  standalones run r40 code, not their r39 pin. Shared library tables such as
+- LibStub runs one LibGroupBuffs: the newest loaded. With Buffy installed (r41), the three
+  standalones run r41 code, not their r39 pin. Shared library tables such as
   `API.rankUnreadable` are keyed by spell name, so Buffy and Priestly both write Prayer of
   Fortitude there. That's the library's to keep correct (LibGroupBuffs #107's coexistence tests).
 - No global names collide. Each standalone defines `X_*` functions; Buffy defines none.

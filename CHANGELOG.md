@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Embeds LibGroupBuffs r41: `/buffy test` now shows the full preview window even when the window
+  was minimized, and leaving the preview minimizes it again (LibGroupBuffs #106).
+
 ## v1.0.5 - 2026-11-28
 
 - Buff durations Buffy learned are now kept when the game updates, and relearned only when the

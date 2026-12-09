@@ -26,7 +26,7 @@ Buffy = Buffy or {}
 -- lib:New arrived, and r28 where lib:Refusal says why it refused; this file
 -- is written against both. Keep this equal to the MINOR .pkgmeta pins;
 -- tests/test_manifest.lua checks the literal, so update both together.
-local NEEDS_MINOR = 40
+local NEEDS_MINOR = 41
 
 -- Buffy's own record of the events this client rejected, for
 -- `/dump Buffy.eventFailures`. The library also keeps it, as

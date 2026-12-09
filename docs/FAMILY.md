@@ -161,7 +161,7 @@ pet filters), apart from how they reach their settings. The exceptions:
 |---|---|---|---|---|---|
 | Reopen a hidden window for a detected aura, combat latch | yes | no (#150) | no in combat (#91, PR #93) | n/a | step 1 fixes |
 | Saved scope of settings | account, by class | account (and **`pos`** account-wide), legacy adoption | per character | per character | intentionally different |
-| Learned-duration key | Interface | build | build | build | planned adoption (priestly#151, Magely#92, Wildly#68: in Wildly's release with the r40 pin, before the pilot) |
+| Learned-duration key | Interface | build | build | build | planned adoption (priestly#151, Magely#92, Wildly#68: merged with the r40 pin before the pilot starts) |
 | Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |
 | Test preview, merchant restock, `showReagents`, `growDirection`, `frameScale`, GlassUI look | yes, **pending acceptance** (#7-#11: no Druid purchase was due on 70959; more than one merchant stack is unmeasured) | `frameScale` only (0.70-2.00) | no | no | planned, existing issues (priestly#119-122, Magely#57, Wildly#50) |
 | Druid Mark of the Wild in game | confirmed on 70532; the five Thorns modes and Gift **pending acceptance** | | | in use | `docs/ACCEPTANCE.md` |
@@ -184,7 +184,7 @@ pet filters), apart from how they reach their settings. The exceptions:
   in the real Buffy. That's why a `Family/` file never creates or writes an addon-owned global
   (it still calls the client's API, such as `UnitExists`).
 - Wildly at r39: `Settings.New` fails without `measuredOnBuild`; only r40 accepts it missing.
-  Dropping the build notice (Wildly#68) therefore needs the r40 pin. The pilot starts after it.
+  Dropping the build notice (Wildly#68) therefore needs the r40 pin. The pilot starts once it is merged on Wildly's main (owner, 2026-12-09), not released.
 
 ## Running Buffy and a standalone together
 

@@ -173,9 +173,22 @@ The r41 check, run by the LibGroupBuffs session: Buffy main with the library at 
 apart from line endings. The owner minimized the window, then ran `/buffy test 5` and
 `/buffy test 8`. Both showed the full window with every group ("it works"). The close and
 minimize buttons stay hidden during a preview, as r41's own test expects. The client build wasn't
-recorded. Bugsy, written after that session, had no problem from Buffy or its library. Still
-unchecked in game: that leaving the preview minimizes the window again. The pin bump to r41
-(Buffy #84, step 2) changes nothing else.
+recorded. Bugsy, written after that session, had no problem from Buffy or its library. Leaving
+the preview minimizes the window again: checked later the same day (next section). The pin bump
+to r41 (Buffy #84, step 2) changes nothing else.
+
+## The Druid recipe from Family/ (#86 part 1, #95) on r41, 2026-12-09
+
+Buffy `aacbeeb` (main 788a473, with #95's `Family/Druid.lua` factory, plus the r41 pin of #98)
+with LibGroupBuffs r41 (`9a0ef9c`, identical to the deployed file apart from line endings) and
+LibGlass r13, deployed through `Use-LibAt.ps1 -Pin`. It ships the same runtime files as main
+088ac55. Wildly was installed in the same client. On a Druid the owner reported that Buffy
+works. They checked the Mark of the Wild and Thorns rows, switched Thorns through its modes in
+the options (with Disabled hiding the row), and minimized the window, ran `/buffy test`, then
+left the preview: the window returned to minimized. Bugsy (SPOTNICK3, written at 18:38 local
+time, after the 15:10 deploy) had no problem from `AddOns/Buffy/` or `AddOns/Wildly/`. The client
+build wasn't recorded. Not covered: which members each Thorns mode targets (the checklist's
+"all five Thorns modes"), Gift of the Wild, and the restock.
 
 ## GlassUI integration
 

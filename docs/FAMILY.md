@@ -18,7 +18,7 @@ can't carry them, because the bugs aren't in the library.
 
 | Layer | Owner | Holds | Never holds |
 |---|---|---|---|
-| Engine and UI | **LibGroupBuffs** | compat API, aura reads, buff engine, secure click mapping, window, popovers, preview, visibility controller, settings write mechanics | anything that knows a class, a spell list or an addon's saved data |
+| Engine and UI | **LibGroupBuffs** | compat API, aura reads, buff engine, secure click mapping, window, popovers, preview, visibility controller, settings write mechanics | anything that knows a class, a spell list or an addon's saved data, except protocol data: the assignment slot table (`SLOTS`, `lib.ASSIGN_SLOTS`) names classes and spells, and stays in the library, identical in every copy, so any host can draw and edit another class's slot (LibGroupBuffs #110) |
 | Class behaviour | **Buffy**, in `Family/` | per class: definitions, defaults, targeting (`membersFor`, tank lists, pet rules), instance registry, reagents (footer, restock), spec appearance, the flags the host reads (`reopenForAura`, `enabledKeys`, `modeKeys`, ...) | saved variables, slash commands, product names, chat text, anything Buffy-only |
 | Common host policy | **Buffy**, in `Family/` (second milestone) | event routing that every host repeats: aura → visibility with the combat latch, roster and talent forgetting, spell refresh | storage, options layout |
 | Product | **each addon** (its adapter) | TOC, identity (title, CurseForge/Wago ids), slash commands, saved-data schema and every saved write, migrations, options panel, reporter text, declared product differences | its own copy of class behaviour |

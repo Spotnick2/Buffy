@@ -171,8 +171,9 @@ build is the first chance to see it.
 The r41 check, run by the LibGroupBuffs session: Buffy main with the library at `9a0ef9c` (MINOR
 41), deployed so that its `LibGroupBuffs.lua` and `LibGroupBuffs-1.0.xml` matched that commit
 apart from line endings. The owner minimized the window, then ran `/buffy test 5` and
-`/buffy test 8`. Both showed the full window, with its header controls and every group ("it
-works"). Bugsy, written after that session, had no problem from Buffy or its library. Still
+`/buffy test 8`. Both showed the full window with every group ("it works"). The close and
+minimize buttons stay hidden during a preview, as r41's own test expects. The client build wasn't
+recorded. Bugsy, written after that session, had no problem from Buffy or its library. Still
 unchecked in game: that leaving the preview minimizes the window again. The pin bump to r41
 (Buffy #84, step 2) changes nothing else.
 

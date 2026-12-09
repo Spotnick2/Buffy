@@ -115,11 +115,27 @@ $luaExit = $LASTEXITCODE
 
 # Family/'s export and verify scripts (docs/FAMILY.md, #86), against throwaway
 # repositories. Bash: Git for Windows ships it, and CI runs the same script.
-$bash = Get-Command bash -ErrorAction SilentlyContinue
+# On Windows, Git's own bash.exe, found from git.exe: `bash` on PATH can be
+# System32's WSL launcher, which can't run a Windows script path (Codex on #97).
+$bash = $null
+if ($IsWindows) {
+    $git = Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($git) {
+        # git.exe sits in <Git>\cmd, <Git>\bin or <Git>\mingw64\bin.
+        $dir = Split-Path $git.Source
+        for ($i = 0; $i -lt 3 -and $dir -and -not $bash; $i++) {
+            $candidate = Join-Path $dir "bin\bash.exe"
+            if (Test-Path $candidate) { $bash = $candidate }
+            $dir = Split-Path $dir
+        }
+    }
+} else {
+    $bash = (Get-Command bash -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+}
 if ($bash) {
-    & $bash.Source (Join-Path $PSScriptRoot "test_family_tools.sh")
+    & $bash (Join-Path $PSScriptRoot "test_family_tools.sh")
     if ($LASTEXITCODE -ne 0) { exit 1 }
 } else {
-    Write-Host "test_family_tools.sh skipped: no bash on PATH (CI runs it)" -ForegroundColor Yellow
+    Write-Host "test_family_tools.sh skipped: no Git Bash found (CI runs it)" -ForegroundColor Yellow
 }
 exit $luaExit

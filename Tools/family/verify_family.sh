@@ -10,7 +10,8 @@
 #   sha=<40 lowercase hex: a Buffy commit on main>
 #   files=Family/Family.lua Family/Druid.lua
 #
-# This checks the repo's COMMITTED tree (HEAD) against Buffy at that sha:
+# This checks the repo's COMMITTED tree (HEAD: family.pin and Family/) against
+# Buffy at that sha:
 #   * the sha is fetchable, and is an ancestor of Buffy's main (not a topic branch
 #     that was closed, or squash-merged with other content);
 #   * Family/ holds exactly the pin's files: none missing, none extra;
@@ -27,13 +28,14 @@ repo="${BUFFY_REPO:-https://github.com/Spotnick2/Buffy.git}"
 fail() { echo "verify_family: $*" >&2; exit 1; }
 
 [ -d "$root" ] || { echo "usage: bash verify_family.sh [repo-root]" >&2; exit 2; }
-pin="$root/family.pin"
-[ -f "$pin" ] || fail "no family.pin in $root"
+# The pin comes from HEAD too, as Family/ does: a pin fixed but not committed must
+# not make a commit pass here that fails in CI.
+pin=$(git -C "$root" show HEAD:family.pin 2>/dev/null) || fail "no family.pin committed in $root"
 
 # The same reading rule as tests/kit.pin: a trailing " # comment" is dropped,
 # the LAST line of a key counts.
 value() {
-    sed -e 's/[[:space:]]\{1,\}#.*$//' "$pin" | tr -d '\r' \
+    printf '%s\n' "$pin" | sed -e 's/[[:space:]]\{1,\}#.*$//' | tr -d '\r' \
         | sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" | tail -n 1
 }
 sha=$(value sha | sed -e 's/[[:space:]]*$//')

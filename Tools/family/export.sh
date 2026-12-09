@@ -37,8 +37,18 @@ done
 
 buffy=$(git rev-parse --show-toplevel)
 [ -f "$buffy/Buffy.toc" ] || fail "run this from Buffy's repository"
+# Never into Buffy: its own Family/ is the source, and an export would overwrite
+# uncommitted edits there and remove the classes not named. Refuse this checkout
+# (or a folder in it) and any other Buffy checkout or worktree.
+dest_top=$(git -C "$dest" rev-parse --show-toplevel 2>/dev/null || true)
+if [ -f "$dest/Buffy.toc" ] \
+    || { [ -n "$dest_top" ] && [ "$(cd "$dest_top" && pwd -P)" = "$(cd "$buffy" && pwd -P)" ]; }; then
+    fail "$dest is Buffy itself: export writes into a standalone (Priestly, Magely, Wildly)"
+fi
 remote="${BUFFY_REMOTE:-origin}"
-git -C "$buffy" fetch -q "$remote" main || fail "can't fetch $remote main"
+# An explicit destination: a single-branch clone tracking a topic branch would
+# otherwise fetch main into FETCH_HEAD only, and leave $remote/main absent or stale.
+git -C "$buffy" fetch -q "$remote" "+refs/heads/main:refs/remotes/$remote/main" || fail "can't fetch $remote main"
 main=$(git -C "$buffy" rev-parse "refs/remotes/$remote/main")
 if [ -z "$sha" ]; then sha="$main"; fi
 sha=$(git -C "$buffy" rev-parse --verify -q "$sha^{commit}") || fail "no commit $sha in Buffy"

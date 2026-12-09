@@ -83,12 +83,41 @@ expect_fail "bad path" "not a Family"; reset
 # 8. Uncommitted edits aren't what CI sees: the check reads HEAD.
 printf '\n-- not committed\n' >> "$work/wildly/Family/Druid.lua"
 if verify; then ok; else bad "verify read the working tree, not HEAD"; fi; reset
+# 8b. The pin too: a committed bad pin fixed only in the working tree still fails,
+# and a good committed pin broken only in the working tree still passes.
+cp "$work/wildly/family.pin" "$work/pin.good"
+sed -i.bak "s/^sha=.*/sha=${main1:0:7}/" "$work/wildly/family.pin"; commit badpin
+cp "$work/pin.good" "$work/wildly/family.pin"
+expect_fail "committed bad pin, fixed in the working tree" "40 lowercase hex"; reset
+sed -i.bak "s/^sha=.*/sha=${main1:0:7}/" "$work/wildly/family.pin"
+if verify; then ok; else bad "verify read the working-tree pin, not HEAD's: $(cat "$work/out")"; fi; reset
 
 # 9. export refuses a sha off main, and a class Buffy hasn't moved yet.
 if export_ "$work/wildly" DRUID --sha "$topic"; then bad "export took an off-main sha"
 else grep -q "not on Buffy's main" "$work/out" && ok || bad "export off-main reason: $(cat "$work/out")"; fi
 if export_ "$work/wildly" MAGE; then bad "export took a class with no Family/ file"
 else grep -q "no Family/Mage.lua" "$work/out" && ok || bad "export missing-class reason: $(cat "$work/out")"; fi
+
+# 10. export refuses Buffy as the destination: this checkout, and another worktree
+# of it. An uncommitted edit to Buffy's own Family/ survives.
+printf '\n-- uncommitted in Buffy\n' >> "$work/buffy/Family/Druid.lua"
+cp "$work/buffy/Family/Druid.lua" "$work/druid.edited"
+if export_ . DRUID; then bad "export wrote into Buffy itself"
+else grep -q "is Buffy itself" "$work/out" && ok || bad "export into Buffy reason: $(cat "$work/out")"; fi
+cmp -s "$work/buffy/Family/Druid.lua" "$work/druid.edited" && [ ! -e "$work/buffy/family.pin" ] && ok \
+    || bad "export into Buffy changed its files"
+g -C "$work/buffy" checkout -q -- Family/Druid.lua
+g -C "$work/buffy" worktree add -q --detach "$work/buffy-wt"
+if export_ "$work/buffy-wt" DRUID; then bad "export wrote into a Buffy worktree"
+else grep -q "is Buffy itself" "$work/out" && ok || bad "export into a Buffy worktree reason: $(cat "$work/out")"; fi
+
+# 11. From a single-branch clone tracking a topic branch, export still pins main:
+# a plain `fetch origin main` would leave origin/main missing there.
+g clone -q --single-branch -b topic "$work/buffy.git" "$work/buffy-sb"
+if (cd "$work/buffy-sb" && bash Tools/family/export.sh "$work/wildly" DRUID) >"$work/out" 2>&1; then
+    grep -q "^sha=$main1\$" "$work/wildly/family.pin" && ok || bad "single-branch export pinned $(grep '^sha=' "$work/wildly/family.pin")"
+else bad "single-branch export failed: $(cat "$work/out")"; fi
+reset
 
 echo "-- test_family_tools.sh family tools: $pass passed, $failed failed"
 [ "$failed" -eq 0 ]

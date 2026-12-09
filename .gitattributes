@@ -1,1 +1,3 @@
 *.sh text eol=lf
+# Family/ is copied byte for byte into the standalones and checked by blob (docs/FAMILY.md).
+Family/*.lua text eol=lf

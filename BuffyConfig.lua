@@ -3,7 +3,6 @@ local B = Buffy
 if not B.API then return end
 local settings, interface
 local modes = { always = true, detect = true, instance = true }
-local thorns = { default = true, tanks = true, self = true, everyone = true, disabled = true }
 local unknownInstances = {}
 
 local function Account()
@@ -81,7 +80,10 @@ function B.InitConfig()
             if db[mapKey][name] == nil then settings:SetIn(mapKey, name, default == true) end
         end
     end
-    if B.classToken == "DRUID" and not thorns[db.thornsMode] then settings:Set("thornsMode", "default") end
+    for key, normalize in pairs(B.class.normalize or {}) do
+        local fixed = normalize(db[key])
+        if fixed ~= db[key] then settings:Set(key, fixed) end
+    end
     if db.popoverSide ~= "auto" and db.popoverSide ~= "left" and db.popoverSide ~= "right" then
         settings:Set("popoverSide", "auto")
     end
@@ -131,7 +133,10 @@ end
 
 function B.IsBuffEnabled(id)
     if not B.class then return false end
-    if id == "thorns" then return B.Get("thornsMode") ~= "disabled" end
+    if B.class.buffEnabled then
+        local decided = B.class.buffEnabled(id)
+        if decided ~= nil then return decided end
+    end
     local key = B.class.enabledKeys[id]
     return not key or B.Get(key) ~= false
 end

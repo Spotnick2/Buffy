@@ -44,7 +44,10 @@ Wildly/
 - **Verify:** a consumer CI step fetches Buffy at the pinned sha (the way `tests/fetch_kit.sh`
   fetches WowTestKit). For **exactly** the files the pin lists, it compares the git blob ids at
   the pin with the consumer's committed ones. A missing, extra or edited file fails, and so does a
-  sha that can't be fetched (a history rewrite, lost access), with that reason. Blob ids rather
+  sha that can't be fetched (a history rewrite, lost access), with that reason. Both the export
+  script and the consumer check also require the sha to be an ancestor of Buffy's `main` (fetched
+  with its history, not at depth 1): a commit from a topic branch that was closed, or squash-merged
+  with other content, is refused even when its blobs match. Blob ids rather
   than working-tree bytes, because Windows checkouts convert line endings (`Classes/Druid.lua` is
   `i/lf w/crlf` here today). Both repos also add `Family/*.lua text eol=lf` to `.gitattributes`.
   Installed copies are unaffected by any of this: it's a repository check.
@@ -225,7 +228,7 @@ instance list.
    `Classes/` until their own milestones.
 2. **Buffy, #86 part 2:** the export script and the consumer verifier (a bootstrap copy, like
    WowTestKit's), with negative tests: a missing file, an extra file, an edited file, a sha that
-   can't be fetched.
+   can't be fetched, and a fetchable sha off Buffy's `main` whose blobs match.
 3. **Wildly #75:** `Family/` at the pinned sha, the storage adapter (Thorns normalization at its
    existing write points; its read fallback kept), the deploy helper following the TOC, the
    package check covering `Family/`, and parity tests from an existing `WildlyDB` fixture,

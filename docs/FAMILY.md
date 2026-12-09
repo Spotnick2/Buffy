@@ -1,8 +1,8 @@
 # The addon family: what Buffy owns, and how the standalones get it
 
 Decision record for [#85](https://github.com/Spotnick2/Buffy/issues/85), under the family audit
-[#84](https://github.com/Spotnick2/Buffy/issues/84). Status: **proposed**. The owner approves it on
-its PR. Until then nothing below is in force, and no code moves.
+[#84](https://github.com/Spotnick2/Buffy/issues/84). Status: **accepted**: the owner merged it on
+2026-12-09 (PR #90). The code moves in the milestones under "The pilot and the PRs", starting with #86.
 
 ## Why
 

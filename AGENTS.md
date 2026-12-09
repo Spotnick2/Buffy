@@ -5,6 +5,12 @@ Author: Spotnick. CurseForge project: 1760483. Lua 5.1 only; Vanilla content on 
 
 ## Architecture
 
+- **Buffy leads the addon family** (Priestly, Magely, Wildly): [docs/FAMILY.md](docs/FAMILY.md) is
+  the ownership decision (#85). Class behaviour and the common host policy are authored here
+  first. They're moving into `Family/`, which the standalones will hold as a pinned, verified
+  copy. A class fix found in a standalone is filed or made here. Buffy-only product features
+  (the preview, restock, Personal buffs #92) stay outside `Family/`. `Family/` files never touch
+  a global or saved variables.
 - BuffyCompat.lua is the only library bootstrap and reporter. It requires LibGroupBuffs minor 40 (`NEEDS_MINOR`, kept equal to the `.pkgmeta` pin).
 - Classes/Priest.lua, Druid.lua, Mage.lua contain definitions, defaults, instance data,
   targeting rules, spec appearance, and reagent data adapted from the original addons.

@@ -38,6 +38,12 @@ missing it. **Hover** for every member and their own timer, and click one to buf
 - **"In selected instances" works everywhere.** Buffy now recognizes the instance itself, not its
   name, so it works in any language. The Deadmines, The Stockade, The Temple of Atal'Hakkar,
   Krol'Dok Stronghold and Shaper's Terrace were never recognized before. Your ticks are kept.
+- **Raid advice from real logs.** In a class you're setting up for the first time, Shadow
+  Protection is no longer pre-ticked for The Barrow Deeps, which showed no Shadow damage, and stays
+  on for Hyjal Summit. Dampen Magic is pre-ticked for both raids. Already set up? Your ticks are
+  kept, and the tooltips name the encounters if you want to change them.
+- **Sacred Candles always counted.** A Priest whose Prayer rank the game didn't report could lose
+  Sacred Candles from the counter and from restocking. Knowing the Prayer is enough now.
 - **The preview opens from a minimized window**, and minimizes it again when you're done.
 
 ## Getting started

@@ -38,10 +38,11 @@ In `/buffy config`:
 - **Priest:** *Always show Shadow Protection in battlegrounds*, whichever mode Shadow
   Protection otherwise uses.
 - **Vendor restocking** (off by default): the reagents for the group buffs you know and track.
-  Priests buy Holy or Sacred Candles for their Prayer ranks, Druids the Gift of the Wild reagent
-  for their rank, and Mages Arcane Powder once they know Arcane Brilliance. When you open a
-  merchant who sells them for gold, Buffy buys up to the target you set, within your money and
-  bag space, and says what it bought.
+  Priests buy Holy or Sacred Candles for the Prayers they know (Sacred for Prayer of Spirit and
+  Prayer of Shadow Protection at any rank, and for Prayer of Fortitude from rank 2), Druids the
+  Gift of the Wild reagent for their rank, and Mages Arcane Powder once they know Arcane
+  Brilliance. When you open a merchant who sells them for gold, Buffy buys up to the target you
+  set, within your money and bag space, and says what it bought.
 
 Settings are shared by characters of the same class. Position and visibility are per character.
 Buffy starts with fresh settings and does not import settings from the original addons.
@@ -78,6 +79,11 @@ Disable the matching original addon when using Buffy to avoid duplicate buff win
   the instance itself, not its name, so it works on a client in any language. Before 1.1.0, The
   Deadmines, The Stockade, The Temple of Atal'Hakkar, Krol'Dok Stronghold and Shaper's Terrace
   were never recognized, even when ticked. Your ticked instances are kept.
+- The two Forever raids start with advice from logged raid nights: The Barrow Deeps showed no
+  Shadow damage, so Shadow Protection isn't pre-ticked there, while Hyjal Summit's Kathris the
+  Haunted and Anara Chillwind deal plenty. Dampen Magic is pre-ticked for both, which hit hard with
+  magic. These defaults fill in a class Buffy has no settings for yet on your account; a class
+  you've already played keeps its ticks. The tooltips in the instance list name the encounters.
 
 ## GlassUI
 

@@ -98,9 +98,12 @@ local function CandleItems()
     local fortRank = GetPrayerRank()
     local trackFort = B.IsBuffEnabled("fort")
     if trackFort and fortRank == 1 then items[#items + 1] = HOLY_CANDLE_ID end
+    -- Only Fortitude's rank picks the candle (rank 1 Holy, rank 2 Sacred). Spirit
+    -- and Shadow Protection use Sacred at every rank, so knowing them is enough,
+    -- and an unreadable rank text can't drop their candle (#91).
     if (trackFort and fortRank and fortRank > 1)
-        or (B.IsBuffEnabled("spirit") and (API.GetSpellRank(DEFS[2].grp) or 0) > 0)
-        or (API.GetSpellRank(DEFS[3].grp) or 0) > 0 then
+        or (B.IsBuffEnabled("spirit") and KnowsSpell(DEFS[2].grpID))
+        or KnowsSpell(DEFS[3].grpID) then
         items[#items + 1] = SACRED_CANDLE_ID
     end
     return items
@@ -155,13 +158,14 @@ C.enabledKeys = { fort = "trackFort", spirit = "trackSpirit" }
 C.modeKeys = { shadow = "shadowMode" }
 C.reopenForAura = true
 local RECOMMEND = {
-    ["The Barrow Deeps"] = { default = true,
-      tooltip = "10 player. NEW in Forever. Encounters are not catalogued yet - pre-checked because a raid "
-      .. "is where missing Shadow Protection costs the most, while an unnecessary row costs "
-      .. "little." },
+    ["The Barrow Deeps"] = { default = false,
+      tooltip = "10 player. NEW in Forever. No Shadow damage seen on any of its five encounters in the "
+      .. "logs checked: Frost (Well of Sorrow, Chillhowl), Nature (Khalith the Dreadspinner), Arcane "
+      .. "(Amethrax)." },
     ["Hyjal Summit"] = { default = true,
-      tooltip = "20 player. NEW in Forever. Encounters are not catalogued yet - pre-checked for the same "
-      .. "reason. Note this is Forever's own raid, not the TBC one of the same name." },
+      tooltip = "20 player. NEW in Forever. Kathris the Haunted deals almost only Shadow damage, and "
+      .. "Anara Chillwind about a fifth; the other encounters little or none. Note this is Forever's "
+      .. "own raid, not the TBC one of the same name." },
     ["Onyxia's Lair"] = { default = false,
       tooltip = "40 player. Primarily Fire damage (Breath, Fireball)." },
 

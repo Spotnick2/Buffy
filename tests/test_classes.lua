@@ -87,6 +87,12 @@ B.SetInstance("shadow", "Ruins of Lordaeron", true)
 H.eq(B.IsVisible(shadow, groups, ord), true, "priest instance map alias")
 WoW.instanceType = "none"
 H.eq(B.IsVisible(shadow, groups, ord), false, "outdoors is not an instance")
+-- Raid defaults from full-clear logs: no Shadow damage in The Barrow Deeps, Kathris and Anara in Hyjal.
+WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "The Barrow Deeps", "raid", 3052
+H.eq(B.IsVisible(shadow, groups, ord), false, "priest: Barrow Deeps not pre-ticked")
+WoW.instanceName, WoW.instanceMapID = "Hyjal Summit", 2981
+H.eq(B.IsVisible(shadow, groups, ord), true, "priest: Hyjal Summit pre-ticked")
+WoW.instanceType = "none"
 B.SetConfig("shadowMode", "detect")
 WoW.inCombat, WoW.secret, WoW.auraReadsThrow = true, true, true
 H.eq(B.IsVisible(shadow, groups, ord), true, "blocked aura does not remove row")
@@ -152,6 +158,15 @@ WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Onyxia's Lair", "raid",
 H.eq(B.IsVisible(dampen, groups, ord), true, "dampen instance default preserved")
 B.SetInstance("dampen", "Onyxia's Lair", false)
 H.eq(B.IsVisible(dampen, groups, ord), false, "instance opt out")
+-- Raid defaults from full-clear logs: Dampen pre-ticked for both Forever raids, Amplify for neither.
+B.SetConfig("amplifyMode", "instance")
+for _, raid in ipairs({ { "The Barrow Deeps", 3052 }, { "Hyjal Summit", 2981 } }) do
+    WoW.instanceName, WoW.instanceType, WoW.instanceMapID = raid[1], "raid", raid[2]
+    H.eq(B.IsVisible(dampen, groups, ord), true, "mage: " .. raid[1] .. " Dampen pre-ticked")
+    H.eq(B.IsVisible(amplify, groups, ord), false, "mage: " .. raid[1] .. " Amplify not pre-ticked")
+end
+B.SetConfig("amplifyMode", "always")
+WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Onyxia's Lair", "raid", 249
 
 -- #87: instances match by map ID (Family/Instances.lua), whatever name the client returns.
 H.eq(#B.class.instances, #H.ns.family.instances, "mage: every registry instance has a recommendation")

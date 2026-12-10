@@ -297,6 +297,40 @@ class PackageTests(unittest.TestCase):
         self.fails(self.zip_with(folder, extra_files=[(name + '/x.lua', b'-- x\n')]),
                    re.escape(f'{name}/x.lua under the file {name}'))
 
+    def test_directory_under_a_file(self):
+        # Codex on #106: a directory entry under a file can't be created either.
+        folder = self.build()
+        name = f'{self.addon}/{self.own_lua()[0]}'
+        self.fails(self.zip_with(folder, extra_dirs=[name + '/subdir/']),
+                   re.escape(f'{name}/subdir/ under the file {name}'))
+
+    def test_member_names_are_never_unpack_paths(self):
+        # Codex on #106: a ZIP name under Libs/ that is a rooted path must not be
+        # written where it points. Only expected library files are staged.
+        folder = self.build()
+        target = (self.tmp / f'escaped{self.count}.txt').resolve()
+        name = f'{self.addon}/Libs/{target.as_posix()}'
+        self.fails(self.zip_with(folder, extra_files=[(name, b'escaped\n')]), r'not expected in the package')
+        self.assertFalse(target.exists(), f'{target} was written by the check')
+
+    def test_corrupt_member_data_fails_cleanly(self):
+        # Codex on #106: a readable directory with damaged deflate data raises
+        # zlib.error, which must be a failure, not a traceback.
+        folder = self.build()
+        archive = self.tmp / f'pkg{self.count}-corrupt.zip'
+        with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
+            for f in sorted(folder.rglob('*')):
+                if f.is_file():
+                    z.write(f, f.relative_to(folder).as_posix())
+        with zipfile.ZipFile(archive) as z:
+            info = max(z.infolist(), key=lambda i: i.compress_size)
+        data = bytearray(archive.read_bytes())
+        start = info.header_offset + 30 + int.from_bytes(data[info.header_offset + 26:info.header_offset + 28], 'little') \
+            + int.from_bytes(data[info.header_offset + 28:info.header_offset + 30], 'little')
+        data[start:start + 8] = b'\xff' * 8   # block type 3: invalid in deflate
+        archive.write_bytes(bytes(data))
+        self.fails(archive, r'unreadable')
+
     def test_unreadable_zip_fails_cleanly(self):
         archive = self.tmp / f'pkg{self.count}-broken.zip'
         archive.write_bytes(b'PK\x03\x04 not a zip')
@@ -309,13 +343,13 @@ class PackageTests(unittest.TestCase):
         actual, _ = cp.read_package(folder)
         libfiles = git('show', 'HEAD:tests/libfiles.lua')
         ok = cp.Result()
-        cp.packaged_textures(ok, LUA, libfiles, self.addon, actual)
+        cp.packaged_textures(ok, LUA, libfiles, self.addon, actual, set(actual))
         self.assertEqual(ok.errors, [])
         gone = f'{self.addon}/Libs/LibGlass-1.0/Media/bar_mask.tga'
         self.assertIn(gone, actual)
         del actual[gone]
         bad = cp.Result()
-        cp.packaged_textures(bad, LUA, libfiles, self.addon, actual)
+        cp.packaged_textures(bad, LUA, libfiles, self.addon, actual, set(actual) | {gone})
         self.assertTrue(any('draws Media/bar_mask.tga' in e for e in bad.errors), bad.errors)
 
     def test_toc_library_without_external(self):

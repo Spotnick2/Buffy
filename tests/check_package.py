@@ -53,6 +53,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import zlib
 from pathlib import Path
 
 TOKEN = '@project-version@'
@@ -166,8 +167,10 @@ def read_package(path):
     clash = sorted(folders & set(files))
     if clash:
         problems.append('the ZIP holds a directory entry with the name of a file: ' + ', '.join(f + '/' for f in clash))
-    for name in sorted(files):
-        parts = name.split('/')
+    # A file or a directory entry under a file: extracting it would make the
+    # file a directory (Codex on #106 for the directories).
+    for name in sorted(set(files) | {f + '/' for f in folders}):
+        parts = name.rstrip('/').split('/')
         for i in range(1, len(parts)):
             parent = '/'.join(parts[:i])
             if parent in files:
@@ -256,14 +259,16 @@ def check_toc(result, name, got, source, version):
         result.fail(f'{name}: differs from the source TOC with only the version filled in\n{shown}{more}')
 
 
-def packaged_textures(result, lua, libfiles, addon, actual):
+def packaged_textures(result, lua, libfiles, addon, actual, expected):
     """LibGroupBuffs draws LibGlass's textures, which the pin check finds in
     the LibGlass checkout. The ZIP's LibGlass files are LibGlass's own ship
     list, though, so a texture a later pin keeps on disk but stops listing
     would pass there and be missing from the package. So the packaged pair is
     read too, as the client loads it: tests/libfiles.lua on the unpacked
     LibGroupBuffs, with the unpacked LibGlass as the one it draws from (Codex
-    on Wildly #83)."""
+    on Wildly #83). Only the library files the checker expects are written,
+    each checked to land inside the temporary tree: a ZIP's own names are
+    never trusted as paths (Codex on #106)."""
     prefix = f'{addon}/Libs/'
     if not any(n.startswith(prefix + 'LibGroupBuffs-1.0/') for n in actual):
         return
@@ -271,14 +276,17 @@ def packaged_textures(result, lua, libfiles, addon, actual):
         tmp = Path(tmp)
         reader = tmp / 'libfiles.lua'
         reader.write_bytes(libfiles)
-        libs = tmp / 'Libs'
+        libs = (tmp / 'Libs').resolve()
         try:
-            for name, data in actual.items():
-                rel = name[len(prefix):] if name.startswith(prefix) else None
-                if rel and '..' not in rel.split('/'):
-                    target = libs / rel
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_bytes(data)
+            for name in sorted(set(expected) & set(actual)):
+                if not name.startswith(prefix):
+                    continue
+                target = (libs / name[len(prefix):]).resolve()
+                if libs not in target.parents:
+                    result.fail(f'{name}: would unpack outside the libraries folder')
+                    return
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(actual[name])
         except OSError as e:
             result.fail(f'cannot unpack the libraries to check their textures: {e}')
             return
@@ -372,7 +380,7 @@ def check(argv=None):
 
     try:
         actual, layout = read_package(args.package)
-    except (OSError, zipfile.BadZipFile, ValueError) as e:
+    except (OSError, zipfile.BadZipFile, ValueError, EOFError, zlib.error) as e:
         result.fail(f'{args.package}: unreadable: {e}')
         return result
     for problem in layout:
@@ -399,7 +407,7 @@ def check(argv=None):
             want, got = lf(want), lf(got)
         if want != got:
             result.fail(f'{name}: bytes differ from {"the library root" if "/Libs/" in name else ref}')
-    packaged_textures(result, args.lua, libfiles, addon, actual)
+    packaged_textures(result, args.lua, libfiles, addon, actual, expected)
     result.files = len(actual)
     return result
 

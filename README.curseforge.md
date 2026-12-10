@@ -29,8 +29,9 @@ missing it. **Hover** for every member and their own timer, and click one to buf
 - **Never short on reagents:** counters for the reagents your group buffs use, and
   optional restocking that buys them at the merchant, up to the amount you set.
 - **Safe in combat:** window changes wait until the fight ends.
-- **No wasted casts on world buffs:** when the game refuses your buff because someone has a
-  stronger one, Buffy skips them for a while.
+- **Fewer repeat refusals:** out of combat, when the game refuses your single-target buff
+  because someone has a stronger one (a world buff, for example), the row skips them for up to
+  30 seconds.
 
 ## New in 1.1.0
 

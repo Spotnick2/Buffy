@@ -50,8 +50,9 @@ Disable the matching original addon when using Buffy to avoid duplicate buff win
 ## Good to know
 
 - Checked on the live client (a Druid and a Mage): the window, the 5- and 8-group preview (from
-  a minimized window too), both growth directions, the reagent footer, the Druid's Thorns modes,
-  and closing and minimizing in combat. Battleground Shadow
+  a minimized window too), both growth directions, the reagent footer, switching the Druid's
+  Thorns mode, and closing and minimizing in combat. Who each Thorns mode targets has passed
+  offline tests only. Battleground Shadow
   Protection and vendor restocking have passed offline tests but are still being checked in game.
   Please report anything that misbehaves.
 - The window's text uses the font your client's language uses. Korean and Chinese clients should

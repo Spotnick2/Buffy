@@ -40,6 +40,10 @@ Checks, all failures reported together (exit 1; 0 when the package matches):
     compared with CRLF read as LF; anything else byte for byte.
   * a library root that is a git checkout is at the pinned commit, with its
     shipped files unmodified. Any other root gets a notice naming the pin.
+  * a ZIP's layout extracts: no name twice, no directory entry with the name
+    of a file, no file under another file.
+  * the packaged LibGroupBuffs finds every texture it draws in the packaged
+    LibGlass (tests/libfiles.lua on the unpacked pair).
 """
 import argparse
 import difflib
@@ -136,23 +140,40 @@ class Result:
 
 
 def read_package(path):
-    """{name: bytes}, and the names a ZIP holds more than once. A repeated name
-    must fail: archive.read(name) returns the last entry, while unzip (and
-    tests/release_files.sh) reads the first, so one could hide the other."""
+    """{name: bytes}, and what makes the ZIP's layout unsafe to extract, one
+    message each. A repeated name must fail: archive.read(name) returns the
+    last entry, while unzip (and tests/release_files.sh) reads the first, so
+    one could hide the other. Directory entries are accepted as long as no file
+    has the same name: `Core/Init.lua/` next to the file `Core/Init.lua`, or a
+    file under another file (`Core/Init.lua/x.lua`), can't both be extracted,
+    and WowUp's install fails on it (Codex on Magely #98)."""
     path = Path(path)
     if path.is_dir():
         files = {f.relative_to(path).as_posix(): f.read_bytes() for f in sorted(path.rglob('*')) if f.is_file()}
         return files, []
-    files, repeated = {}, []
+    files, repeated, folders = {}, [], set()
     with zipfile.ZipFile(path) as archive:
         for info in archive.infolist():
             if info.is_dir():
-                continue
-            if info.filename in files:
+                folders.add(info.filename.rstrip('/'))
+            elif info.filename in files:
                 repeated.append(info.filename)
             else:
                 files[info.filename] = archive.read(info)
-    return files, sorted(set(repeated))
+    problems = []
+    if repeated:
+        problems.append('the ZIP holds these names more than once: ' + ', '.join(sorted(set(repeated))))
+    clash = sorted(folders & set(files))
+    if clash:
+        problems.append('the ZIP holds a directory entry with the name of a file: ' + ', '.join(f + '/' for f in clash))
+    for name in sorted(files):
+        parts = name.split('/')
+        for i in range(1, len(parts)):
+            parent = '/'.join(parts[:i])
+            if parent in files:
+                problems.append(f'the ZIP holds {name} under the file {parent}')
+                break
+    return files, problems
 
 
 def library_roots(repo):
@@ -235,6 +256,43 @@ def check_toc(result, name, got, source, version):
         result.fail(f'{name}: differs from the source TOC with only the version filled in\n{shown}{more}')
 
 
+def packaged_textures(result, lua, libfiles, addon, actual):
+    """LibGroupBuffs draws LibGlass's textures, which the pin check finds in
+    the LibGlass checkout. The ZIP's LibGlass files are LibGlass's own ship
+    list, though, so a texture a later pin keeps on disk but stops listing
+    would pass there and be missing from the package. So the packaged pair is
+    read too, as the client loads it: tests/libfiles.lua on the unpacked
+    LibGroupBuffs, with the unpacked LibGlass as the one it draws from (Codex
+    on Wildly #83)."""
+    prefix = f'{addon}/Libs/'
+    if not any(n.startswith(prefix + 'LibGroupBuffs-1.0/') for n in actual):
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        reader = tmp / 'libfiles.lua'
+        reader.write_bytes(libfiles)
+        libs = tmp / 'Libs'
+        try:
+            for name, data in actual.items():
+                rel = name[len(prefix):] if name.startswith(prefix) else None
+                if rel and '..' not in rel.split('/'):
+                    target = libs / rel
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(data)
+        except OSError as e:
+            result.fail(f'cannot unpack the libraries to check their textures: {e}')
+            return
+        command = [lua, str(reader), str(libs / 'LibGroupBuffs-1.0'), 'load', str(libs / 'LibGlass-1.0')]
+        try:
+            r = subprocess.run(command, capture_output=True, text=True)
+        except OSError as e:
+            result.fail(f'cannot run {lua}: {e}')
+            return
+        if r.returncode != 0:
+            message = (r.stderr or r.stdout).strip().replace(str(libs), prefix.rstrip('/')).replace('\\', '/')
+            result.fail(f'the packaged libraries: {message}')
+
+
 def check(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n', 1)[0])
     parser.add_argument('package', type=Path)
@@ -312,9 +370,13 @@ def check(argv=None):
         if entry.startswith('Libs/') and f'{addon}/{entry}' not in expected:
             result.fail(f'{toc_name} loads {entry}, but no .pkgmeta external at {ref} provides it')
 
-    actual, repeated = read_package(args.package)
-    if repeated:
-        result.fail('the ZIP holds these names more than once: ' + ', '.join(repeated))
+    try:
+        actual, layout = read_package(args.package)
+    except (OSError, zipfile.BadZipFile, ValueError) as e:
+        result.fail(f'{args.package}: unreadable: {e}')
+        return result
+    for problem in layout:
+        result.fail(problem)
     toc_key = f'{addon}/{toc_name}'
     names = set(expected) | {toc_key}
     missing, extra = sorted(names - set(actual)), sorted(set(actual) - names)
@@ -337,6 +399,7 @@ def check(argv=None):
             want, got = lf(want), lf(got)
         if want != got:
             result.fail(f'{name}: bytes differ from {"the library root" if "/Libs/" in name else ref}')
+    packaged_textures(result, args.lua, libfiles, addon, actual)
     result.files = len(actual)
     return result
 

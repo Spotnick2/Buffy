@@ -265,6 +265,59 @@ class PackageTests(unittest.TestCase):
                     z.write(f, f.relative_to(folder).as_posix())
         self.fails(archive, r'more than once: .*' + re.escape(toc_name))
 
+    def zip_with(self, folder, extra_dirs=(), extra_files=()):
+        archive = self.tmp / f'pkg{self.count}-layout.zip'
+        with zipfile.ZipFile(archive, 'w') as z:
+            for d in extra_dirs:
+                z.writestr(zipfile.ZipInfo(d), b'')
+            for f in sorted(folder.rglob('*')):
+                if f.is_file():
+                    z.write(f, f.relative_to(folder).as_posix())
+            for name, data in extra_files:
+                z.writestr(name, data)
+        return archive
+
+    def test_parent_directory_entries_pass(self):
+        # Packagers may write an entry for each folder; those are fine.
+        folder = self.build()
+        dirs = sorted({p.relative_to(folder).as_posix() + '/' for p in folder.rglob('*') if p.is_dir()})
+        self.assertIn(f'{self.addon}/Libs/', dirs)
+        self.passes(self.zip_with(folder, extra_dirs=dirs))
+
+    def test_directory_entry_named_like_a_file(self):
+        # `Buffy/Buffy.lua/` next to the file: can't both extract (Codex on Magely #98).
+        folder = self.build()
+        name = f'{self.addon}/{self.own_lua()[0]}'
+        self.fails(self.zip_with(folder, extra_dirs=[name + '/']),
+                   r'directory entry with the name of a file: ' + re.escape(name + '/'))
+
+    def test_file_under_a_file(self):
+        folder = self.build()
+        name = f'{self.addon}/{self.own_lua()[0]}'
+        self.fails(self.zip_with(folder, extra_files=[(name + '/x.lua', b'-- x\n')]),
+                   re.escape(f'{name}/x.lua under the file {name}'))
+
+    def test_unreadable_zip_fails_cleanly(self):
+        archive = self.tmp / f'pkg{self.count}-broken.zip'
+        archive.write_bytes(b'PK\x03\x04 not a zip')
+        self.fails(archive, r'unreadable')
+
+    def test_packaged_glass_lacks_a_drawn_texture(self):
+        # A texture LibGroupBuffs draws but the packaged LibGlass lacks, while the
+        # checkout still has it (Codex on Wildly #83): read the packaged pair.
+        folder = self.build()
+        actual, _ = cp.read_package(folder)
+        libfiles = git('show', 'HEAD:tests/libfiles.lua')
+        ok = cp.Result()
+        cp.packaged_textures(ok, LUA, libfiles, self.addon, actual)
+        self.assertEqual(ok.errors, [])
+        gone = f'{self.addon}/Libs/LibGlass-1.0/Media/bar_mask.tga'
+        self.assertIn(gone, actual)
+        del actual[gone]
+        bad = cp.Result()
+        cp.packaged_textures(bad, LUA, libfiles, self.addon, actual)
+        self.assertTrue(any('draws Media/bar_mask.tga' in e for e in bad.errors), bad.errors)
+
     def test_toc_library_without_external(self):
         # A ref whose .pkgmeta lost the LibGlass external while its TOC still
         # loads LibGlass: a package without LibGlass must not pass.

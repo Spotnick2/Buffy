@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Embeds LibGroupBuffs r41: `/buffy test` now shows the full preview window even when the window
-  was minimized, and leaving the preview minimizes it again (LibGroupBuffs #106).
+- Embeds LibGroupBuffs r42: `/buffy test` now shows the full preview window even when the window
+  was minimized, and leaving the preview minimizes it again (LibGroupBuffs #106, r41). The
+  preview's "[Test]" title now stays on one line (LibGroupBuffs #114, r42).
 
 ## v1.0.5 - 2026-11-28
 

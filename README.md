@@ -87,9 +87,9 @@ This checkout needs the companion LibGroupBuffs implementation; see
 is not a game installation. Build a staged package using:
 
 ```powershell
-pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r41 -LibGlass .work/LibGlass-r13
-pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r41 -LibGlass .work/LibGlass-r13
-$env:LIBGROUPBUFFS = "$PWD/.work/LibGroupBuffs-r41"
+pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r42 -LibGlass .work/LibGlass-r13
+pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r42 -LibGlass .work/LibGlass-r13
+$env:LIBGROUPBUFFS = "$PWD/.work/LibGroupBuffs-r42"
 $env:LIBGLASS = "$PWD/.work/LibGlass-r13"
 python tests/check_package.py .work/package --version dev --lua "C:\Program Files (x86)\Lua\5.1\lua.exe"
 ```

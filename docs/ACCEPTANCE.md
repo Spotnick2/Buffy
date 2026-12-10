@@ -190,6 +190,15 @@ time, after the 15:10 deploy) had no problem from `AddOns/Buffy/` or `AddOns/Wil
 build wasn't recorded. Not covered: which members each Thorns mode targets (the checklist's
 "all five Thorns modes"), Gift of the Wild, and the restock.
 
+## The preview title on one line, LibGroupBuffs 6f2fba7 = r42 (LibGroupBuffs #114), 2026-12-10
+
+The r42 check, run by the LibGroupBuffs session: Buffy main d1d180b (the same runtime files as
+088ac55) with the library at `bdb23ec`, whose `LibGroupBuffs.lua` is r42's (MINOR 42, window
+layout version 4). The owner ran the preview at both sizes on a minimizable window: the title
+"Buffy [Test]" stayed on one line, using the room its hidden close and minimize buttons leave
+("it works"). Bugsy was not read: the game went down for maintenance before that session was
+saved. The client build wasn't recorded. The pin bump to r42 (#84) changes nothing else.
+
 ## GlassUI integration
 
 GlassUI PR #160, the hub roster entry, merged on 2026-10-24 UTC. GlassUI itself is not

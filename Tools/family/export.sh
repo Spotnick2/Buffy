@@ -8,8 +8,9 @@
 # Run from Buffy's repository. It:
 #   * resolves the sha (default: origin/main after a fetch) and refuses one that
 #     isn't on Buffy's main;
-#   * writes Family/Family.lua and Family/<Class>.lua for each CLASS, as the
-#     committed blobs at that sha (LF, byte for byte);
+#   * writes Family/Family.lua and Family/<Class>.lua for each CLASS, plus
+#     Family/Instances.lua (the instance registry, #87) once when PRIEST or MAGE
+#     is among them, as the committed blobs at that sha (LF, byte for byte);
 #   * removes any other Family/*.lua in the standalone;
 #   * writes family.pin (sha=, files=) and tests/verify_family.sh, the checker the
 #     standalone's CI runs, from the same sha.
@@ -54,7 +55,7 @@ if [ -z "$sha" ]; then sha="$main"; fi
 sha=$(git -C "$buffy" rev-parse --verify -q "$sha^{commit}") || fail "no commit $sha in Buffy"
 git -C "$buffy" merge-base --is-ancestor "$sha" "$main" || fail "$sha is not on Buffy's main"
 
-files="Family/Family.lua"
+class_files=""
 for c in "${classes[@]}"; do
     case "$c" in
         DRUID) f="Family/Druid.lua" ;;
@@ -62,8 +63,18 @@ for c in "${classes[@]}"; do
         MAGE) f="Family/Mage.lua" ;;
     esac
     git -C "$buffy" cat-file -e "$sha:$f" 2>/dev/null || fail "Buffy at ${sha:0:7} has no $f (not moved to Family/ yet)"
-    files="$files $f"
+    class_files="$class_files $f"
 done
+files="Family/Family.lua"
+# The instance registry, once, right after Family.lua: the classes with
+# instance lists build them from it (#87). Not for a Druid-only export.
+case " ${classes[*]} " in
+    *" PRIEST "*|*" MAGE "*)
+        git -C "$buffy" cat-file -e "$sha:Family/Instances.lua" 2>/dev/null \
+            || fail "Buffy at ${sha:0:7} has no Family/Instances.lua"
+        files="$files Family/Instances.lua" ;;
+esac
+files="$files$class_files"
 git -C "$buffy" cat-file -e "$sha:Tools/family/verify_family.sh" 2>/dev/null \
     || fail "Buffy at ${sha:0:7} has no Tools/family/verify_family.sh"
 

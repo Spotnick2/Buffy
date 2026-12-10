@@ -119,5 +119,31 @@ if (cd "$work/buffy-sb" && bash Tools/family/export.sh "$work/wildly" DRUID) >"$
 else bad "single-branch export failed: $(cat "$work/out")"; fi
 reset
 
+# 12. Priest and Mage carry the instance registry (#87), once, right after
+# Family.lua; a Druid-only export doesn't. A Buffy whose main has no registry
+# is refused for Priest or Mage.
+printf 'local _, ns = ...\n-- priest\n' > "$work/buffy/Family/Priest.lua"
+printf 'local _, ns = ...\n-- mage\n' > "$work/buffy/Family/Mage.lua"
+g -C "$work/buffy" add -A && g -C "$work/buffy" commit -qm "priest and mage" && g -C "$work/buffy" push -q origin main
+if export_ "$work/wildly" MAGE; then bad "export took Mage without Family/Instances.lua"
+else grep -q "no Family/Instances.lua" "$work/out" && ok || bad "missing-registry reason: $(cat "$work/out")"; fi
+printf 'local _, ns = ...\n-- instances\n' > "$work/buffy/Family/Instances.lua"
+g -C "$work/buffy" add -A && g -C "$work/buffy" commit -qm "instances" && g -C "$work/buffy" push -q origin main
+g init -q "$work/magely"
+printf '## Interface: 16001\n' > "$work/magely/Magely.toc"
+printf 'Family/*.lua text eol=lf\n' > "$work/magely/.gitattributes"
+g -C "$work/magely" add -A && g -C "$work/magely" commit -qm base
+if export_ "$work/magely" PRIEST MAGE; then ok; else bad "Priest and Mage export failed: $(cat "$work/out")"; fi
+grep -q "^files=Family/Family.lua Family/Instances.lua Family/Priest.lua Family/Mage.lua\$" "$work/magely/family.pin" \
+    && ok || bad "Priest and Mage pin files: $(grep '^files=' "$work/magely/family.pin")"
+cmp -s "$work/magely/Family/Instances.lua" "$work/buffy/Family/Instances.lua" && ok || bad "registry bytes differ"
+g -C "$work/magely" add -A >/dev/null && g -C "$work/magely" commit -qm export >/dev/null
+if bash "$work/magely/tests/verify_family.sh" "$work/magely" >"$work/out" 2>&1; then ok
+else bad "verify failed on the Priest and Mage export: $(cat "$work/out")"; fi
+if export_ "$work/wildly" DRUID; then
+    grep -q "^files=Family/Family.lua Family/Druid.lua\$" "$work/wildly/family.pin" && [ ! -e "$work/wildly/Family/Instances.lua" ] \
+        && ok || bad "Druid export took the registry: $(grep '^files=' "$work/wildly/family.pin")"
+else bad "Druid export failed: $(cat "$work/out")"; fi
+
 echo "-- test_family_tools.sh family tools: $pass passed, $failed failed"
 [ "$failed" -eq 0 ]

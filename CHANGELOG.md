@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: a buff set to show "In selected instances" never showed in The Deadmines, The Stockade,
+  The Temple of Atal'Hakkar, Krol'Dok Stronghold or Shaper's Terrace, even when ticked: the game
+  names them differently from Buffy's list. Instances now match by their ID, which also makes them
+  work on a client in another language. Your ticked instances are kept (#87).
 - Embeds LibGroupBuffs r42: `/buffy test` now shows the full preview window even when the window
   was minimized, and leaving the preview minimizes it again (LibGroupBuffs #106, r41). The
   preview's "[Test]" title now stays on one line (LibGroupBuffs #114, r42).

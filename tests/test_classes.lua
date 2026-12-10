@@ -148,8 +148,69 @@ B.SetConfig("amplifyMode", "always")
 H.eq(B.IsVisible(amplify, groups, ord), true, "amplify always")
 H.eq(B.IsVisible(dampen, groups, ord), false, "dampen independent detect")
 B.SetConfig("dampenMode", "instance")
-WoW.instanceName, WoW.instanceType = "Onyxia's Lair", "raid"
+WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Onyxia's Lair", "raid", 249
 H.eq(B.IsVisible(dampen, groups, ord), true, "dampen instance default preserved")
 B.SetInstance("dampen", "Onyxia's Lair", false)
 H.eq(B.IsVisible(dampen, groups, ord), false, "instance opt out")
+
+-- #87: instances match by map ID (Family/Instances.lua), whatever name the client returns.
+H.eq(#B.class.instances, #H.ns.family.instances, "mage: every registry instance has a recommendation")
+local ids = {}
+for _, entry in ipairs(B.class.instances) do
+    H.check(type(entry.mapID) == "number" and entry.mapID > 0, "mage: " .. entry.key .. " has a map ID")
+    H.check(not ids[entry.mapID], "mage: map ID " .. tostring(entry.mapID) .. " is unique")
+    ids[entry.mapID] = true
+end
+-- The five whose key isn't the client's name never matched by name; they do by ID now.
+B.SetConfig("amplifyMode", "instance")
+for _, case in ipairs({ { "The Deadmines", "Deadmines", 36 }, { "The Stockade", "Stormwind Stockade", 34 },
+        { "The Temple of Atal'Hakkar", "Sunken Temple", 109 },
+        { "Krol'Dok Stronghold", "Krol'dok Stronghold", 3039 },
+        { "Shaper's Terrace", "The Shaper's Terrace", 3001 } }) do
+    B.SetInstance("amplify", case[1], true)
+    WoW.instanceName, WoW.instanceType, WoW.instanceMapID = case[2], "party", case[3]
+    H.eq(B.IsVisible(amplify, groups, ord), true, "by ID: " .. case[1] .. " as the client names it")
+end
+-- A localized name: same ID, other text.
+WoW.instanceName, WoW.instanceMapID = "Les Mortemines", 36
+H.eq(B.IsVisible(amplify, groups, ord), true, "by ID: a localized name")
+-- Amplify and Dampen keep independent choices for one instance.
+B.SetInstance("dampen", "The Deadmines", false)
+H.eq(B.IsVisible(dampen, groups, ord), false, "dampen's own choice for the same instance")
+-- A familiar name with an ID the registry doesn't have is not a match, and is reported.
+WoW.instanceName, WoW.instanceMapID = "The Deadmines", 99999
+WoW.messages = {}
+H.eq(B.IsVisible(amplify, groups, ord), false, "a known name with an unknown ID is not taken by name")
+local said = false
+for _, line in ipairs(WoW.messages) do if tostring(line):find("Unrecognized instance", 1, true) then said = true end end
+H.check(said, "an unknown ID in a party is reported")
+WoW.instanceName, WoW.instanceMapID = "Deadmines", 0
+H.eq(B.IsVisible(amplify, groups, ord), false, "map ID 0 matches nothing")
+WoW.instanceType, WoW.instanceMapID = "none", 36
+H.eq(B.IsVisible(amplify, groups, ord), false, "outdoors is never an instance")
+
+-- The saved key is entry.key, not the label (#87): a label that differs from
+-- the key leaves an explicit false where it is and seeds nothing under the label.
+local onyxia
+for _, entry in ipairs(B.class.instances) do if entry.key == "Onyxia's Lair" then onyxia = entry end end
+onyxia.label = "Onyxia's Lair (renamed)"
+B.InitConfig()
+B.InitConfig()
+local savedDampen = B.Get("dampenInstances")
+H.eq(savedDampen["Onyxia's Lair"], false, "relabelled: the explicit false stays under the key")
+H.eq(savedDampen["Onyxia's Lair (renamed)"], nil, "relabelled: nothing seeded under the label")
+WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Onyxia's Lair", "raid", 249
+B.SetInstance("dampen", onyxia.key, true)
+H.eq(B.IsVisible(dampen, groups, ord), true, "relabelled: a choice written by key is the one read")
+-- The options checkbox shows the label and writes the key.
+B.optionsPanel:GetScript("OnShow")(B.optionsPanel)
+local cb = B.optionsPanel.controls["dampenInstances/Onyxia's Lair"]
+H.check(cb ~= nil, "relabelled: the checkbox is found by its key")
+H.eq(cb and cb.label, "Onyxia's Lair (renamed)", "relabelled: the checkbox shows the label")
+if cb then
+    cb:SetChecked(false)
+    cb:GetScript("OnClick")(cb)
+end
+H.eq(B.Get("dampenInstances")["Onyxia's Lair"], false, "relabelled: the checkbox writes the key")
+H.eq(B.Get("dampenInstances")["Onyxia's Lair (renamed)"], nil, "relabelled: the checkbox writes nothing under the label")
 H.done("classes")

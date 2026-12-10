@@ -16,7 +16,10 @@ Author: Spotnick. CurseForge project: 1760483. Lua 5.1 only; Vanilla content on 
   `UnitGroupRolesAssigned`) is fine.
 - BuffyCompat.lua is the only library bootstrap and reporter. It requires LibGroupBuffs minor 42 (`NEEDS_MINOR`, kept equal to the `.pkgmeta` pin).
 - Family/Druid.lua (#86) and Classes/Priest.lua, Mage.lua contain definitions, defaults, instance
-  data, targeting rules, spec appearance, and reagent data adapted from the original addons.
+  recommendations, targeting rules, spec appearance, and reagent data adapted from the original
+  addons. Family/Instances.lua (#87) is the instance registry both instance lists are built from:
+  a stable `key` (the saved choice's key, never changed), an optional display `label`, and the
+  `mapID` matched against `GetInstanceInfo()`'s 8th value.
   Family/ files are factories registered in the addon's private table (Family/Family.lua,
   `F.API`); BuffyFamily.lua builds Buffy's host (`Get`, `IsBuffEnabled`, `API`) and fills
   `B.classes` from them, under the rule on globals and saved variables in the first bullet

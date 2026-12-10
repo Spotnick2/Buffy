@@ -1,3 +1,4 @@
+local _, ns = ...
 local B = Buffy
 local API = B.API
 if not API then return end
@@ -153,80 +154,94 @@ C.icon = PRIEST_ICON
 C.enabledKeys = { fort = "trackFort", spirit = "trackSpirit" }
 C.modeKeys = { shadow = "shadowMode" }
 C.reopenForAura = true
-local INSTANCE_DB = {
-    { name = "The Barrow Deeps", category = "Raids", default = true,
+local RECOMMEND = {
+    ["The Barrow Deeps"] = { default = true,
       tooltip = "10 player. NEW in Forever. Encounters are not catalogued yet - pre-checked because a raid "
       .. "is where missing Shadow Protection costs the most, while an unnecessary row costs "
       .. "little." },
-    { name = "Hyjal Summit", category = "Raids", default = true,
+    ["Hyjal Summit"] = { default = true,
       tooltip = "20 player. NEW in Forever. Encounters are not catalogued yet - pre-checked for the same "
       .. "reason. Note this is Forever's own raid, not the TBC one of the same name." },
-    { name = "Onyxia's Lair", category = "Raids", default = false,
+    ["Onyxia's Lair"] = { default = false,
       tooltip = "40 player. Primarily Fire damage (Breath, Fireball)." },
 
-    { name = "Ragefire Chasm", category = "Dungeons", default = true,
+    ["Ragefire Chasm"] = { default = true,
       tooltip = "Levels 13-18. Jergosh the Invoker casts Shadow Bolt and Curse of Weakness." },
-    { name = "The Hall of Thanes", category = "Dungeons", default = false,
+    ["The Hall of Thanes"] = { default = false,
       tooltip = "Levels 13-18. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Ruins of Lordaeron", mapID = 2999, category = "Dungeons", default = false,
+    ["Ruins of Lordaeron"] = { default = false,
       tooltip = "Levels 15-20. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Wailing Caverns", category = "Dungeons", default = false,
+    ["Wailing Caverns"] = { default = false,
       tooltip = "Levels 15-25. Primarily Nature and poison damage." },
-    { name = "The Deadmines", category = "Dungeons", default = false,
+    ["The Deadmines"] = { default = false,
       tooltip = "Levels 18-23. Primarily physical and Fire damage." },
-    { name = "Shadowfang Keep", category = "Dungeons", default = true,
+    ["Shadowfang Keep"] = { default = true,
       tooltip = "Levels 22-30. Arugal (Shadow Bolt, Void Bolt), Wolf Master Nandos, and shadow casters "
       .. "throughout." },
-    { name = "The Stockade", category = "Dungeons", default = false,
+    ["The Stockade"] = { default = false,
       tooltip = "Levels 22-30. Primarily physical damage." },
-    { name = "Excavation Site: Wetlands", category = "Dungeons", default = false,
+    ["Excavation Site: Wetlands"] = { default = false,
       tooltip = "Levels 24-29. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Blackfathom Deeps", category = "Dungeons", default = false,
+    ["Blackfathom Deeps"] = { default = false,
       tooltip = "Levels 24-32. Twilight Lord Kelris casts Mind Blast; the rest is Nature and Frost." },
-    { name = "City of Dalaran", category = "Dungeons", default = false,
+    ["City of Dalaran"] = { default = false,
       tooltip = "Levels 28-33. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Scarlet Monastery", category = "Dungeons", default = true,
+    ["Scarlet Monastery"] = { default = true,
       tooltip = "Levels 28-45, all four wings. Bloodmage Thalnos (Shadow Bolt) in the Graveyard; the "
       .. "Armory and Cathedral are physical. One entry because GetInstanceInfo() reports every "
       .. "wing under the same name." },
-    { name = "Gnomeregan", category = "Dungeons", default = false,
+    ["Gnomeregan"] = { default = false,
       tooltip = "Levels 29-38. Primarily Nature, Fire and mechanical damage." },
-    { name = "Razorfen Kraul", category = "Dungeons", default = false,
+    ["Razorfen Kraul"] = { default = false,
       tooltip = "Levels 30-40. Primarily Nature and poison damage." },
-    { name = "The Drowned City", category = "Dungeons", default = false,
+    ["The Drowned City"] = { default = false,
       tooltip = "Levels 35-40. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Krol'Dok Stronghold", category = "Dungeons", default = false,
+    ["Krol'Dok Stronghold"] = { default = false,
       tooltip = "Levels 40-45. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Razorfen Downs", category = "Dungeons", default = true,
+    ["Razorfen Downs"] = { default = true,
       tooltip = "Levels 40-50. Amnennar the Coldbringer deals Shadow and Frost damage; the rest is Nature." },
-    { name = "Uldaman", category = "Dungeons", default = false,
+    ["Uldaman"] = { default = false,
       tooltip = "Levels 42-52. Primarily physical, Nature and Arcane damage." },
-    { name = "Zul'Farrak", category = "Dungeons", default = true,
+    ["Zul'Farrak"] = { default = true,
       tooltip = "Levels 44-54. Witch Doctor Zum'rah casts Shadow Bolt; the rest is Nature and physical." },
-    { name = "Maraudon", category = "Dungeons", default = false,
+    ["Maraudon"] = { default = false,
       tooltip = "Levels 45-57, all entrances. Princess Theradras has a Shadow component; the rest is "
       .. "Nature. One entry: GetInstanceInfo() does not distinguish the entrances." },
-    { name = "Alcaz Prison", category = "Dungeons", default = false,
+    ["Alcaz Prison"] = { default = false,
       tooltip = "Levels 48-53. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "The Temple of Atal'Hakkar", category = "Dungeons", default = true,
+    ["The Temple of Atal'Hakkar"] = { default = true,
       tooltip = "Levels 50-60. Shade of Eranikus (Shadow Bolt Volley), Jammal'an the Prophet (Shadow "
       .. "Bolt). Known to players as the Sunken Temple." },
-    { name = "Blackrock Depths", category = "Dungeons", default = false,
+    ["Blackrock Depths"] = { default = false,
       tooltip = "Levels 52-60. Ambassador Flamelash and scattered shadow casters. Generally not required." },
-    { name = "Blackrock Spire", category = "Dungeons", default = false,
+    ["Blackrock Spire"] = { default = false,
       tooltip = "Levels 55-60, Lower and Upper. Some shadow casters, generally not required. One entry "
       .. "because both halves share an instance name." },
-    { name = "Blackmaw Hold", category = "Dungeons", default = false,
+    ["Blackmaw Hold"] = { default = false,
       tooltip = "Levels 55-60. NEW in Forever. Encounters are not catalogued yet." },
-    { name = "Dire Maul", category = "Dungeons", default = true,
+    ["Dire Maul"] = { default = true,
       tooltip = "Levels 58-60, all wings. Immol'thar (Shadow Bolt, Portal of Immol'thar); the West wing "
       .. "warlocks cast Shadow throughout." },
-    { name = "Scholomance", category = "Dungeons", default = true,
+    ["Scholomance"] = { default = true,
       tooltip = "Levels 58-60. Darkmaster Gandling, Rattlegore, and heavy shadow trash throughout." },
-    { name = "Stratholme", category = "Dungeons", default = true,
+    ["Stratholme"] = { default = true,
       tooltip = "Levels 58-60, both sides. Baron Rivendare (Shadow Bolt), Baroness Anastari (Shadow Bolt), "
       .. "undead shadow casters throughout." },
-    { name = "Shaper's Terrace", category = "Dungeons", default = false,
+    ["Shaper's Terrace"] = { default = false,
       tooltip = "Levels 58-60. NEW in Forever. Encounters are not catalogued yet." },
 }
-C.instances = INSTANCE_DB
+-- One row per instance in Family/Instances.lua (Buffy #87): the registry holds
+-- identity (key, mapID, category), this file only the Priest's recommendation. A
+-- partial install without the registry gets an empty list here; BuffyFamily.lua
+-- reports the missing file.
+C.instances = {}
+local REGISTRY = ns.family and ns.family.instances
+if type(REGISTRY) == "table" then
+    for _, inst in ipairs(REGISTRY) do
+        local rec = RECOMMEND[inst.key]
+        if rec then
+            C.instances[#C.instances + 1] = { key = inst.key, label = inst.label, mapID = inst.mapID,
+                category = inst.category, default = rec.default, tooltip = rec.tooltip }
+        end
+    end
+end

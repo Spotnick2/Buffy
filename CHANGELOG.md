@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: a Priest whose Prayer of Spirit or Prayer of Shadow Protection rank couldn't be read lost
+  the Sacred Candle from the reagent counter and from restocking. Knowing the Prayer is enough now,
+  since both use Sacred Candles at every rank, and their rank is no longer reported as unreadable
+  (#91).
 - Fixed: a buff set to show "In selected instances" never showed in The Deadmines, The Stockade,
   The Temple of Atal'Hakkar, Krol'Dok Stronghold or Shaper's Terrace, even when ticked: the game
   names them differently from Buffy's list. Instances now match by their ID, which also makes them

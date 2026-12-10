@@ -68,4 +68,18 @@ H.eq(A.buffEnabled("thorns"), true, "Thorns on for an invalid mode (read as defa
 H.eq(A.effectiveMode(), "self", "an invalid mode reads as default when targeting")
 H.eq(A.buffEnabled("mark"), nil, "Mark is left to enabledKeys")
 
+-- #101: a partial install whose Family/Family.lua didn't load. Each recipe file
+-- runs alone from the TOC; it must register nothing and raise no error, so the
+-- host's own check reports the missing recipe.
+for _, file in ipairs({ "Family/Druid.lua" }) do
+    local chunk = assert(loadfile(file))
+    for _, case in ipairs({ { "no ns.family", {} }, { "no recipes table", { family = { API = 1 } } } }) do
+        local alone = case[2]
+        local ok, err = pcall(chunk, "Buffy", alone)
+        H.check(ok, file .. " alone (" .. case[1] .. "): no error" .. (ok and "" or (": " .. tostring(err))))
+        H.check(alone.family == nil or alone.family.recipes == nil,
+            file .. " alone (" .. case[1] .. "): registers nothing")
+    end
+end
+
 H.done("family")

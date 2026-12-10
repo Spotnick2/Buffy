@@ -16,6 +16,9 @@
 
 local _, ns = ...
 local F = ns.family
+-- A partial install without Family/Family.lua: register nothing, and let the
+-- host report the missing recipe in its own words, without a Lua error here (#101).
+if not F or type(F.recipes) ~= "table" then return end
 
 local THORNS_MODES = { "default", "tanks", "self", "everyone", "disabled" }
 local THORNS_VALID = {}

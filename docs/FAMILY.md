@@ -82,6 +82,7 @@ in a global:
 ```lua
 local _, ns = ...
 local F = ns.family            -- created by Family/Family.lua, loaded first
+if not F or type(F.recipes) ~= "table" then return end   -- Family.lua missing (#101)
 
 F.recipes.DRUID = function(host)
     -- host.Get(key), host.IsBuffEnabled(id), host.API (LibGroupBuffs' compat table)
@@ -119,6 +120,10 @@ end
 - **Allowed differences are declared, not forked.** A product difference is either an option
   the recipe reads through `host` with a declared default, or a row in the table below with its
   issue. Anything else is drift, and the byte check stops it at the source.
+- **A partial install fails in the host's words.** The client runs every TOC file, so a recipe
+  runs even when `Family/Family.lua` is missing. It then returns without registering anything,
+  and the host's own check names the missing recipe (#101; `tests/test_family.lua` loads each
+  recipe alone). Priest and Mage carry the same guard when they move.
 - **The tests load a TOC the way the client does.** `tests/harness.lua` passes a new `{}` to every
   file today. It must pass one table per addon, or `Family/` can't work under test. That's the
   pilot's first change.

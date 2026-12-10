@@ -42,8 +42,9 @@ missing it. **Hover** for every member and their own timer, and click one to buf
   Protection is no longer pre-ticked for The Barrow Deeps, which showed no Shadow damage, and stays
   on for Hyjal Summit. Dampen Magic is pre-ticked for both raids. Already set up? Your ticks are
   kept, and the tooltips name the encounters if you want to change them.
-- **Sacred Candles always counted.** A Priest whose Prayer rank the game didn't report could lose
-  Sacred Candles from the counter and from restocking. Knowing the Prayer is enough now.
+- **Sacred Candle counting fixed.** A Priest who knew Prayer of Spirit or Prayer of Shadow
+  Protection, but whose rank the game didn't report, could lose Sacred Candles from the counter
+  and from restocking. Knowing either Prayer is enough now.
 - **The preview opens from a minimized window**, and minimizes it again when you're done.
 
 ## Getting started

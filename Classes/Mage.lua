@@ -1,3 +1,4 @@
+local _, ns = ...
 local B = Buffy
 local API = B.API
 if not API then return end
@@ -146,75 +147,90 @@ C.icon = MAGE_ICON
 C.enabledKeys = { intellect = "trackIntellect", amplify = "trackAmplify", dampen = "trackDampen" }
 C.modeKeys = { amplify = "amplifyMode", dampen = "dampenMode" }
 C.reopenForAura = true
-local INSTANCE_DB = {
-    { "The Barrow Deeps", "Raids", false, false,
-      "10 player. NEW in Forever. Encounters are not catalogued yet." },
-    { "Hyjal Summit",     "Raids", false, false,
-      "20 player. NEW in Forever. Encounters are not catalogued yet. Note this is Forever's own "
+local RECOMMEND = {
+    ["The Barrow Deeps"] = { amplify = false, dampen = false,
+      tooltip = "10 player. NEW in Forever. Encounters are not catalogued yet." },
+    ["Hyjal Summit"] = { amplify = false, dampen = false,
+      tooltip = "20 player. NEW in Forever. Encounters are not catalogued yet. Note this is Forever's own "
       .. "raid, not the TBC one of the same name." },
-    { "Onyxia's Lair",    "Raids", false, true,
-      "40 player. Breath and Fireball: heavy Fire damage, so Dampen is commonly preferred." },
+    ["Onyxia's Lair"] = { amplify = false, dampen = true,
+      tooltip = "40 player. Breath and Fireball: heavy Fire damage, so Dampen is commonly preferred." },
 
-    { "Ragefire Chasm",   "Dungeons", true, false,
-      "Levels 13-18. Mostly physical; Jergosh the Invoker casts Shadow Bolt. Amplify is usually "
+    ["Ragefire Chasm"] = { amplify = true, dampen = false,
+      tooltip = "Levels 13-18. Mostly physical; Jergosh the Invoker casts Shadow Bolt. Amplify is usually "
       .. "safe." },
-    { "The Hall of Thanes", "Dungeons", false, false,
-      "Levels 13-18. NEW in Forever. Encounters are not catalogued yet." },
-    { "Ruins of Lordaeron", "Dungeons", false, false,
-      "Levels 15-20. NEW in Forever. Encounters are not catalogued yet." },
-    { "Wailing Caverns",  "Dungeons", false, true,
-      "Levels 15-25. Nature damage from the Druids of the Fang throughout; Dampen helps." },
-    { "The Deadmines",    "Dungeons", true, false,
-      "Levels 18-23. Primarily physical, with some Fire. Amplify is usually fine." },
-    { "Shadowfang Keep",  "Dungeons", true, false,
-      "Levels 22-30. Arugal and shadow casters, but usually fine for Amplify in level-appropriate "
+    ["The Hall of Thanes"] = { amplify = false, dampen = false,
+      tooltip = "Levels 13-18. NEW in Forever. Encounters are not catalogued yet." },
+    ["Ruins of Lordaeron"] = { amplify = false, dampen = false,
+      tooltip = "Levels 15-20. NEW in Forever. Encounters are not catalogued yet." },
+    ["Wailing Caverns"] = { amplify = false, dampen = true,
+      tooltip = "Levels 15-25. Nature damage from the Druids of the Fang throughout; Dampen helps." },
+    ["The Deadmines"] = { amplify = true, dampen = false,
+      tooltip = "Levels 18-23. Primarily physical, with some Fire. Amplify is usually fine." },
+    ["Shadowfang Keep"] = { amplify = true, dampen = false,
+      tooltip = "Levels 22-30. Arugal and shadow casters, but usually fine for Amplify in level-appropriate "
       .. "groups." },
-    { "The Stockade",     "Dungeons", true, false,
-      "Levels 22-30. Primarily physical damage; Amplify is usually fine." },
-    { "Excavation Site: Wetlands", "Dungeons", false, false,
-      "Levels 24-29. NEW in Forever. Encounters are not catalogued yet." },
-    { "Blackfathom Deeps", "Dungeons", false, true,
-      "Levels 24-32. Nature and Frost casters, and Twilight Lord Kelris' Mind Blast; Dampen "
+    ["The Stockade"] = { amplify = true, dampen = false,
+      tooltip = "Levels 22-30. Primarily physical damage; Amplify is usually fine." },
+    ["Excavation Site: Wetlands"] = { amplify = false, dampen = false,
+      tooltip = "Levels 24-29. NEW in Forever. Encounters are not catalogued yet." },
+    ["Blackfathom Deeps"] = { amplify = false, dampen = true,
+      tooltip = "Levels 24-32. Nature and Frost casters, and Twilight Lord Kelris' Mind Blast; Dampen "
       .. "helps." },
-    { "City of Dalaran",  "Dungeons", false, false,
-      "Levels 28-33. NEW in Forever. Encounters are not catalogued yet." },
-    { "Scarlet Monastery", "Dungeons", true, false,
-      "Levels 28-45, all four wings. The Armory and Cathedral are physical; the Graveyard has "
+    ["City of Dalaran"] = { amplify = false, dampen = false,
+      tooltip = "Levels 28-33. NEW in Forever. Encounters are not catalogued yet." },
+    ["Scarlet Monastery"] = { amplify = true, dampen = false,
+      tooltip = "Levels 28-45, all four wings. The Armory and Cathedral are physical; the Graveyard has "
       .. "shadow casters. Amplify suits most runs." },
-    { "Gnomeregan",       "Dungeons", false, true,
-      "Levels 29-38. Nature, Fire and mechanical damage; Dampen is often worth it." },
-    { "Razorfen Kraul",   "Dungeons", false, true,
-      "Levels 30-40. Nature and poison casters throughout; Dampen helps." },
-    { "The Drowned City", "Dungeons", false, false,
-      "Levels 35-40. NEW in Forever. Encounters are not catalogued yet." },
-    { "Krol'Dok Stronghold", "Dungeons", false, false,
-      "Levels 40-45. NEW in Forever. Encounters are not catalogued yet." },
-    { "Razorfen Downs",   "Dungeons", true, false,
-      "Levels 40-50. Amplify is usually fine; Amnennar deals Shadow and Frost damage at the end." },
-    { "Uldaman",          "Dungeons", true, false,
-      "Levels 42-52. Primarily physical, with some Nature and Arcane. Amplify is usually fine." },
-    { "Zul'Farrak",       "Dungeons", false, true,
-      "Levels 44-54. Witch Doctor Zum'rah and Nature casters; Dampen helps." },
-    { "Maraudon",         "Dungeons", true, false,
-      "Levels 45-57, all entrances. Amplify is usually fine." },
-    { "Alcaz Prison",     "Dungeons", false, false,
-      "Levels 48-53. NEW in Forever. Encounters are not catalogued yet." },
-    { "The Temple of Atal'Hakkar", "Dungeons", false, true,
-      "Levels 50-60. Magic damage spikes (Shade of Eranikus, Jammal'an); Dampen is favoured. "
+    ["Gnomeregan"] = { amplify = false, dampen = true,
+      tooltip = "Levels 29-38. Nature, Fire and mechanical damage; Dampen is often worth it." },
+    ["Razorfen Kraul"] = { amplify = false, dampen = true,
+      tooltip = "Levels 30-40. Nature and poison casters throughout; Dampen helps." },
+    ["The Drowned City"] = { amplify = false, dampen = false,
+      tooltip = "Levels 35-40. NEW in Forever. Encounters are not catalogued yet." },
+    ["Krol'Dok Stronghold"] = { amplify = false, dampen = false,
+      tooltip = "Levels 40-45. NEW in Forever. Encounters are not catalogued yet." },
+    ["Razorfen Downs"] = { amplify = true, dampen = false,
+      tooltip = "Levels 40-50. Amplify is usually fine; Amnennar deals Shadow and Frost damage at the end." },
+    ["Uldaman"] = { amplify = true, dampen = false,
+      tooltip = "Levels 42-52. Primarily physical, with some Nature and Arcane. Amplify is usually fine." },
+    ["Zul'Farrak"] = { amplify = false, dampen = true,
+      tooltip = "Levels 44-54. Witch Doctor Zum'rah and Nature casters; Dampen helps." },
+    ["Maraudon"] = { amplify = true, dampen = false,
+      tooltip = "Levels 45-57, all entrances. Amplify is usually fine." },
+    ["Alcaz Prison"] = { amplify = false, dampen = false,
+      tooltip = "Levels 48-53. NEW in Forever. Encounters are not catalogued yet." },
+    ["The Temple of Atal'Hakkar"] = { amplify = false, dampen = true,
+      tooltip = "Levels 50-60. Magic damage spikes (Shade of Eranikus, Jammal'an); Dampen is favoured. "
       .. "Known to players as the Sunken Temple." },
-    { "Blackrock Depths", "Dungeons", true, false,
-      "Levels 52-60. Situational; Amplify in the low-pressure sections." },
-    { "Blackrock Spire",  "Dungeons", true, false,
-      "Levels 55-60, Lower and Upper. Amplify is often acceptable." },
-    { "Blackmaw Hold",    "Dungeons", false, false,
-      "Levels 55-60. NEW in Forever. Encounters are not catalogued yet." },
-    { "Dire Maul",        "Dungeons", true, false,
-      "Levels 58-60, all wings. Amplify is often fine outside caster-heavy pulls." },
-    { "Scholomance",      "Dungeons", false, true,
-      "Levels 58-60. Caster-heavy pulls; Dampen recommended." },
-    { "Stratholme",       "Dungeons", false, true,
-      "Levels 58-60, both sides. Frequent magic damage favours Dampen." },
-    { "Shaper's Terrace", "Dungeons", false, false,
-      "Levels 58-60. NEW in Forever. Encounters are not catalogued yet." },
+    ["Blackrock Depths"] = { amplify = true, dampen = false,
+      tooltip = "Levels 52-60. Situational; Amplify in the low-pressure sections." },
+    ["Blackrock Spire"] = { amplify = true, dampen = false,
+      tooltip = "Levels 55-60, Lower and Upper. Amplify is often acceptable." },
+    ["Blackmaw Hold"] = { amplify = false, dampen = false,
+      tooltip = "Levels 55-60. NEW in Forever. Encounters are not catalogued yet." },
+    ["Dire Maul"] = { amplify = true, dampen = false,
+      tooltip = "Levels 58-60, all wings. Amplify is often fine outside caster-heavy pulls." },
+    ["Scholomance"] = { amplify = false, dampen = true,
+      tooltip = "Levels 58-60. Caster-heavy pulls; Dampen recommended." },
+    ["Stratholme"] = { amplify = false, dampen = true,
+      tooltip = "Levels 58-60, both sides. Frequent magic damage favours Dampen." },
+    ["Shaper's Terrace"] = { amplify = false, dampen = false,
+      tooltip = "Levels 58-60. NEW in Forever. Encounters are not catalogued yet." },
 }
-C.instances = INSTANCE_DB
+-- One row per instance in Family/Instances.lua (Buffy #87): the registry holds
+-- identity (key, mapID, category), this file only the Mage's recommendation. A
+-- partial install without the registry gets an empty list here; BuffyFamily.lua
+-- reports the missing file.
+C.instances = {}
+local REGISTRY = ns.family and ns.family.instances
+if type(REGISTRY) == "table" then
+    for _, inst in ipairs(REGISTRY) do
+        local rec = RECOMMEND[inst.key]
+        if rec then
+            C.instances[#C.instances + 1] = { key = inst.key, label = inst.label, mapID = inst.mapID,
+                category = inst.category, amplify = rec.amplify, dampen = rec.dampen,
+                tooltip = rec.tooltip }
+        end
+    end
+end

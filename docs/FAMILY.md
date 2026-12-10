@@ -38,6 +38,12 @@ Wildly/
   family.pin             -- sha=<40-hex Buffy commit>, files=Family/Family.lua Family/Druid.lua
 ```
 
+A Priest or Mage export also carries `Family/Instances.lua`, once, right after `Family/Family.lua`:
+the instance registry (#87). It holds identity only: each entry's `key` (the saved choice's key
+and the checkbox label, never changed), an optional display `label`, and its `mapID`, the 8th
+value of `GetInstanceInfo()`, from the client's Map table. Each class keeps its own
+recommendations and tooltips, keyed by `key`. A Druid-only export doesn't carry it.
+
 - **Update:** one Buffy-owned script copies the chosen classes' files from a Buffy commit and
   writes `family.pin`. It's the only way the copy changes. Each consumer PR is a pin bump plus
   whatever its adapter needs. The pin names a commit merged on Buffy's `main`.
@@ -142,7 +148,7 @@ Buffy's class files aren't the whole class yet. These rules sit in Buffy's host 
 | Rule | Today | Moves to |
 |---|---|---|
 | always / detect / instance visibility, with the unknown-instance message | `BuffyConfig.lua:139-179` (`B.IsVisible`), reading `engine:ReadAura`, `B.Say` | `Family/Family.lua` (`F.ShowRule(host, C)`), with Mage |
-| Amplify/Dampen instance columns 3 and 4 | `BuffyConfig.lua:79-80` | `Family/Mage.lua` (`C.instanceColumn`) |
+| Amplify/Dampen instance defaults (`entry.amplify`, `entry.dampen`) | `BuffyConfig.lua` (`B.InitConfig`) | `Family/Mage.lua` (`C.instanceColumn`) |
 | `thornsMode` repair; Thorns on unless `"disabled"` | `BuffyConfig.lua:84`, `:134` | `Family/Druid.lua` (pilot) |
 | Shadow in battlegrounds (`shadowInBG`) | `BuffyConfig.lua:142-145`, `BuffyOptions.lua:196-200` | `Family/Priest.lua` |
 | Spell name and rank warnings | `Buffy.lua:13-28` | host policy (wording stays the adapter's) |
@@ -170,7 +176,7 @@ pet filters), apart from how they reach their settings. The exceptions:
 | Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |
 | Test preview, merchant restock, `showReagents`, `growDirection`, `frameScale`, GlassUI look | yes, **pending acceptance** (#7-#11: no Druid purchase was due on 70959; more than one merchant stack is unmeasured) | `frameScale` only (0.70-2.00) | no | no | planned, existing issues (priestly#119-122, Magely#57, Wildly#50) |
 | Druid Mark of the Wild in game | confirmed on 70532; the five Thorns modes and Gift **pending acceptance** | | | in use | `docs/ACCEPTANCE.md` |
-| Instance matching | `mapID` then name, per check | `mapID` then name, per zone | name only, per zone | n/a | #87 |
+| Instance matching | `mapID` from `Family/Instances.lua` (all 31 entries); name only for an entry still awaiting its ID (none), per check | `mapID` then name, per zone | name only, per zone | n/a | Buffy done (#87); Priestly and Magely adopt the registry in #151 and #92 |
 | Instances tab: select/deselect all, reset | no | yes | reset | n/a | intentionally different, for now |
 | Slash: `opt` alias, detailed `pos`, live click legend in help, unknown word toggles | no | yes | yes | yes | product (adapter) |
 | Green `settingsLoaded` filter | no (the comment at `BuffyCompat.lua:37` says it should) | yes | yes | yes | product |
@@ -206,9 +212,10 @@ pet filters), apart from how they reach their settings. The exceptions:
 - A consumer adopts `Family/` in one PR with **no change to saved data**: the adapter maps its
   existing keys onto what the recipe reads. Rollback is reverting that PR. Released data stays
   readable both ways, and the parity tests prove it.
-- A change that does touch saved data (stable instance ids for #87, the Interface-keyed duration
-  cache) is its own PR, with an idempotent migration that keeps the old keys for at least one
-  release.
+- A change that does touch saved data (a standalone moving its name-keyed instance choices onto
+  the registry's keys under #87, the Interface-keyed duration cache) is its own PR, with an
+  idempotent migration that keeps the old keys for at least one release. Buffy's own #87 change
+  touched none: its saved keys are the registry's keys.
 
 ## The contribution path
 

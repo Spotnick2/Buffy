@@ -82,4 +82,32 @@ for _, file in ipairs({ "Family/Druid.lua" }) do
     end
 end
 
+-- #87: the instance registry. Alone without Family.lua it registers nothing;
+-- a class without it builds an empty list and raises nothing; and the host
+-- names the missing file instead of leaving both lists silently empty.
+do
+    local alone = {}
+    local ok, err = pcall(assert(loadfile("Family/Instances.lua")), "Buffy", alone)
+    H.check(ok, "Family/Instances.lua alone: no error" .. (ok and "" or (": " .. tostring(err))))
+    H.eq(alone.family, nil, "Family/Instances.lua alone: registers nothing")
+    H.check(type(F.instances) == "table" and #F.instances == 31, "Buffy's registry holds 31 instances")
+    for _, entry in ipairs(F.instances) do
+        H.check(type(entry.key) == "string" and type(entry.mapID) == "number"
+            and (entry.category == "Raids" or entry.category == "Dungeons"), "registry entry " .. tostring(entry.key))
+    end
+    for _, case in ipairs({ { "Classes/Priest.lua", "PRIEST" }, { "Classes/Mage.lua", "MAGE" } }) do
+        local saved = B.classes[case[2]]
+        local ok2, err2 = pcall(assert(loadfile(case[1])), "Buffy", { family = { API = 1, recipes = {} } })
+        H.check(ok2, case[1] .. " without the registry: no error" .. (ok2 and "" or (": " .. tostring(err2))))
+        H.eq(B.classes[case[2]] and #B.classes[case[2]].instances, 0, case[1] .. " without the registry: no instances")
+        B.classes[case[2]] = saved
+    end
+    local host = assert(loadfile("BuffyFamily.lua"))
+    local ok3, err3 = pcall(host, "Buffy", { family = { API = 1, recipes = {} } })
+    H.check(not ok3 and tostring(err3):find("Family/Instances.lua", 1, true) ~= nil,
+        "the host names a missing Family/Instances.lua: " .. tostring(err3))
+    local ok4 = pcall(host, "Buffy", { family = { API = 1, recipes = {}, instances = {} } })
+    H.check(ok4, "the host accepts a registry")
+end
+
 H.done("family")

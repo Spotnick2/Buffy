@@ -17,6 +17,11 @@ if not F or F.API ~= FAMILY_API then
     error("Buffy: Family/ API " .. tostring(F and F.API) .. ", expected " .. FAMILY_API
         .. " (a Family/ file is missing or from another revision)")
 end
+-- The instance registry the Priest and Mage lists are built from (#87). Without
+-- it they are silently empty, so a partial install says so here.
+if type(F.instances) ~= "table" then
+    error("Buffy: Family/Instances.lua didn't load (a Family/ file is missing or from another revision)")
+end
 
 -- Late-bound: BuffyConfig.lua, which defines Get and IsBuffEnabled, loads after this file.
 local host = {

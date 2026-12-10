@@ -212,14 +212,17 @@ local function BuildPanel()
             local id = def.id
             MakeDesc(content, y, def.sngl .. " - selected instances")
             for _, entry in ipairs(B.class.instances) do
-                local name = entry.name or entry[1]
-                local cb = Check(content, y, name, function() return B.Get(id .. "Instances")[name] end,
-                    function(v) B.SetInstance(id, name, v) end)
-                local tip = entry.tooltip or entry[5]
+                -- The saved choice lives under entry.key; the label is display only (#87).
+                local key, label = entry.key, entry.label or entry.key
+                local cb = Check(content, y, label, function() return B.Get(id .. "Instances")[key] end,
+                    function(v) B.SetInstance(id, key, v) end)
+                cb.label = label
+                panel.controls[id .. "Instances/" .. key] = cb
+                local tip = entry.tooltip
                 if tip then
                     cb:SetScript("OnEnter", function(self)
                         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                        GameTooltip:SetText(name)
+                        GameTooltip:SetText(label)
                         GameTooltip:AddLine(tip, 1, 1, 1, true)
                         GameTooltip:Show()
                     end)

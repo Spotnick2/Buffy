@@ -73,11 +73,11 @@ function B.InitConfig()
         local mapKey = id .. "Instances"
         if type(db[mapKey]) ~= "table" then settings:Set(mapKey, {}) end
         for _, entry in ipairs(B.class.instances) do
-            local name = entry.name or entry[1]
+            -- Seeded under entry.key, the saved key, never under the label (#87).
             local default = entry.default
-            if id == "amplify" then default = entry[3] end
-            if id == "dampen" then default = entry[4] end
-            if db[mapKey][name] == nil then settings:SetIn(mapKey, name, default == true) end
+            if id == "amplify" then default = entry.amplify end
+            if id == "dampen" then default = entry.dampen end
+            if db[mapKey][entry.key] == nil then settings:SetIn(mapKey, entry.key, default == true) end
         end
     end
     for key, normalize in pairs(B.class.normalize or {}) do
@@ -162,13 +162,15 @@ function B.IsVisible(def, groups, ord)
     local name, kind, _, _, _, _, _, mapID = GetInstanceInfo()
     if not name or name == "" or kind == "none" then return false end
     local entry
-    -- Priest's map ID aliases survive a localized/renamed instance name.
+    -- By map ID, which survives a localized or renamed instance (#87). By name
+    -- only for an entry still awaiting its ID: an entry with an ID is never
+    -- taken by name, so a familiar name with another ID is not a match.
     for _, candidate in ipairs(B.class.instances) do
         if mapID and mapID ~= 0 and candidate.mapID == mapID then entry = candidate; break end
     end
     if not entry then
         for _, candidate in ipairs(B.class.instances) do
-            if (candidate.name or candidate[1]) == name then entry = candidate; break end
+            if candidate.mapID == nil and candidate.key == name then entry = candidate; break end
         end
     end
     if not entry then
@@ -180,5 +182,5 @@ function B.IsVisible(def, groups, ord)
         return false
     end
     local saved = B.Get(def.id .. "Instances")
-    return type(saved) == "table" and saved[entry.name or entry[1]] == true
+    return type(saved) == "table" and saved[entry.key] == true
 end

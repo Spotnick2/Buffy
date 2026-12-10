@@ -199,6 +199,20 @@ layout version 4). The owner ran the preview at both sizes on a minimizable wind
 ("it works"). Bugsy was not read: the game went down for maintenance before that session was
 saved. The client build wasn't recorded. The pin bump to r42 (#84) changes nothing else.
 
+## Instance IDs (#87), 2026-12-10
+
+"In selected instances" matches by map ID, the 8th value of `GetInstanceInfo()`, from
+`Family/Instances.lua`. Where the 31 IDs come from:
+- **all 31:** the client's Map table at 1.60.1.71346 (wago.tools), each a dungeon or raid row,
+  compared by name;
+- **Ruins of Lordaeron (2999):** also measured live in Priestly (`docs/FOREVER-PROBE.md`), which
+  is what ties the Map table's ID to `GetInstanceInfo()`.
+
+**Pending acceptance:** one visit to an instance whose name in Buffy's list differs from the
+game's: The Deadmines, The Stockade, The Temple of Atal'Hakkar, Krol'Dok Stronghold or Shaper's
+Terrace. Set Amplify Magic or Shadow Protection to "In selected instances" with that instance
+ticked, then enter it; the row should show. Before #87 it never did.
+
 ## GlassUI integration
 
 GlassUI PR #160, the hub roster entry, merged on 2026-10-24 UTC. GlassUI itself is not

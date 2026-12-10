@@ -43,7 +43,7 @@ missing it. **Hover** for every member and their own timer, and click one to buf
 
 Install, log in on a Priest, Druid or Mage, and type **`/buffy`** for the window or
 **`/buffy config`** for the options. Using Priestly, Wildly or Magely too? Disable the one for your
-class, so you don't get two windows. With the optional GlassUI suite, Buffy takes on its look.
+class, so you don't get two windows.
 
 [Full guide and commands](https://github.com/Spotnick2/Buffy#readme) ·
 [Report an issue](https://github.com/Spotnick2/Buffy/issues)

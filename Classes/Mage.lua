@@ -148,11 +148,14 @@ C.enabledKeys = { intellect = "trackIntellect", amplify = "trackAmplify", dampen
 C.modeKeys = { amplify = "amplifyMode", dampen = "dampenMode" }
 C.reopenForAura = true
 local RECOMMEND = {
-    ["The Barrow Deeps"] = { amplify = false, dampen = false,
-      tooltip = "10 player. NEW in Forever. Encounters are not catalogued yet." },
-    ["Hyjal Summit"] = { amplify = false, dampen = false,
-      tooltip = "20 player. NEW in Forever. Encounters are not catalogued yet. Note this is Forever's own "
-      .. "raid, not the TBC one of the same name." },
+    ["The Barrow Deeps"] = { amplify = false, dampen = true,
+      tooltip = "10 player. NEW in Forever. Heavy magic damage on every encounter: Frost (Well of Sorrow, "
+      .. "Chillhowl), Nature (Khalith the Dreadspinner), Arcane (Amethrax). Dampen helps." },
+    ["Hyjal Summit"] = { amplify = false, dampen = true,
+      tooltip = "20 player. NEW in Forever. Heavy magic damage on most encounters: Shadow (Kathris the "
+      .. "Haunted), Arcane and Shadow (Anara Chillwind), Nature (Nythus the Dreambound, Ancient of Decay, "
+      .. "Bandalar). Council of Thorns is mostly physical. Dampen helps. Note this is Forever's own raid, "
+      .. "not the TBC one of the same name." },
     ["Onyxia's Lair"] = { amplify = false, dampen = true,
       tooltip = "40 player. Breath and Fireball: heavy Fire damage, so Dampen is commonly preferred." },
 

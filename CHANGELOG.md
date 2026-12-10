@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Changed: new defaults for the two Forever raids, from the damage players took in full clears
+  of both. Shadow Protection is no longer pre-ticked for The Barrow Deeps, where no encounter deals
+  Shadow damage, and stays ticked for Hyjal Summit (Kathris the Haunted, Anara Chillwind). Dampen
+  Magic is now pre-ticked for both. The tooltips name the encounters. A choice you already have
+  saved is kept, so this changes only characters setting up a class for the first time.
 - Fixed: a buff set to show "In selected instances" never showed in The Deadmines, The Stockade,
   The Temple of Atal'Hakkar, Krol'Dok Stronghold or Shaper's Terrace, even when ticked: the game
   names them differently from Buffy's list. Instances now match by their ID, which also makes them

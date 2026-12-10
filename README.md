@@ -28,7 +28,8 @@ Buffy could not read from your client. Please include those lines when reporting
 `/buffy test 5` or `/buffy test 8` previews the window with five or eight full groups, so you
 can place and size it before a raid. Clicks never cast in the preview. `/buffy test off`, or any
 other `/buffy` command, returns to your live group. The preview starts only out of combat, and
-if you turn it off in combat the live group returns when combat ends.
+if you turn it off in combat the live group returns when combat ends. It also opens from a
+minimized window, which minimizes again when the preview ends.
 
 In `/buffy config`:
 
@@ -48,8 +49,9 @@ Disable the matching original addon when using Buffy to avoid duplicate buff win
 
 ## Good to know
 
-- Checked on the live client (a Druid and a Mage): the window, the 5- and 8-group preview, both
-  growth directions, the reagent footer, and closing and minimizing in combat. Battleground Shadow
+- Checked on the live client (a Druid and a Mage): the window, the 5- and 8-group preview (from
+  a minimized window too), both growth directions, the reagent footer, the Druid's Thorns modes,
+  and closing and minimizing in combat. Battleground Shadow
   Protection and vendor restocking have passed offline tests but are still being checked in game.
   Please report anything that misbehaves.
 - The window's text uses the font your client's language uses. Korean and Chinese clients should
@@ -69,7 +71,12 @@ Disable the matching original addon when using Buffy to avoid duplicate buff win
   can still pick them yourself from the member list.
 - Buffy learns how long each buff lasts from the buffs it sees, and times a buff with that when
   the game doesn't report its length. What it learned is kept through game updates and relearned
-  only when the game's Interface version changes. After updating to 1.0.5, it relearns once.
+  only when the game's Interface version changes. Updating from a version before 1.0.5 relearns
+  them once.
+- *In selected instances* (Priest Shadow Protection, Mage Amplify and Dampen Magic) recognizes
+  the instance itself, not its name, so it works on a client in any language. Before 1.1.0, The
+  Deadmines, The Stockade, The Temple of Atal'Hakkar, Krol'Dok Stronghold and Shaper's Terrace
+  were never recognized, even when ticked. Your ticked instances are kept.
 
 ## GlassUI
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.1.0 - 2026-12-10
 
 - Fixed: a buff set to show "In selected instances" never showed in The Deadmines, The Stockade,
   The Temple of Atal'Hakkar, Krol'Dok Stronghold or Shaper's Terrace, even when ticked: the game
@@ -9,6 +9,9 @@
 - Embeds LibGroupBuffs r42: `/buffy test` now shows the full preview window even when the window
   was minimized, and leaving the preview minimizes it again (LibGroupBuffs #106, r41). The
   preview's "[Test]" title now stays on one line (LibGroupBuffs #114, r42).
+- Buffy's Druid rules and its instance list are now the code it shares with Wildly, and later
+  with Priestly and Magely, so a fix to them reaches every addon. Nothing changes in game, and
+  your settings are kept (#85, #86).
 
 ## v1.0.5 - 2026-11-28
 

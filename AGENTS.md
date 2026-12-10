@@ -5,12 +5,21 @@ Author: Spotnick. CurseForge project: 1760483. Lua 5.1 only; Vanilla content on 
 
 ## Architecture
 
+- **Buffy leads the addon family** (Priestly, Magely, Wildly): [docs/FAMILY.md](docs/FAMILY.md) is
+  the ownership decision (#85). Class behaviour and the common host policy are authored here
+  first. They're moving into `Family/`, which the standalones will hold as a pinned, verified
+  copy. A class fix found in a standalone is filed or made here. A class's data and rules stay
+  in its recipe, its restock and preview-footer data included (`C.restock`,
+  `C.previewFooterItems`). Buffy's own controls and their integration (the test preview, the
+  merchant purchase, Personal buffs #92) stay outside `Family/`. `Family/` files never create or
+  write an addon-owned global or saved variables. Calling the client's API (`UnitExists`,
+  `UnitGroupRolesAssigned`) is fine.
 - BuffyCompat.lua is the only library bootstrap and reporter. It requires LibGroupBuffs minor 41 (`NEEDS_MINOR`, kept equal to the `.pkgmeta` pin).
 - Family/Druid.lua (#86) and Classes/Priest.lua, Mage.lua contain definitions, defaults, instance
   data, targeting rules, spec appearance, and reagent data adapted from the original addons.
   Family/ files are factories registered in the addon's private table (Family/Family.lua,
   `F.API`); BuffyFamily.lua builds Buffy's host (`Get`, `IsBuffEnabled`, `API`) and fills
-  `B.classes` from them. A Family/ file never touches a global or saved variables
+  `B.classes` from them, under the rule on globals and saved variables in the first bullet
   (docs/FAMILY.md). Priest and Mage move there in their own milestones.
 - Buffy.lua selects one class at ADDON_LOADED, creates exactly one engine/UI/visibility
   controller for supported classes, and owns the event dispatcher and /buffy command.

@@ -1,8 +1,8 @@
 # The addon family: what Buffy owns, and how the standalones get it
 
 Decision record for [#85](https://github.com/Spotnick2/Buffy/issues/85), under the family audit
-[#84](https://github.com/Spotnick2/Buffy/issues/84). Status: **proposed**. The owner approves it on
-its PR. Until then nothing below is in force, and no code moves.
+[#84](https://github.com/Spotnick2/Buffy/issues/84). Status: **accepted**: the owner merged it on
+2026-12-09 (PR #90). The code moves in the milestones under "The pilot and the PRs", starting with #86.
 
 ## Why
 
@@ -18,7 +18,7 @@ can't carry them, because the bugs aren't in the library.
 
 | Layer | Owner | Holds | Never holds |
 |---|---|---|---|
-| Engine and UI | **LibGroupBuffs** | compat API, aura reads, buff engine, secure click mapping, window, popovers, preview, visibility controller, settings write mechanics | anything that knows a class, a spell list or an addon's saved data |
+| Engine and UI | **LibGroupBuffs** | compat API, aura reads, buff engine, secure click mapping, window, popovers, preview, visibility controller, settings write mechanics | anything that knows a class, a spell list or an addon's saved data, except protocol data: the assignment slot table (`SLOTS`, `lib.ASSIGN_SLOTS`) names classes and spells, and stays in the library, identical in every copy, so any host can draw and edit another class's slot (LibGroupBuffs #110) |
 | Class behaviour | **Buffy**, in `Family/` | per class: definitions, defaults, targeting (`membersFor`, tank lists, pet rules), instance registry, reagents (footer, restock), spec appearance, the flags the host reads (`reopenForAura`, `enabledKeys`, `modeKeys`, ...) | saved variables, slash commands, product names, chat text, anything Buffy-only |
 | Common host policy | **Buffy**, in `Family/` (second milestone) | event routing that every host repeats: aura → visibility with the combat latch, roster and talent forgetting, spell refresh | storage, options layout |
 | Product | **each addon** (its adapter) | TOC, identity (title, CurseForge/Wago ids), slash commands, saved-data schema and every saved write, migrations, options panel, reporter text, declared product differences | its own copy of class behaviour |
@@ -161,7 +161,7 @@ pet filters), apart from how they reach their settings. The exceptions:
 |---|---|---|---|---|---|
 | Reopen a hidden window for a detected aura, combat latch | yes | no (#150) | no in combat (#91, PR #93) | n/a | step 1 fixes |
 | Saved scope of settings | account, by class | account (and **`pos`** account-wide), legacy adoption | per character | per character | intentionally different |
-| Learned-duration key | Interface | build | build | build | planned adoption (#151/#92/#75) |
+| Learned-duration key | Interface | build | build | build | planned adoption (priestly#151, Magely#92, Wildly#68: merged with the r40 pin before the pilot starts) |
 | Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |
 | Test preview, merchant restock, `showReagents`, `growDirection`, `frameScale`, GlassUI look | yes, **pending acceptance** (#7-#11: no Druid purchase was due on 70959; more than one merchant stack is unmeasured) | `frameScale` only (0.70-2.00) | no | no | planned, existing issues (priestly#119-122, Magely#57, Wildly#50) |
 | Druid Mark of the Wild in game | confirmed on 70532; the five Thorns modes and Gift **pending acceptance** | | | in use | `docs/ACCEPTANCE.md` |
@@ -181,9 +181,10 @@ pet filters), apart from how they reach their settings. The exceptions:
 - No global names collide. Each standalone defines `X_*` functions; Buffy defines none.
 - If a standalone loaded Buffy's `Classes/*.lua` unchanged, it would reuse the global `Buffy`
   table (`BuffyCompat.lua:22` does `Buffy = Buffy or {}`), and overwrite `Buffy.classes.<CLASS>`
-  in the real Buffy. That's why a `Family/` file never touches a global.
+  in the real Buffy. That's why a `Family/` file never creates or writes an addon-owned global
+  (it still calls the client's API, such as `UnitExists`).
 - Wildly at r39: `Settings.New` fails without `measuredOnBuild`; only r40 accepts it missing.
-  Dropping the build notice (Wildly#68) therefore needs the r40 pin. The pilot starts after it.
+  Dropping the build notice (Wildly#68) therefore needs the r40 pin. The pilot starts once it is merged on Wildly's main (owner, 2026-12-09), not released.
 
 ## Running Buffy and a standalone together
 

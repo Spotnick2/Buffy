@@ -304,6 +304,34 @@ class PackageTests(unittest.TestCase):
         self.fails(self.zip_with(folder, extra_dirs=[name + '/subdir/']),
                    re.escape(f'{name}/subdir/ under the file {name}'))
 
+    def test_layout_checks_ignore_case(self):
+        # Codex on Priestly #158: Windows sees Buffy.lua and BUFFY.LUA as one path.
+        folder = self.build()
+        name = f'{self.addon}/{self.own_lua()[0]}'
+        upper = name.upper()
+        self.assertNotEqual(upper, name)
+        self.fails(self.zip_with(folder, extra_dirs=[upper + '/']),
+                   r'directory entry with the name of a file: ' + re.escape(upper + '/'))
+        self.fails(self.zip_with(folder, extra_dirs=[upper + '/sub/']),
+                   re.escape(f'{upper}/sub/ under the file {name}'))
+
+    def test_texture_scan_only_on_a_passing_package(self):
+        # Codex on Priestly #158: the scan follows the staged XML's paths, so it
+        # runs only when the library files equal the pinned ones.
+        calls = []
+        original = cp.packaged_textures
+        cp.packaged_textures = lambda *a, **k: calls.append(a)
+        try:
+            self.passes(self.build())
+            self.assertEqual(len(calls), 1, 'a passing package must be scanned')
+            pkg = self.build()
+            xml = pkg / self.addon / 'Libs' / 'LibGroupBuffs-1.0' / 'LibGroupBuffs-1.0.xml'
+            xml.write_bytes(xml.read_bytes().replace(b'</Ui>', b'<Script file="..\\..\\..\\outside.lua"/></Ui>'))
+            self.fails(pkg, r'LibGroupBuffs-1\.0\.xml: bytes differ')
+            self.assertEqual(len(calls), 1, 'a failing package must not be scanned')
+        finally:
+            cp.packaged_textures = original
+
     def test_member_names_are_never_unpack_paths(self):
         # Codex on #106: a ZIP name under Libs/ that is a rooted path must not be
         # written where it points. Only expected library files are staged.

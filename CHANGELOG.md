@@ -1,16 +1,16 @@
 # Changelog
 
-## Unreleased
+## v1.1.0 - 2026-12-10
 
 - Changed: new defaults for the two Forever raids, from the damage players took over three raid
   nights logged on Warcraft Logs (one in The Barrow Deeps, two in Hyjal Summit; The Wild King was
   attempted, not killed). Shadow Protection is no longer pre-ticked for The Barrow Deeps, where
   those logs show no Shadow damage on any encounter, and stays ticked for Hyjal Summit (Kathris the
-  Haunted, Anara Chillwind). Dampen Magic is now pre-ticked for both. The tooltips name the encounters. Settings
-  are shared by your characters of the same class, so these only fill in a class Buffy has no
-  settings for yet on your account. If you've played that class with Buffy before, your ticks are
-  kept: to follow the new advice, untick Shadow Protection for The Barrow Deeps or tick Dampen
-  Magic for both raids in the options' instance list.
+  Haunted, Anara Chillwind). Dampen Magic is now pre-ticked for both. The tooltips name the
+  encounters. Settings are shared by your characters of the same class, so these only fill in a
+  class Buffy has no settings for yet on your account. If you've played that class with Buffy
+  before, your ticks are kept: to follow the new advice, untick Shadow Protection for The Barrow
+  Deeps or tick Dampen Magic for both raids in the options' instance list.
 - Fixed: a Priest whose Prayer of Spirit or Prayer of Shadow Protection rank couldn't be read lost
   the Sacred Candle from the reagent counter and from restocking. Knowing the Prayer is enough now,
   since both use Sacred Candles at every rank, and their rank is no longer reported as unreadable
@@ -22,6 +22,9 @@
 - Embeds LibGroupBuffs r42: `/buffy test` now shows the full preview window even when the window
   was minimized, and leaving the preview minimizes it again (LibGroupBuffs #106, r41). The
   preview's "[Test]" title now stays on one line (LibGroupBuffs #114, r42).
+- Buffy's Druid rules are now code it shares with Wildly, and its instance list is shared code
+  that Priestly and Magely will take with their own updates. A fix there reaches each addon when
+  that addon updates. Nothing changes in game, and your settings are kept (#85, #86, #87).
 
 ## v1.0.5 - 2026-11-28
 

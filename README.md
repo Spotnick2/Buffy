@@ -28,7 +28,8 @@ Buffy could not read from your client. Please include those lines when reporting
 `/buffy test 5` or `/buffy test 8` previews the window with five or eight full groups, so you
 can place and size it before a raid. Clicks never cast in the preview. `/buffy test off`, or any
 other `/buffy` command, returns to your live group. The preview starts only out of combat, and
-if you turn it off in combat the live group returns when combat ends.
+if you turn it off in combat the live group returns when combat ends. It also opens from a
+minimized window, which minimizes again when the preview ends.
 
 In `/buffy config`:
 
@@ -37,10 +38,11 @@ In `/buffy config`:
 - **Priest:** *Always show Shadow Protection in battlegrounds*, whichever mode Shadow
   Protection otherwise uses.
 - **Vendor restocking** (off by default): the reagents for the group buffs you know and track.
-  Priests buy Holy or Sacred Candles for their Prayer ranks, Druids the Gift of the Wild reagent
-  for their rank, and Mages Arcane Powder once they know Arcane Brilliance. When you open a
-  merchant who sells them for gold, Buffy buys up to the target you set, within your money and
-  bag space, and says what it bought.
+  Priests buy Holy or Sacred Candles for the Prayers they know (Sacred for Prayer of Spirit and
+  Prayer of Shadow Protection at any rank, and for Prayer of Fortitude from rank 2), Druids the
+  Gift of the Wild reagent for their rank, and Mages Arcane Powder once they know Arcane
+  Brilliance. When you open a merchant who sells them for gold, Buffy buys up to the target you
+  set, within your money and bag space, and says what it bought.
 
 Settings are shared by characters of the same class. Position and visibility are per character.
 Buffy starts with fresh settings and does not import settings from the original addons.
@@ -48,8 +50,10 @@ Disable the matching original addon when using Buffy to avoid duplicate buff win
 
 ## Good to know
 
-- Checked on the live client (a Druid and a Mage): the window, the 5- and 8-group preview, both
-  growth directions, the reagent footer, and closing and minimizing in combat. Battleground Shadow
+- Checked on the live client (a Druid and a Mage): the window, the 5- and 8-group preview (from
+  a minimized window too), both growth directions, the reagent footer, switching the Druid's
+  Thorns mode, and closing and minimizing in combat. Who each Thorns mode targets has passed
+  offline tests only. Battleground Shadow
   Protection and vendor restocking have passed offline tests but are still being checked in game.
   Please report anything that misbehaves.
 - The window's text uses the font your client's language uses. Korean and Chinese clients should
@@ -69,7 +73,17 @@ Disable the matching original addon when using Buffy to avoid duplicate buff win
   can still pick them yourself from the member list.
 - Buffy learns how long each buff lasts from the buffs it sees, and times a buff with that when
   the game doesn't report its length. What it learned is kept through game updates and relearned
-  only when the game's Interface version changes. After updating to 1.0.5, it relearns once.
+  only when the game's Interface version changes. Updating from a version before 1.0.5 relearns
+  them once.
+- *In selected instances* (Priest Shadow Protection, Mage Amplify and Dampen Magic) recognizes
+  the instance itself, not its name, so it works on a client in any language. Before 1.1.0, The
+  Deadmines, The Stockade, The Temple of Atal'Hakkar, Krol'Dok Stronghold and Shaper's Terrace
+  were never recognized, even when ticked. Your ticked instances are kept.
+- The two Forever raids start with advice from logged raid nights: The Barrow Deeps showed no
+  Shadow damage, so Shadow Protection isn't pre-ticked there, while Hyjal Summit's Kathris the
+  Haunted and Anara Chillwind deal plenty. Dampen Magic is pre-ticked for both, which hit hard with
+  magic. These defaults fill in a class Buffy has no settings for yet on your account; a class
+  you've already played keeps its ticks. The tooltips in the instance list name the encounters.
 
 ## GlassUI
 

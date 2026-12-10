@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- While the window is closed because it has nothing to show, an aura changing on a group member
+  no longer rebuilds it. Before, any aura gained, refreshed or lost by anyone (food, procs,
+  debuffs) rebuilt the closed window and read the whole group's buffs again, out of combat. It
+  still reopens when someone gains a buff set to show "When detected" (#96).
+
 ## v1.1.0 - 2026-12-10
 
 - Changed: new defaults for the two Forever raids, from the damage players took over three raid

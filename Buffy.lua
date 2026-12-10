@@ -196,6 +196,25 @@ ReportRestock = function()
     end
 end
 
+-- Could this aura change reopen a window that closed itself for want of rows?
+-- Only if a detect-mode buff is now on the unit whose aura changed (#96). A
+-- removal or a change elsewhere can't give the window a row, and an updated or
+-- removed aura can't be named, so the engine passes every one as relevant: on a
+-- hidden window that still WantsOpen, each would be a full rebuild. A manual
+-- close or no group stops it before any aura is read. Priestly gates the same
+-- way (priestly#152).
+local function AuraMayReopen(unit)
+    if not B.visibility:WantsOpen() then return false end
+    for _, def in ipairs(B.class.defs) do
+        local key = B.class.modeKeys[def.id]
+        if key and B.Get(key) == "detect" and B.IsBuffEnabled(def.id) then
+            local state = B.engine:ReadAura(unit, def.names)
+            if state == "HAS" or state == "BLOCKED" then return true end
+        end
+    end
+    return false
+end
+
 local events = CreateFrame("Frame", "BuffyEvents")
 B.events = events
 B.RegisterEvents(events, "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA",
@@ -237,7 +256,7 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
         if engine:AuraEventIsRelevant(arg1, arg2) then
             if not ui:IsVisible() and B.class.reopenForAura then
                 if InCombatLockdown() then auraVisibilityPending = true
-                else vis:ContentChanged() end
+                elseif AuraMayReopen(arg1) then vis:ContentChanged() end
             else
                 ui:ScheduleRefresh()
             end

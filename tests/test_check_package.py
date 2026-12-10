@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 import zipfile
 from pathlib import Path
 
@@ -70,15 +71,15 @@ class PackageTests(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     # A package as a packager would build it from `ref`.
-    def build(self, ref='HEAD', version=VERSION, crlf=False):
+    def build(self, ref='HEAD', version=VERSION, crlf=False, repo=REPO):
         type(self).count += 1
         out = self.tmp / f'pkg{self.count}'
-        addon, externals = cp.parse_pkgmeta(git('show', f'{ref}:.pkgmeta'))
-        toc = git('show', f'{ref}:{addon}.toc')
-        extras = cp.show(REPO, ref, 'tests/package.txt') or self.extras.read_bytes()
+        addon, externals = cp.parse_pkgmeta(git('show', f'{ref}:.pkgmeta', cwd=repo))
+        toc = git('show', f'{ref}:{addon}.toc', cwd=repo)
+        extras = cp.show(repo, ref, 'tests/package.txt') or self.extras.read_bytes()
         files = {f'{addon}.toc': cp.lf(toc).replace(cp.TOKEN.encode(), version.encode())}
         for f in [e for e in cp.toc_entries(toc) if not e.startswith('Libs/')] + cp.list_lines(extras):
-            files[f] = git('show', f'{ref}:{f}')
+            files[f] = git('show', f'{ref}:{f}', cwd=repo)
         result = cp.Result()
         reader = str(REPO / 'tests' / 'libfiles.lua')
         for path in externals:
@@ -94,8 +95,8 @@ class PackageTests(unittest.TestCase):
         self.addon = addon
         return out
 
-    def run_check(self, package, *extra, ref='HEAD', version=VERSION):
-        argv = [str(package), '--repo', str(REPO), '--ref', ref, '--lua', LUA, *extra]
+    def run_check(self, package, *extra, ref='HEAD', version=VERSION, repo=REPO):
+        argv = [str(package), '--repo', str(repo), '--ref', ref, '--lua', LUA, *extra]
         if version is not None:
             argv += ['--version', version]
         return cp.check(argv)
@@ -249,6 +250,35 @@ class PackageTests(unittest.TestCase):
         pkg = self.build()
         (pkg / self.addon / self.own_lua()[0]).unlink()
         self.fails(pkg, r'missing from the package')
+
+    def test_repeated_zip_entry(self):
+        # A bad TOC first and the right one last: unzip and release_files.sh read
+        # the first, archive.read the last. The repeat itself must fail.
+        folder = self.build()
+        archive = self.tmp / f'pkg{self.count}-repeated.zip'
+        toc_name = f'{self.addon}/{self.addon}.toc'
+        with zipfile.ZipFile(archive, 'w') as z, warnings.catch_warnings():
+            warnings.simplefilter('ignore', UserWarning)   # zipfile warns on the duplicate name
+            z.writestr(toc_name, b'## Interface: 99999\n')
+            for f in sorted(folder.rglob('*')):
+                if f.is_file():
+                    z.write(f, f.relative_to(folder).as_posix())
+        self.fails(archive, r'more than once: .*' + re.escape(toc_name))
+
+    def test_toc_library_without_external(self):
+        # A ref whose .pkgmeta lost the LibGlass external while its TOC still
+        # loads LibGlass: a package without LibGlass must not pass.
+        clone = self.tmp / f'clone{self.count}'
+        subprocess.run(['git', 'clone', '-q', '--shared', str(REPO), str(clone)], check=True, capture_output=True)
+        meta = clone / '.pkgmeta'
+        text = meta.read_text(encoding='utf-8')
+        cut = re.sub(r'\n  Libs/LibGlass-1\.0:\n(    [^\n]*\n)+', '\n', text)
+        self.assertNotEqual(cut, text, 'the LibGlass external was not found in .pkgmeta')
+        meta.write_text(cut, encoding='utf-8')
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'drop LibGlass', cwd=clone)
+        pkg = self.build(repo=clone)
+        self.assertFalse((pkg / self.addon / 'Libs' / 'LibGlass-1.0').exists())
+        self.fails(pkg, r'loads Libs/LibGlass-1\.0/LibGlass-1\.0\.xml, but no \.pkgmeta external', repo=clone)
 
     def test_library_byte(self):
         pkg = self.build()

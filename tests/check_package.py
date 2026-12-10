@@ -136,11 +136,23 @@ class Result:
 
 
 def read_package(path):
+    """{name: bytes}, and the names a ZIP holds more than once. A repeated name
+    must fail: archive.read(name) returns the last entry, while unzip (and
+    tests/release_files.sh) reads the first, so one could hide the other."""
     path = Path(path)
     if path.is_dir():
-        return {f.relative_to(path).as_posix(): f.read_bytes() for f in sorted(path.rglob('*')) if f.is_file()}
+        files = {f.relative_to(path).as_posix(): f.read_bytes() for f in sorted(path.rglob('*')) if f.is_file()}
+        return files, []
+    files, repeated = {}, []
     with zipfile.ZipFile(path) as archive:
-        return {n: archive.read(n) for n in archive.namelist() if not n.endswith('/')}
+        for info in archive.infolist():
+            if info.is_dir():
+                continue
+            if info.filename in files:
+                repeated.append(info.filename)
+            else:
+                files[info.filename] = archive.read(info)
+    return files, sorted(set(repeated))
 
 
 def library_roots(repo):
@@ -294,7 +306,15 @@ def check(argv=None):
             for f in files:
                 expected[f'{addon}/Libs/{folder}/{f}'] = root / f
 
-    actual = read_package(args.package)
+    # Every library file the TOC loads must come from a library .pkgmeta pins:
+    # a TOC line whose external went missing would otherwise expect nothing.
+    for entry in toc_entries(toc):
+        if entry.startswith('Libs/') and f'{addon}/{entry}' not in expected:
+            result.fail(f'{toc_name} loads {entry}, but no .pkgmeta external at {ref} provides it')
+
+    actual, repeated = read_package(args.package)
+    if repeated:
+        result.fail('the ZIP holds these names more than once: ' + ', '.join(repeated))
     toc_key = f'{addon}/{toc_name}'
     names = set(expected) | {toc_key}
     missing, extra = sorted(names - set(actual)), sorted(set(actual) - names)

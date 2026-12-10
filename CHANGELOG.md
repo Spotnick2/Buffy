@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Changed: new defaults for the two Forever raids, from the damage players took over three raid
+  nights logged on Warcraft Logs (one in The Barrow Deeps, two in Hyjal Summit; The Wild King was
+  attempted, not killed). Shadow Protection is no longer pre-ticked for The Barrow Deeps, where
+  those logs show no Shadow damage on any encounter, and stays ticked for Hyjal Summit (Kathris the
+  Haunted, Anara Chillwind). Dampen Magic is now pre-ticked for both. The tooltips name the encounters. Settings
+  are shared by your characters of the same class, so these only fill in a class Buffy has no
+  settings for yet on your account. If you've played that class with Buffy before, your ticks are
+  kept: to follow the new advice, untick Shadow Protection for The Barrow Deeps or tick Dampen
+  Magic for both raids in the options' instance list.
 - Fixed: a Priest whose Prayer of Spirit or Prayer of Shadow Protection rank couldn't be read lost
   the Sacred Candle from the reagent counter and from restocking. Knowing the Prayer is enough now,
   since both use Sacred Candles at every rank, and their rank is no longer reported as unreadable

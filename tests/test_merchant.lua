@@ -98,6 +98,19 @@ B.SetConfig("autoBuyCandles", true)
 WoW.Know(27681, "Prayer of Spirit", "Rank 1")
 H.eq(B.class.candleItems()[1], 17029, "Spirit alone needs Sacred Candle")
 
+-- #91: a known Spirit or Shadow Prayer whose rank text can't be read still needs
+-- Sacred Candles, and its rank isn't read at all (only Fortitude's picks a candle).
+for _, prayer in ipairs({ { 27681, "Prayer of Spirit" }, { 27683, "Prayer of Shadow Protection" } }) do
+    B = H.load("PRIEST")
+    WoW.Know(prayer[1], prayer[2], "Unknown rank")
+    WoW.dispatch("SPELLS_CHANGED")
+    local items = B.class.candleItems()
+    H.eq(#items, 1, prayer[2] .. " with an unreadable rank: one candle")
+    H.eq(items[1], 17029, prayer[2] .. " with an unreadable rank: Sacred Candle")
+    H.eq(#B.class.footerItems(), 1, prayer[2] .. " with an unreadable rank: footer counts it")
+    H.eq(B.API.rankUnreadable[prayer[2]], nil, prayer[2] .. ": no unreadable-rank warning")
+end
+
 B = H.load("PRIEST")
 B.SetConfig("autoBuyCandles", true)
 WoW.Know(21562, "Prayer of Fortitude", "Rank 1")

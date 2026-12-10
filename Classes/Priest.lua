@@ -98,9 +98,12 @@ local function CandleItems()
     local fortRank = GetPrayerRank()
     local trackFort = B.IsBuffEnabled("fort")
     if trackFort and fortRank == 1 then items[#items + 1] = HOLY_CANDLE_ID end
+    -- Only Fortitude's rank picks the candle (rank 1 Holy, rank 2 Sacred). Spirit
+    -- and Shadow Protection use Sacred at every rank, so knowing them is enough,
+    -- and an unreadable rank text can't drop their candle (#91).
     if (trackFort and fortRank and fortRank > 1)
-        or (B.IsBuffEnabled("spirit") and (API.GetSpellRank(DEFS[2].grp) or 0) > 0)
-        or (API.GetSpellRank(DEFS[3].grp) or 0) > 0 then
+        or (B.IsBuffEnabled("spirit") and KnowsSpell(DEFS[2].grpID))
+        or KnowsSpell(DEFS[3].grpID) then
         items[#items + 1] = SACRED_CANDLE_ID
     end
     return items

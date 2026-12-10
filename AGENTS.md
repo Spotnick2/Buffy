@@ -69,8 +69,10 @@ worktrees above sit at the declared pins; any checkout at those pins will do, an
 reports whether each library matches its pin. tests/check_package.py (#88) checks a staged
 directory or a zip from either packager against git at `--ref`: the exact file set (the TOC's
 files, tests/package.txt's extras, each library's files and LICENSE), the TOC equal to the source
-with only `@project-version@` filled in (one line ending, no BOM), own bytes, library bytes, and
-library roots at their pins. Priestly, Magely and Wildly copy it unchanged; tests/package.txt is
+with only `@project-version@` filled in (one line ending, no BOM), own bytes, library bytes,
+library roots at their pins, a ZIP layout that extracts (no repeated name, no directory entry
+named like a file, no file under a file), and the packaged LibGroupBuffs finding every texture it
+draws in the packaged LibGlass. Priestly, Magely and Wildly copy it unchanged; tests/package.txt is
 the per-addon part. tests/test_check_package.py tests it (run.ps1 and CI). The normal runner syntax-checks the TOC
 and runs every tests/test_*.lua. Extend strict stubs only after checking the current API dump.
 

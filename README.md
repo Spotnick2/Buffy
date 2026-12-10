@@ -91,9 +91,10 @@ pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r41 -LibGlass .work/LibGlass-r13
 pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r41 -LibGlass .work/LibGlass-r13
 $env:LIBGROUPBUFFS = "$PWD/.work/LibGroupBuffs-r41"
 $env:LIBGLASS = "$PWD/.work/LibGlass-r13"
-python tests/check_package.py .work/package
+python tests/check_package.py .work/package --version dev --lua "C:\Program Files (x86)\Lua\5.1\lua.exe"
 ```
 
+The check compares the staged files with the committed ones (`git show HEAD`), so commit first.
 The package script requires a fresh destination. Pass `-Destination` for another staging
 directory. `Tools/deploy.ps1` is a separate, explicit development deployment tool.
 

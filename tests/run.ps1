@@ -138,4 +138,16 @@ if ($bash) {
 } else {
     Write-Host "test_family_tools.sh skipped: no Git Bash found (CI runs it)" -ForegroundColor Yellow
 }
+
+# The package validator (#88) against valid and broken packages. It reads
+# the committed files (git), and the libraries from LIBGROUPBUFFS/LIBGLASS.
+$python = Get-Command python, python3 -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($python) {
+    $env:LUA = $Lua
+    $env:PYTHONDONTWRITEBYTECODE = "1"
+    & $python.Source (Join-Path $PSScriptRoot "test_check_package.py")
+    if ($LASTEXITCODE -ne 0) { exit 1 }
+} else {
+    Write-Host "test_check_package.py skipped: no Python found (CI runs it)" -ForegroundColor Yellow
+}
 exit $luaExit

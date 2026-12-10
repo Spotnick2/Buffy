@@ -66,8 +66,12 @@ main; the standalone's CI runs verify_family.sh. Both are tested by tests/test_f
 
 The companion changes are merged (LibGroupBuffs #69 and #70, GlassUI #160). The .work
 worktrees above sit at the declared pins; any checkout at those pins will do, and the runner
-reports whether each library matches its pin. tests/check_package.py checks a staged directory
-or zip, including dependency bytes and licenses. The normal runner syntax-checks the TOC
+reports whether each library matches its pin. tests/check_package.py (#88) checks a staged
+directory or a zip from either packager against git at `--ref`: the exact file set (the TOC's
+files, tests/package.txt's extras, each library's files and LICENSE), the TOC equal to the source
+with only `@project-version@` filled in (one line ending, no BOM), own bytes, library bytes, and
+library roots at their pins. Priestly, Magely and Wildly copy it unchanged; tests/package.txt is
+the per-addon part. tests/test_check_package.py tests it (run.ps1 and CI). The normal runner syntax-checks the TOC
 and runs every tests/test_*.lua. Extend strict stubs only after checking the current API dump.
 
 The test scaffolding is WowTestKit (`C:\Projects\WoW\WowTestKit`; its README is the reference),
@@ -110,8 +114,10 @@ Releases follow ../References/Docs/RELEASING.md. The repository is public and Cu
 1760483 has a tag webhook: pushing a tag makes CurseForge build its own file from .pkgmeta (the
 tag name decides release/beta/alpha), while the tag's CI run publishes the checked ZIP and
 release.json on GitHub and uploads the same ZIP to Wago project QNl4o8Ne
-(https://addons.wago.io/addons/QNl4o8Ne; WAGO_API_TOKEN secret). Check CurseForge's ZIP with tests/check_package.py afterwards; CI proves
-only the BigWigs build. README.curseforge.md is the CurseForge description and stays untracked.
+(https://addons.wago.io/addons/QNl4o8Ne; WAGO_API_TOKEN secret). Check CurseForge's ZIP afterwards, from main
+with the libraries at the tag's pins: `python tests/check_package.py <zip> --ref <tag> --version
+<tag>` (add `--extras tests/package.txt` for a tag older than that file). CI proves only the
+BigWigs build. README.curseforge.md is the CurseForge description and stays untracked.
 A release tag (`vX.Y.Z`, not an alpha or beta) updates README.md and README.curseforge.md in
 its prep PR so both describe that release (RELEASING.md §3); the PR says whether
 README.curseforge.md changed, since the owner pastes it into CurseForge and Wago afterwards.

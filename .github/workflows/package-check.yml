@@ -34,21 +34,35 @@ jobs:
           bash tests/fetch_external.sh Libs/LibGroupBuffs-1.0 "$RUNNER_TEMP/LibGroupBuffs"
           echo "LIBGLASS=$RUNNER_TEMP/LibGlass" >> "$GITHUB_ENV"
           echo "LIBGROUPBUFFS=$RUNNER_TEMP/LibGroupBuffs" >> "$GITHUB_ENV"
+      # The tests run on the revision they test: every push, PR and tag push.
+      # A manual retry (inputs.tag) checks out a tag that may predate the test
+      # kit, the probe or the tools, and only re-checks that tag's package
+      # below; the tag's own push run already tested it (#88).
+      #
       # The test scaffolding (assertions, the API mock's mechanics, the
       # build's API lists) at the commit tests/kit.pin names. tests/harness.lua
       # and LibGroupBuffs' shared stub load it through tests/kit.lua, which
       # reads WOWTESTKIT.
       - name: Fetch WowTestKit at its pin
+        if: inputs.tag == ''
         run: |
           bash tests/fetch_kit.sh "$RUNNER_TEMP/WowTestKit"
           echo "WOWTESTKIT=$RUNNER_TEMP/WowTestKit" >> "$GITHUB_ENV"
       - name: Syntax and behavior
+        if: inputs.tag == ''
         env:
           FOREVERPROBE_OPTIONAL: "1"   # ForeverProbe is private and local: the probe test runs locally
         run: |
           luac5.1 -p Buffy*.lua Classes/*.lua Family/*.lua Tools/BuffyProbe/BuffyProbe.lua "$LIBGROUPBUFFS/LibGroupBuffs.lua"
           for f in tests/test_*.lua; do lua5.1 "$f"; done
+      - name: Tool tests
+        if: inputs.tag == ''
+        env:
+          LUA: lua5.1
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
           bash tests/test_family_tools.sh
+          python3 tests/test_check_package.py
       - name: Only the requested tag at HEAD
         if: inputs.tag != ''
         env:
@@ -62,8 +76,19 @@ jobs:
         uses: BigWigsMods/packager@e50a250f8705041e40f2fa1ddcb280a686d65aa0
         with:
           args: -d
+      # The package against the checked-out source (#88). The checker and the
+      # extras list come from the workflow's commit, as release_files.sh does,
+      # so a manual retry of an older tag runs today's checker; a tag that has
+      # its own tests/package.txt uses that one.
       - name: Verify exact runtime contents
-        run: python3 tests/check_package.py .release/*.zip --lua lua5.1
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+        run: |
+          git show "$GITHUB_SHA:tests/check_package.py" > "$RUNNER_TEMP/check_package.py"
+          git show "$GITHUB_SHA:tests/package.txt" > "$RUNNER_TEMP/package.txt"
+          set -- --repo . --lua lua5.1 --extras "$RUNNER_TEMP/package.txt"
+          if [ -n "$VERSION" ]; then set -- "$@" --version "$VERSION"; fi
+          python3 "$RUNNER_TEMP/check_package.py" .release/*.zip "$@"
       - name: Build release notes and release.json
         env:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}

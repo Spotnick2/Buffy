@@ -4,3 +4,4 @@ Libs/
 *.luac
 luac.out
 .release/
+__pycache__/

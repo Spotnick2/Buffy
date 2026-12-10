@@ -5,8 +5,9 @@ The evidence for the Shadow Protection and Amplify/Dampen Magic defaults of the 
 
 ## Source and method
 
-- Two Warcraft Logs reports of full raid nights that the owner supplied on 2026-12-10, one for
-  each raid, on build 1.60.1. Report codes and player names are not kept here.
+- Two Warcraft Logs reports that the owner supplied on 2026-12-10, one raid night for each
+  raid, on build 1.60.1. Every Barrow Deeps encounter was killed. In Hyjal Summit, Nythus the
+  Dreambound was attempted twice and not killed. Report codes and player names are not kept here.
 - Read through the Warcraft Logs v2 API (`forever.warcraftlogs.com`): for each boss pull, the
   `DamageTaken` table for friendly units, by ability. The percentages are each boss's share of
   the damage players took. All pulls are summed, wipes included, since protection matters most
@@ -19,7 +20,7 @@ The evidence for the Shadow Protection and Amplify/Dampen Magic defaults of the 
 
 ## The Barrow Deeps (10 player, map 3052)
 
-No Shadow damage on any encounter. Every encounter is 52-85% magic.
+No Shadow damage on any encounter in this sample (after the exclusions above). Every encounter is 52-85% magic.
 
 | Encounter | Pulls | Magic | Main damage |
 |---|---|---|---|
@@ -57,4 +58,6 @@ Overall: Physical 48%, Nature 20%, Arcane 15%, Shadow 9%, Fire 3%, Frost 3%.
 | The Barrow Deeps | off (was on) | off | **on** (was off) |
 | Hyjal Summit | on | off | **on** (was off) |
 
-A default fills only a choice a character hasn't saved yet. Existing choices are kept.
+Settings live in the account's class profile (`BuffyAccountDB.classes[<class>]`), shared by every
+character of that class. `B.InitConfig()` fills a raid's choice only when that profile has none, so
+the new defaults reach a class with no Buffy profile yet on the account. Existing choices are kept.

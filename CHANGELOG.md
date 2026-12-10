@@ -2,13 +2,15 @@
 
 ## Unreleased
 
-- Changed: new defaults for the two Forever raids, from the damage players took in full clears
-  of both. Shadow Protection is no longer pre-ticked for The Barrow Deeps, where no encounter deals
-  Shadow damage, and stays ticked for Hyjal Summit (Kathris the Haunted, Anara Chillwind). Dampen
-  Magic is now pre-ticked for both. The tooltips name the encounters. These are only the starting
-  choices for a class new to Buffy: a class you've already played keeps its current ticks, so to
-  follow the new advice, untick Shadow Protection for The Barrow Deeps or tick Dampen Magic for
-  both raids in the options' instance list.
+- Changed: new defaults for the two Forever raids, from the damage players took over two raid
+  nights logged on Warcraft Logs (one per raid; Nythus the Dreambound was attempted, not killed).
+  Shadow Protection is no longer pre-ticked for The Barrow Deeps, where those logs show no Shadow
+  damage on any encounter, and stays ticked for Hyjal Summit (Kathris the Haunted, Anara
+  Chillwind). Dampen Magic is now pre-ticked for both. The tooltips name the encounters. Settings
+  are shared by your characters of the same class, so these only fill in a class Buffy has no
+  settings for yet on your account. If you've played that class with Buffy before, your ticks are
+  kept: to follow the new advice, untick Shadow Protection for The Barrow Deeps or tick Dampen
+  Magic for both raids in the options' instance list.
 - Fixed: a buff set to show "In selected instances" never showed in The Deadmines, The Stockade,
   The Temple of Atal'Hakkar, Krol'Dok Stronghold or Shaper's Terrace, even when ticked: the game
   names them differently from Buffy's list. Instances now match by their ID, which also makes them

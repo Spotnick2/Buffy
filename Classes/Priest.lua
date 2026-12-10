@@ -156,8 +156,9 @@ C.modeKeys = { shadow = "shadowMode" }
 C.reopenForAura = true
 local RECOMMEND = {
     ["The Barrow Deeps"] = { default = false,
-      tooltip = "10 player. NEW in Forever. No Shadow damage in any of its five encounters: Frost "
-      .. "(Well of Sorrow, Chillhowl), Nature (Khalith the Dreadspinner), Arcane (Amethrax)." },
+      tooltip = "10 player. NEW in Forever. No Shadow damage seen on any of its five encounters in the "
+      .. "logs checked: Frost (Well of Sorrow, Chillhowl), Nature (Khalith the Dreadspinner), Arcane "
+      .. "(Amethrax)." },
     ["Hyjal Summit"] = { default = true,
       tooltip = "20 player. NEW in Forever. Kathris the Haunted deals almost only Shadow damage, and "
       .. "Anara Chillwind about a fifth; the other encounters little or none. Note this is Forever's "

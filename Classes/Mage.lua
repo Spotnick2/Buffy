@@ -153,8 +153,8 @@ local RECOMMEND = {
       .. "Chillhowl), Nature (Khalith the Dreadspinner), Arcane (Amethrax). Dampen helps." },
     ["Hyjal Summit"] = { amplify = false, dampen = true,
       tooltip = "20 player. NEW in Forever. Heavy magic damage on most encounters: Shadow (Kathris the "
-      .. "Haunted), Arcane and Shadow (Anara Chillwind), Nature (Nythus the Dreambound, Ancient of Decay, "
-      .. "Bandalar). Council of Thorns is mostly physical. Dampen helps. Note this is Forever's own raid, "
+      .. "Haunted), Arcane and Shadow (Anara Chillwind), Nature (The Wild King, Nythus the Dreambound, "
+      .. "Ancient of Decay, Bandalar). Council of Thorns is mostly physical. Dampen helps. Note this is Forever's own raid, "
       .. "not the TBC one of the same name." },
     ["Onyxia's Lair"] = { amplify = false, dampen = true,
       tooltip = "40 player. Breath and Fireball: heavy Fire damage, so Dampen is commonly preferred." },

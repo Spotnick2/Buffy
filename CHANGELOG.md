@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Changed: new defaults for the two Forever raids, from the damage players took over two raid
-  nights logged on Warcraft Logs (one per raid; Nythus the Dreambound was attempted, not killed).
+- Changed: new defaults for the two Forever raids, from the damage players took over three raid
+  nights logged on Warcraft Logs (one in The Barrow Deeps, two in Hyjal Summit; The Wild King was
+  attempted, not killed).
   Shadow Protection is no longer pre-ticked for The Barrow Deeps, where those logs show no Shadow
   damage on any encounter, and stays ticked for Hyjal Summit (Kathris the Haunted, Anara
   Chillwind). Dampen Magic is now pre-ticked for both. The tooltips name the encounters. Settings

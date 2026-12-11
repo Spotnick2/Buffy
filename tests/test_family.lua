@@ -71,7 +71,7 @@ H.eq(A.buffEnabled("mark"), nil, "Mark is left to enabledKeys")
 -- #101: a partial install whose Family/Family.lua didn't load. Each recipe file
 -- runs alone from the TOC; it must register nothing and raise no error, so the
 -- host's own check reports the missing recipe.
-for _, file in ipairs({ "Family/Druid.lua" }) do
+for _, file in ipairs({ "Family/Druid.lua", "Family/Mage.lua" }) do
     local chunk = assert(loadfile(file))
     for _, case in ipairs({ { "no ns.family", {} }, { "no recipes table", { family = { API = 1 } } } }) do
         local alone = case[2]
@@ -95,19 +95,173 @@ do
         H.check(type(entry.key) == "string" and type(entry.mapID) == "number"
             and (entry.category == "Raids" or entry.category == "Dungeons"), "registry entry " .. tostring(entry.key))
     end
-    for _, case in ipairs({ { "Classes/Priest.lua", "PRIEST" }, { "Classes/Mage.lua", "MAGE" } }) do
-        local saved = B.classes[case[2]]
-        local ok2, err2 = pcall(assert(loadfile(case[1])), "Buffy", { family = { API = 1, recipes = {} } })
-        H.check(ok2, case[1] .. " without the registry: no error" .. (ok2 and "" or (": " .. tostring(err2))))
-        H.eq(B.classes[case[2]] and #B.classes[case[2]].instances, 0, case[1] .. " without the registry: no instances")
-        B.classes[case[2]] = saved
+    do
+        local saved = B.classes.PRIEST
+        local ok2, err2 = pcall(assert(loadfile("Classes/Priest.lua")), "Buffy", { family = { API = 1, recipes = {} } })
+        H.check(ok2, "Classes/Priest.lua without the registry: no error" .. (ok2 and "" or (": " .. tostring(err2))))
+        H.eq(B.classes.PRIEST and #B.classes.PRIEST.instances, 0, "Classes/Priest.lua without the registry: no instances")
+        B.classes.PRIEST = saved
+    end
+    do
+        local fixture = { family = { API = 1, recipes = {} } }
+        local ok2, err2 = pcall(assert(loadfile("Family/Mage.lua")), "Buffy", fixture)
+        H.check(ok2, "Family/Mage.lua without the registry: no error" .. (ok2 and "" or (": " .. tostring(err2))))
+        local made = fixture.family.recipes.MAGE({ Get = function() end, IsBuffEnabled = function() return true end,
+            API = B.API })
+        H.eq(#made.instances, 0, "Family/Mage.lua without the registry: no instances")
     end
     local host = assert(loadfile("BuffyFamily.lua"))
     local ok3, err3 = pcall(host, "Buffy", { family = { API = 1, recipes = {} } })
     H.check(not ok3 and tostring(err3):find("Family/Instances.lua", 1, true) ~= nil,
         "the host names a missing Family/Instances.lua: " .. tostring(err3))
-    local ok4 = pcall(host, "Buffy", { family = { API = 1, recipes = {}, instances = {} } })
-    H.check(ok4, "the host accepts a registry")
+    -- What Buffy's host needs from Family/, each named when it's missing (Codex on
+    -- the Mage plan): an older Family.lua at API 1 lacks the rules, and a missing
+    -- class file would otherwise read as "class not supported".
+    local savedClasses = {}
+    for k, v in pairs(B.classes) do savedClasses[k] = v end
+    local function Full()
+        local stub = function() return {} end
+        return { API = 1, instances = {}, recipes = { DRUID = stub, MAGE = stub },
+            ShowRule = function() return function() return true end end, AuraMayReopen = function() return false end }
+    end
+    local ok4, err4 = pcall(host, "Buffy", { family = Full() })
+    H.check(ok4, "the host accepts a complete Family/: " .. tostring(err4))
+    for _, case in ipairs({
+        { "Family/Druid.lua", function(f) f.recipes.DRUID = nil end },
+        { "Family/Mage.lua", function(f) f.recipes.MAGE = nil end },
+        { "visibility rule", function(f) f.ShowRule = nil end },
+        { "reopen gate", function(f) f.AuraMayReopen = nil end },
+    }) do
+        local f = Full(); case[2](f)
+        local ok5, err5 = pcall(host, "Buffy", { family = f })
+        H.check(not ok5 and tostring(err5):find(case[1], 1, true) ~= nil,
+            "the host names a missing " .. case[1] .. ": " .. tostring(err5))
+    end
+    for k in pairs(B.classes) do B.classes[k] = savedClasses[k] end
+end
+
+-- The Mage recipe (Magely #92, part 1): Buffy's class table is built from it,
+-- and two hosts calling it share nothing.
+do
+    local M = H.load("MAGE")
+    local MF = H.ns.family
+    H.check(type(MF.recipes.MAGE) == "function", "Mage recipe registered as a factory")
+    H.check(M.classes.MAGE == M.class, "Buffy's Mage class is built from the recipe")
+    local function MageHost(settings, title)
+        return { Get = function(key) return settings[key] end, title = title,
+            IsBuffEnabled = function(id) return settings["track" .. id:sub(1, 1):upper() .. id:sub(2)] ~= false end,
+            API = M.API }
+    end
+    local sA, sB = { trackIntellect = true }, { trackIntellect = false }
+    local MA = MF.recipes.MAGE(MageHost(sA, "Magely"))
+    local MB = MF.recipes.MAGE(MageHost(sB))
+    H.check(MA ~= MB and MA.defs ~= MB.defs and MA.defaults ~= MB.defaults and MA.instances ~= MB.instances,
+        "each Mage call builds its own class table")
+    for i = 1, #MA.defs do
+        H.check(MA.defs[i] ~= MB.defs[i] and MA.defs[i] ~= M.class.defs[i], "Mage def " .. i .. " is not shared")
+    end
+    H.check(MA.instances[1] ~= MB.instances[1] and MA.instances[1] ~= M.class.instances[1],
+        "Mage instance rows are per call")
+    H.eq(#MA.instances, 31, "every registry instance has a Mage row")
+    H.check(M.class.defs[2].names ~= nil, "Buffy's engine refreshed its own Mage definitions")
+    H.eq(MA.defs[2].names, nil, "a fresh Mage call sees none of that refresh")
+    MA.defs[1].hasGroup = true
+    H.eq(MB.defs[1].hasGroup, nil, "writing into one Mage call's definitions leaves another's")
+    -- Each call reads its own host.
+    MA.defs[1].grp, MB.defs[1].grp = "Arcane Brilliance", "Arcane Brilliance"
+    H.eq(#MA.restock.items(), 1, "host A: Intellect tracked, Brilliance known: powder")
+    H.eq(#MB.restock.items(), 0, "host B: Intellect untracked: no powder")
+    -- The title's product name is the host's; the spec colours it.
+    MA.refresh(); MB.refresh()
+    H.check(tostring(MA.appearance().title):find("Magely|r", 1, true) ~= nil, "title from host.title")
+    H.eq(MB.appearance().title, nil, "no host.title: no title in the look")
+    H.check(tostring(M.class.appearance().title):find("Buffy|r", 1, true) ~= nil, "Buffy's title stays Buffy")
+end
+
+-- F.ShowRule and F.AuraMayReopen (Family/Family.lua) with a host of their own:
+-- no Buffy settings, engine or chat behind them.
+do
+    local M = H.load("MAGE")
+    local MF = H.ns.family
+    local settings = { amplifyMode = "always", dampenMode = "detect", trackAmplify = true, trackDampen = true,
+        amplifyInstances = { ["The Deadmines"] = true }, dampenInstances = {} }
+    local auras, said, open = {}, {}, true
+    local host = {
+        Get = function(key) return settings[key] end,
+        IsBuffEnabled = function(id) return settings["track" .. id:sub(1, 1):upper() .. id:sub(2)] ~= false end,
+        API = M.API, ReadAura = function(unit) return auras[unit] or "MISSING" end,
+        WantsOpen = function() return open end,
+        UnknownInstance = function(name, mapID) said[#said + 1] = name .. "/" .. tostring(mapID) end,
+    }
+    local C = MF.recipes.MAGE(host)
+    local amp, damp = C.defs[2], C.defs[3]
+    amp.names, damp.names, amp.hasSingle, damp.hasSingle = { "Amplify Magic" }, { "Dampen Magic" }, true, true
+    local rule = MF.ShowRule(host, C)
+    local groups, ord = { [1] = { { unit = "player" }, { unit = "party1" } } }, { 1 }
+    H.eq(rule(C.defs[1], groups, ord), true, "rule: a buff without a mode shows")
+    H.eq(rule(amp, groups, ord), true, "rule: always")
+    H.eq(rule(damp, groups, ord), false, "rule: detect, nobody has it")
+    auras.party1 = "HAS"
+    H.eq(rule(damp, groups, ord), true, "rule: detect, a member has it")
+    auras.party1 = "BLOCKED"
+    H.eq(rule(damp, groups, ord), true, "rule: detect, a refused read counts")
+    local names = damp.names; damp.names = nil
+    H.eq(rule(damp, groups, ord), false, "rule: detect before the names are resolved")
+    damp.names = names
+    auras.party1 = nil
+    -- An invalid mode reads as the class default (detect), in both entry points (Codex F1).
+    settings.dampenMode = "bogus"
+    H.eq(MF.Mode(host, C, damp), "detect", "an invalid mode reads as the default")
+    H.eq(rule(damp, groups, ord), false, "rule: invalid mode, nobody has it")
+    auras.player = "HAS"
+    H.eq(rule(damp, groups, ord), true, "rule: invalid mode, detected")
+    H.eq(MF.AuraMayReopen(host, C, "player"), true, "gate: invalid mode reads as detect too")
+    auras.player = nil
+    -- Instance mode, by map ID whatever the client calls it.
+    settings.amplifyMode = "instance"
+    WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Las Minas de la Muerte", "party", 36
+    H.eq(rule(amp, groups, ord), true, "rule: instance by map ID")
+    WoW.instanceMapID = 34
+    H.eq(rule(amp, groups, ord), false, "rule: another instance, not ticked")
+    WoW.instanceName, WoW.instanceMapID = "The Deadmines", 99999
+    H.eq(rule(amp, groups, ord), false, "rule: a known name with an unknown ID is no match")
+    H.eq(said[1], "The Deadmines/99999", "rule: the unknown instance goes to host.UnknownInstance")
+    H.eq(rule(amp, groups, ord), false, "rule: still no match")
+    H.eq(#said, 1, "rule: reported once per name")
+    local other = MF.ShowRule(host, C)
+    other(amp, groups, ord)
+    H.eq(#said, 2, "a second rule keeps its own report set")
+    -- Name only for an entry with no ID.
+    local saved = C.instances[1].mapID
+    C.instances[1].mapID = nil
+    WoW.instanceName, WoW.instanceMapID = C.instances[1].key, 0
+    settings.amplifyInstances[C.instances[1].key] = true
+    H.eq(rule(amp, groups, ord), true, "rule: name match for an entry without an ID")
+    C.instances[1].mapID = saved
+    H.eq(rule(amp, groups, ord), false, "rule: no name match once the entry has an ID")
+    WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Elwynn Forest", "none", 0
+    H.eq(rule(amp, groups, ord), false, "rule: outdoors")
+    settings.amplifyInstances = nil
+    WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Deadmines", "party", 36
+    H.eq(rule(amp, groups, ord), false, "rule: no saved choices yet")
+    WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Elwynn Forest", "none", 0
+    -- The reopen gate, condition by condition.
+    settings.dampenMode = "detect"
+    auras.player = "HAS"
+    H.eq(MF.AuraMayReopen(host, C, "player"), true, "gate: learned, detect, enabled, on the unit")
+    H.eq(MF.AuraMayReopen(host, C, "party1"), false, "gate: not on the unit whose aura changed")
+    open = false
+    H.eq(MF.AuraMayReopen(host, C, "player"), false, "gate: the window doesn't want to open")
+    open = true
+    settings.trackDampen = false
+    H.eq(MF.AuraMayReopen(host, C, "player"), false, "gate: Dampen turned off")
+    settings.trackDampen = true
+    damp.hasSingle = nil
+    H.eq(MF.AuraMayReopen(host, C, "player"), false, "gate: Dampen not learned")
+    damp.hasSingle = true
+    settings.dampenMode = "always"
+    H.eq(MF.AuraMayReopen(host, C, "player"), false, "gate: not in detect mode")
+    H.eq(rawget(_G, "family"), nil, "the rules set no global")
 end
 
 H.done("family")

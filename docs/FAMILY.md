@@ -152,6 +152,7 @@ Buffy's class files aren't the whole class yet. These rules sit in Buffy's host 
 | `thornsMode` repair; Thorns on unless `"disabled"` | `BuffyConfig.lua:84`, `:134` | `Family/Druid.lua` (pilot) |
 | Shadow in battlegrounds (`shadowInBG`) | `BuffyConfig.lua:142-145`, `BuffyOptions.lua:196-200` | `Family/Priest.lua` |
 | Spell name and rank warnings | `Buffy.lua:13-28` | host policy (wording stays the adapter's) |
+| Reopen a hidden window for an aura: only when a learned, detect-mode, enabled buff is now on the unit whose aura changed, after `vis:WantsOpen()`; the combat latch rechecks at `PLAYER_REGEN_ENABLED` (#96, as priestly#152) | `Buffy.lua` (`AuraMayReopen`, the `UNIT_AURA` branch) | host policy, with the visibility rule |
 
 So the host interface grows by milestone: `Get`, `IsBuffEnabled`, `API` for the Druid pilot, then
 `engine` (for `ReadAura`) and `Say` with the visibility rule.
@@ -170,7 +171,7 @@ pet filters), apart from how they reach their settings. The exceptions:
 
 | | Buffy | Priestly | Magely | Wildly | Column |
 |---|---|---|---|---|---|
-| Reopen a hidden window for a detected aura, combat latch | yes | no (#150) | no in combat (#91, PR #93) | n/a | step 1 fixes |
+| Reopen a hidden window for a detected aura, combat latch | yes, gated (#96) | yes, gated (priestly#152) | yes in combat (Magely#93); ungated out of combat | n/a | gate: host policy (#96) |
 | Saved scope of settings | account, by class | account (and **`pos`** account-wide), legacy adoption | per character | per character | intentionally different |
 | Learned-duration key | Interface | build | build | build | planned adoption (priestly#151, Magely#92, Wildly#68: merged with the r40 pin before the pilot starts) |
 | Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |

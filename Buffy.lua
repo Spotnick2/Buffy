@@ -200,14 +200,18 @@ end
 -- Only if a detect-mode buff is now on the unit whose aura changed (#96). A
 -- removal or a change elsewhere can't give the window a row, and an updated or
 -- removed aura can't be named, so the engine passes every one as relevant: on a
--- hidden window that still WantsOpen, each would be a full rebuild. A manual
+-- hidden window that still WantsOpen, each would be a full rebuild. Only a buff
+-- the character knows counts, since an unlearned one never has a row. A manual
 -- close or no group stops it before any aura is read. Priestly gates the same
 -- way (priestly#152).
 local function AuraMayReopen(unit)
     if not B.visibility:WantsOpen() then return false end
     for _, def in ipairs(B.class.defs) do
         local key = B.class.modeKeys[def.id]
-        if key and B.Get(key) == "detect" and B.IsBuffEnabled(def.id) then
+        -- A spell not learned gets no row (LibGroupBuffs' ActiveDefs), whoever else
+        -- casts it on the group (Codex on #112).
+        if (def.hasSingle or def.hasGroup) and key and B.Get(key) == "detect"
+            and B.IsBuffEnabled(def.id) then
             local state = B.engine:ReadAura(unit, def.names)
             if state == "HAS" or state == "BLOCKED" then return true end
         end

@@ -93,4 +93,29 @@ do
     WoW.ClearAuras("player")
 end
 
+-- #96 (Codex on #112): a detected buff the character hasn't learned gets no row
+-- (LibGroupBuffs' ActiveDefs needs hasSingle or hasGroup), so another Mage's
+-- Amplify on a member must not rebuild the hidden window for each later change.
+do
+    local m = H.load("MAGE")
+    m.SetConfig("showSolo", true)
+    m.SetConfig("trackIntellect", false)
+    local amplify = m.class.defs[2]
+    WoW.knownSpells[amplify.snglID] = nil
+    WoW.dispatch("SPELLS_CHANGED")
+    WoW.flushTimers()
+    H.eq(amplify.hasSingle or amplify.hasGroup or false, false, "#96: Amplify Magic not learned")
+    H.eq(m.ui:IsVisible(), false, "#96: Mage hidden (Dampen detected on nobody)")
+    local updates, real = 0, m.ui.Update
+    m.ui.Update = function(...) updates = updates + 1; return real(...) end
+    WoW.SetAura("player", "Amplify Magic", 600, 600)
+    for i = 1, 5 do
+        WoW.dispatch("UNIT_AURA", "player", { updatedAuraInstanceIDs = { i } })
+        WoW.flushTimers()
+    end
+    H.eq(updates, 0, "#96: an unlearned Amplify on a member rebuilds nothing")
+    H.eq(m.ui:IsVisible(), false, "#96: Mage stays hidden")
+    WoW.ClearAuras("player")
+end
+
 H.done("detect visibility")

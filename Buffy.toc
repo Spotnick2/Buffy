@@ -16,8 +16,8 @@ BuffyCompat.lua
 Family/Family.lua
 Family/Instances.lua
 Family/Druid.lua
+Family/Mage.lua
 Classes/Priest.lua
-Classes/Mage.lua
 BuffyFamily.lua
 BuffyConfig.lua
 BuffyAppearance.lua

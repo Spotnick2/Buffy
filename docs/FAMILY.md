@@ -111,7 +111,23 @@ end
   at call time.
 - **The host interface is what Buffy's class files use today:** `Get`, `IsBuffEnabled` and `API`
   (counted in `Classes/*.lua` at b55379f). Anything new goes through `host` too, and raises
-  `FAMILY_API` if an existing field changes meaning.
+  `FAMILY_API` if an existing field changes meaning. The Mage milestone added, without raising it:
+  - `host.title`, the product name the Mage window title shows (optional; the spec colours it);
+  - `host.ReadAura(unit, names)`, `host.WantsOpen()` and `host.UnknownInstance(name, mapID)`, for
+    the shared rules below. They're late-bound: the engine and the visibility controller exist
+    only after the recipe is built. `UnknownInstance` words the message; the rule decides when.
+- **Shared rules, not recipes:** `Family/Family.lua` also holds what every class with modes uses,
+  as functions on `F`:
+  - `F.Mode(host, C, def)`: the buff's mode, an invalid saved value read as the class default;
+  - `F.ShowRule(host, C)`: the engine's `isVisible` (always, detected on the group, or the ticked
+    instances by map ID), with its own once-per-name set of reported unknown instances;
+  - `F.AuraMayReopen(host, C, unit)`: the hidden-window reopen gate (#96).
+
+  Both rules read the mode through `F.Mode`, so they never disagree about it.
+- **A host checks what it uses.** New recipes and rules are added without raising `FAMILY_API`, so
+  an older `Family/Family.lua` still says API 1. Each host checks the recipes and rules it calls
+  exist, and names a missing one in its own words (Buffy: `BuffyFamily.lua`; Wildly checks
+  `F.recipes.DRUID`).
 - **No saved data in a recipe.** A recipe returns defaults and pure rules (for example
   `C.normalize(key, value)`, Thorns' enabled rule), and reads settings through `host.Get`. Where
   they're stored, when a repair is written back, their scope and their migrations stay the
@@ -120,8 +136,7 @@ end
   extra Druid defaults (`autoBuyGift`, `giftTarget`, `growDirection`, `showReagents`,
   `frameScale`) don't appear in WildlyDB through adoption.
 - **Text is the adapter's.** A recipe gives data, and the adapter words it. The title
-  (Buffy's Mage appearance hard-codes `Buffy` at `Classes/Mage.lua:87`; Magely shows `Magely` in
-  the same spec colour) and the unknown-instance and spell warnings: the shared rule reports the
+  (the Mage recipe colours `host.title`: `Buffy`, or `Magely` in the same spec colour) and the unknown-instance and spell warnings: the shared rule reports the
   name and map id once, and the adapter writes the sentence.
 - **Allowed differences are declared, not forked.** A product difference is either an option
   the recipe reads through `host` with a declared default, or a row in the table below with its
@@ -147,15 +162,15 @@ Buffy's class files aren't the whole class yet. These rules sit in Buffy's host 
 
 | Rule | Today | Moves to |
 |---|---|---|
-| always / detect / instance visibility, with the unknown-instance message | `BuffyConfig.lua:139-179` (`B.IsVisible`), reading `engine:ReadAura`, `B.Say` | `Family/Family.lua` (`F.ShowRule(host, C)`), with Mage |
-| Amplify/Dampen instance defaults (`entry.amplify`, `entry.dampen`) | `BuffyConfig.lua` (`B.InitConfig`) | `Family/Mage.lua` (`C.instanceColumn`) |
+| always / detect / instance visibility, with the unknown-instance message | **moved** (Mage milestone): `Family/Family.lua` (`F.ShowRule`); the message's wording is the host's (`host.UnknownInstance`) | done |
+| Amplify/Dampen instance defaults | **moved**: data on each `Family/Mage.lua` row (`entry.amplify`, `entry.dampen`); a host seeds `<def.id>Instances[entry.key]` from `entry[def.id]`, else `entry.default` (Priest) | done |
 | `thornsMode` repair; Thorns on unless `"disabled"` | `BuffyConfig.lua:84`, `:134` | `Family/Druid.lua` (pilot) |
 | Shadow in battlegrounds (`shadowInBG`) | `BuffyConfig.lua:142-145`, `BuffyOptions.lua:196-200` | `Family/Priest.lua` |
 | Spell name and rank warnings | `Buffy.lua:13-28` | host policy (wording stays the adapter's) |
-| Reopen a hidden window for an aura: only when a learned, detect-mode, enabled buff is now on the unit whose aura changed, after `vis:WantsOpen()`; the combat latch rechecks at `PLAYER_REGEN_ENABLED` (#96, as priestly#152) | `Buffy.lua` (`AuraMayReopen`, the `UNIT_AURA` branch) | host policy, with the visibility rule |
+| Reopen a hidden window for an aura: only when a learned, detect-mode, enabled buff is now on the unit whose aura changed, after `vis:WantsOpen()`; the combat latch rechecks at `PLAYER_REGEN_ENABLED` (#96, as priestly#152) | **moved**: `Family/Family.lua` (`F.AuraMayReopen`); the latch and the `UNIT_AURA` routing stay each host's | done; the routing waits for the host-policy milestone |
 
 So the host interface grows by milestone: `Get`, `IsBuffEnabled`, `API` for the Druid pilot, then
-`engine` (for `ReadAura`) and `Say` with the visibility rule.
+`title`, `ReadAura`, `WantsOpen` and `UnknownInstance` with the Mage and the visibility rule.
 
 ### Class code: the same nearly everywhere
 
@@ -171,7 +186,7 @@ pet filters), apart from how they reach their settings. The exceptions:
 
 | | Buffy | Priestly | Magely | Wildly | Column |
 |---|---|---|---|---|---|
-| Reopen a hidden window for a detected aura, combat latch | yes, gated (#96) | yes, gated (priestly#152) | yes in combat (Magely#93); ungated out of combat | n/a | gate: host policy (#96) |
+| Reopen a hidden window for a detected aura, combat latch | yes, gated (`F.AuraMayReopen`) | yes, gated (priestly#152) | yes in combat (Magely#93); ungated out of combat until #92 | n/a | the gate is `Family/`'s; the latch each host's |
 | Saved scope of settings | account, by class | account (and **`pos`** account-wide), legacy adoption | per character | per character | intentionally different |
 | Learned-duration key | Interface | build | build | build | planned adoption (priestly#151, Magely#92, Wildly#68: merged with the r40 pin before the pilot starts) |
 | Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |
@@ -249,8 +264,14 @@ instance list.
    including reading it back after a rollback. The coexistence test loads Buffy and Wildly into
    **one** mock client: Buffy's `H.load` resets `LibStub` on each call, so calling it twice tests
    nothing.
-4. Mage (Magely #92) and Priest (priestly #151) follow the same pattern. The common host-policy
-   module waits until both have used the interface.
+4. **Buffy, Magely #92 part 1:** `Classes/Mage.lua` becomes `Family/Mage.lua`, and the visibility
+   rule and reopen gate move into `Family/Family.lua` (`F.Mode`, `F.ShowRule`,
+   `F.AuraMayReopen`). Buffy's Priest, still in `Classes/`, runs the same shared rule through
+   `B.IsVisible`, after its `shadowInBG` case. Then **Magely #92**: its adapter calls
+   `F.recipes.MAGE`, `F.ShowRule` (dropping its per-zone cache and name match) and
+   `F.AuraMayReopen`, and keeps MagelyDB and its words.
+5. Priest (priestly #151) follows the same pattern. The common event routing (Codex's item 4 on
+   #84) waits until both have used the interface.
 
 Each PR changes one repo. Bug fixes, assignments (#65), new features, releases and deploys stay
 out of these PRs.

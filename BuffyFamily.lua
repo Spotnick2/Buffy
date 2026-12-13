@@ -22,14 +22,44 @@ end
 if type(F.instances) ~= "table" then
     error("Buffy: Family/Instances.lua didn't load (a Family/ file is missing or from another revision)")
 end
+-- What Buffy uses from Family/, each named when it's missing. They're added
+-- without raising F.API, so an older Family/Family.lua at API 1 lacks the rules,
+-- and a missing class file would otherwise surface as "class not supported".
+for _, need in ipairs({
+    { F.recipes.DRUID, "Family/Druid.lua" }, { F.recipes.MAGE, "Family/Mage.lua" },
+    { F.ShowRule, "Family/Family.lua's visibility rule" }, { F.AuraMayReopen, "Family/Family.lua's reopen gate" },
+}) do
+    if type(need[1]) ~= "function" then
+        error("Buffy: " .. need[2] .. " didn't load (a Family/ file is missing or from another revision)")
+    end
+end
 
--- Late-bound: BuffyConfig.lua, which defines Get and IsBuffEnabled, loads after this file.
+-- Late-bound: BuffyConfig.lua, which defines Get and IsBuffEnabled, loads after
+-- this file, and the engine and visibility controller exist only after login.
 local host = {
     Get = function(key) return B.Get(key) end,
     IsBuffEnabled = function(id) return B.IsBuffEnabled(id) end,
     API = B.API,
+    title = "Buffy",
+    ReadAura = function(unit, names) return B.engine:ReadAura(unit, names) end,
+    WantsOpen = function() return B.visibility:WantsOpen() end,
+    UnknownInstance = function(name, mapID)
+        B.Say("Unrecognized instance: " .. tostring(name) .. " (" .. tostring(mapID)
+            .. "). Please report it for the instance buff list.")
+    end,
 }
 
 for token, factory in pairs(F.recipes) do
     B.classes[token] = factory(host)
 end
+
+-- The shared visibility rule for the class Buffy runs as, built once for it so
+-- each unknown instance is reported once a session across all its rows.
+local rule, ruleFor
+function B.FamilyVisible(def, groups, ord)
+    if ruleFor ~= B.class then rule, ruleFor = F.ShowRule(host, B.class), B.class end
+    return rule(def, groups, ord)
+end
+
+-- The hidden-window reopen gate (#96) for the class Buffy runs as.
+function B.AuraMayReopen(unit) return F.AuraMayReopen(host, B.class, unit) end

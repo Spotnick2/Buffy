@@ -3,7 +3,6 @@ local B = Buffy
 if not B.API then return end
 local settings, interface
 local modes = { always = true, detect = true, instance = true }
-local unknownInstances = {}
 
 local function Account()
     if type(BuffyAccountDB) ~= "table" then BuffyAccountDB = {} end
@@ -74,9 +73,10 @@ function B.InitConfig()
         if type(db[mapKey]) ~= "table" then settings:Set(mapKey, {}) end
         for _, entry in ipairs(B.class.instances) do
             -- Seeded under entry.key, the saved key, never under the label (#87).
-            local default = entry.default
-            if id == "amplify" then default = entry.amplify end
-            if id == "dampen" then default = entry.dampen end
+            -- A recipe's entry holds the buff's default under its id (Mage's
+            -- amplify, dampen), or one default for its only buff (Priest).
+            local default = entry[id]
+            if default == nil then default = entry.default end
             if db[mapKey][entry.key] == nil then settings:SetIn(mapKey, entry.key, default == true) end
         end
     end
@@ -148,39 +148,7 @@ function B.IsVisible(def, groups, ord)
         local _, kind = GetInstanceInfo()
         if kind == "pvp" then return true end
     end
-    local mode = B.Get(key)
-    if mode == "always" then return true end
-    if mode == "detect" then
-        for _, group in ipairs(ord or {}) do
-            for _, member in ipairs(groups[group] or {}) do
-                local state = B.engine:ReadAura(member.unit, def.names)
-                if state == "HAS" or state == "BLOCKED" then return true end
-            end
-        end
-        return false
-    end
-    local name, kind, _, _, _, _, _, mapID = GetInstanceInfo()
-    if not name or name == "" or kind == "none" then return false end
-    local entry
-    -- By map ID, which survives a localized or renamed instance (#87). By name
-    -- only for an entry still awaiting its ID: an entry with an ID is never
-    -- taken by name, so a familiar name with another ID is not a match.
-    for _, candidate in ipairs(B.class.instances) do
-        if mapID and mapID ~= 0 and candidate.mapID == mapID then entry = candidate; break end
-    end
-    if not entry then
-        for _, candidate in ipairs(B.class.instances) do
-            if candidate.mapID == nil and candidate.key == name then entry = candidate; break end
-        end
-    end
-    if not entry then
-        if (kind == "party" or kind == "raid") and not unknownInstances[name] then
-            unknownInstances[name] = true
-            B.Say("Unrecognized instance: " .. tostring(name) .. " (" .. tostring(mapID)
-                .. "). Please report it for the instance buff list.")
-        end
-        return false
-    end
-    local saved = B.Get(def.id .. "Instances")
-    return type(saved) == "table" and saved[entry.key] == true
+    -- Always, when detected, or by instance: the rule every class with modes
+    -- shares (Family/Family.lua's F.ShowRule), with Buffy's host.
+    return B.FamilyVisible(def, groups, ord)
 end

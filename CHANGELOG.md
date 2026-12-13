@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Buffy's Mage rules, and when Amplify Magic, Dampen Magic and Shadow Protection show, are now code
+  Buffy shares with Magely, which takes it in its next update. Nothing changes in game, and your
+  settings are kept (Magely #92).
 - While the window is closed because it has nothing to show, an aura changing on a group member
   no longer rebuilds it. Before, any aura gained, refreshed or lost by anyone (food, procs,
   debuffs) rebuilt the closed window and read the whole group's buffs again, out of combat. It

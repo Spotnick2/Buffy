@@ -15,15 +15,18 @@ Author: Spotnick. CurseForge project: 1760483. Lua 5.1 only; Vanilla content on 
   write an addon-owned global or saved variables. Calling the client's API (`UnitExists`,
   `UnitGroupRolesAssigned`) is fine.
 - BuffyCompat.lua is the only library bootstrap and reporter. It requires LibGroupBuffs minor 42 (`NEEDS_MINOR`, kept equal to the `.pkgmeta` pin).
-- Family/Druid.lua (#86) and Classes/Priest.lua, Mage.lua contain definitions, defaults, instance
+- Family/Druid.lua (#86), Family/Mage.lua (Magely #92) and Classes/Priest.lua contain definitions, defaults, instance
   recommendations, targeting rules, spec appearance, and reagent data adapted from the original
   addons. Family/Instances.lua (#87) is the instance registry both instance lists are built from:
   a stable `key` (the saved choice's key, never changed), an optional display `label`, and the
   `mapID` matched against `GetInstanceInfo()`'s 8th value.
   Family/ files are factories registered in the addon's private table (Family/Family.lua,
-  `F.API`); BuffyFamily.lua builds Buffy's host (`Get`, `IsBuffEnabled`, `API`) and fills
-  `B.classes` from them, under the rule on globals and saved variables in the first bullet
-  (docs/FAMILY.md). Priest and Mage move there in their own milestones.
+  `F.API`); BuffyFamily.lua builds Buffy's host (`Get`, `IsBuffEnabled`, `API`, `title`,
+  `ReadAura`, `WantsOpen`, `UnknownInstance`), checks the recipes and rules it uses exist, and
+  fills `B.classes` from them, under the rule on globals and saved variables in the first bullet
+  (docs/FAMILY.md). Family/Family.lua also holds the shared visibility rule (`F.ShowRule`, which
+  `B.IsVisible` calls after Priest's `shadowInBG` case) and the reopen gate (`F.AuraMayReopen`,
+  #96). Priest moves there in its own milestone (priestly #151).
 - Buffy.lua selects one class at ADDON_LOADED, creates exactly one engine/UI/visibility
   controller for supported classes, and owns the event dispatcher and /buffy command.
 - BuffyConfig.lua owns every saved write. BuffyAccountDB.classes stores profiles by class

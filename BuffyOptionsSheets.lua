@@ -173,12 +173,43 @@ function O.Preview(parent)
     end
     p.footerIcon, p.footerCount = p.footer[1].icon, p.footer[1].count
 
-    -- A reagent's count: what the bags hold, as the window's footer shows it (the library's
-    -- CountItem), else a sample.
-    local function Count(itemID)
-        local count = B.API and B.API.CountItem and itemID and B.API.CountItem(itemID)
-        return type(count) == "number" and count or 40
+    -- The footer's reagents: the ones the window tracks for this character (its recipe's
+    -- footerItems, so a Druid with Gift rank 2 counts Wild Thornroot), with what the bags hold
+    -- (the library's CountItem). A character whose window has no footer yet (no group spell,
+    -- the buff off) gets the class's sample reagents with a sample count, as a picture.
+    local SAMPLE_COUNT = 40
+    local function FooterItems()
+        if B.Get("showReagents") == false then return {}, false end
+        local live = B.class.footerItems and B.class.footerItems() or {}
+        if #live > 0 then return live, true end
+        return B.class.previewFooterItems and B.class.previewFooterItems() or {}, false
     end
+    local function Count(item, live)
+        local count = live and B.API and B.API.CountItem and item.itemID and B.API.CountItem(item.itemID)
+        return type(count) == "number" and count or SAMPLE_COUNT
+    end
+    -- One slot's count, in the window's colour for it (green, yellow, red by how many are left).
+    local function PaintCount(slot, item, live)
+        local count = Count(item, live)
+        slot.itemID = item.itemID
+        slot.count:SetText(tostring(count))
+        local r, g, b = 1, 1, 1
+        if live and item.color then r, g, b = item.color(count) end
+        slot.count:SetTextColor(r, g, b)
+    end
+
+    -- The counts follow the bags while the picture is on screen, as the window's footer does
+    -- on BAG_UPDATE. A sample count has nothing to follow.
+    function p.RefreshCounts()
+        if not p.footerLive then return end
+        for i, item in ipairs(p.footerItems or {}) do
+            if p.footer[i] then PaintCount(p.footer[i], item, true) end
+        end
+    end
+    B.RegisterEvents(f, "BAG_UPDATE")
+    f:SetScript("OnEvent", function(self)
+        if self:IsVisible() then p.RefreshCounts() end
+    end)
 
     -- Paints and lays out the picture for the current settings and group count.
     function p.Paint()
@@ -217,8 +248,9 @@ function O.Preview(parent)
                 y = y - ROW
             end
         end
-        local items = B.Get("showReagents") ~= false and B.class.previewFooterItems() or {}
+        local items, live = FooterItems()
         local n = math.min(#items, MAX_FOOTER)
+        p.footerLive, p.footerItems = live, { unpack(items, 1, n) }
         p.footerLine:SetShown(n > 0)
         for i, slot in ipairs(p.footer) do
             slot.icon:SetShown(i <= n)
@@ -235,7 +267,7 @@ function O.Preview(parent)
             for i = 1, n do
                 local slot, item = p.footer[i], items[i]
                 slot.icon:SetTexture(item.icon)
-                slot.count:SetText(tostring(Count(item.itemID)))
+                PaintCount(slot, item, live)
                 slot.icon:ClearAllPoints()
                 slot.icon:SetPoint("TOPLEFT", f, "TOPLEFT", 8 + (i - 1) * cell + cell / 2 - 20, y - 6)
                 slot.count:ClearAllPoints()

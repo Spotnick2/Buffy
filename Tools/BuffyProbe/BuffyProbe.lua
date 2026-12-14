@@ -546,8 +546,9 @@ Probe:Steps("look", {
       screenshot = "window panels" },
     { text = "Is there no scroll bar on the right (the whole page fits)?", ask = true },
     { text = "The picture of the window: rounded rows with a shine like the real window's, boxed - and "
-          .. "x buttons in its header, and one icon and count per reagent in its footer (a Priest: "
-          .. "candles and feathers)?", ask = true, screenshot = "preview look" },
+          .. "x buttons in its header, and in its footer the reagents your window counts, with the "
+          .. "same counts as the window (or a sample if your window has no footer yet)?", ask = true,
+      screenshot = "preview look" },
     { text = "Following Glass UI only (else skip): does the Opacity row show a lock and \"Managed by "
           .. "Glass UI\", and its tooltip say how to set it here?", ask = true },
     { text = "Click 8 groups. Does the picture grow to 8, and the page get a scroll bar only if it no "

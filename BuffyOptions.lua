@@ -292,23 +292,32 @@ function O.Locked(col, label, note, tooltip, opts)
     Tooltip(holder, label, tooltip)
     holder.label, holder.lock, holder.note = fs, lock, text
     col:Add(holder, function(w)
+        -- Measured unbounded: a width left from a stacked layout would wrap it.
+        text:SetWidth(0)
+        text:SetWordWrap(false)
         local need = 22 + (text:GetStringWidth() or 0)
         local fits = w >= LABEL_ROOM + need
         fs:ClearAllPoints()
         lock:ClearAllPoints()
+        text:ClearAllPoints()
         local h
         if fits then
             fs:SetPoint("LEFT", holder, "LEFT", 0, 0)
             -- Where a slider would start, so it lines up with the Scale slider above it.
             lock:SetPoint("LEFT", holder, "LEFT", math.max(LABEL_ROOM, w - 192), 0)
+            text:SetPoint("LEFT", lock, "RIGHT", 6, 0)
             h = 38
         else
+            -- Under the label, the note bounded by what the lock leaves and wrapped, the row as
+            -- tall as its lines.
             fs:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -6)
             lock:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -26)
-            h = 50
+            text:SetWidth(math.max(1, w - 22))
+            text:SetWordWrap(true)
+            text:SetJustifyH("LEFT")
+            text:SetPoint("TOPLEFT", lock, "TOPRIGHT", 6, -1)
+            h = 26 + math.max(16, math.ceil(text:GetStringHeight() or 0)) + 8
         end
-        text:ClearAllPoints()
-        text:SetPoint("LEFT", lock, "RIGHT", 6, 0)
         holder:SetHeight(h)
         holder.stacked = not fits
         return h

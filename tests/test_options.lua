@@ -133,8 +133,10 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     H.eq(shownRows(), 8, class .. ": eight after picking 8 groups")
     H.eq(page.groupRadios[1]:GetChecked(), false, class .. ": the radio pair follows")
     H.check(p.footerIcon:IsShown(), class .. ": the reagent footer with counts shown")
-    -- Every reagent the window's footer lists, each with a count, as the window shows them.
-    local items = B.class.previewFooterItems()
+    -- Every reagent the window's footer lists, each with a count, as the window shows them: the
+    -- character's own when its window has a footer, else the class's sample.
+    local items = B.class.footerItems()
+    if #items == 0 then items = B.class.previewFooterItems() end
     local footerShown = 0
     for _, slot in ipairs(p.footer) do
         if slot.icon:IsShown() then
@@ -326,6 +328,79 @@ do
     page.opacityLock:GetScript("OnEnter")(page.opacityLock)
     H.check(GameTooltip:IsShown(), "its tooltip says how to set it here")
     page.opacityLock:GetScript("OnLeave")(page.opacityLock)
+    H.eq(page.opacityLock.stacked, false, "wide, the lock row is one line")
+    -- Narrow, the note goes under the label beside the lock, bounded by the panel and wrapped,
+    -- the row as tall as its lines (Codex on #117: it spilled past the panel at 200).
+    -- LibGroupBuffs' shared stub answers 12 for any string's height and keeps no word-wrap
+    -- flag, so this block measures as the client does: lines of the string's width wrapped at
+    -- the width set, 14 each, one line when wrapping is off or no width is set.
+    local M = WoW.Methods
+    local height, wrap = M.GetStringHeight, M.SetWordWrap
+    M.SetWordWrap = function(fs, on) fs._wrapOn = on == true end
+    M.GetStringHeight = function(fs)
+        local w = fs._width or 0
+        if not fs._wrapOn or w <= 0 then return 14 end
+        return math.max(1, math.ceil(fs:GetStringWidth() / w)) * 14
+    end
+    page:SetWidth(200)
+    page.Relayout()
+    local lock = page.opacityLock
+    local room = lock:GetWidth() - 22
+    H.eq(lock.stacked, true, "narrow, the lock row stacks")
+    H.check(lock.note:GetWidth() > 0 and lock.note:GetWidth() <= room, "the note is bounded by what the lock leaves")
+    H.check(lock.note:GetStringWidth() > room, "the note is wider than that room (the case to cover)")
+    H.check(lock.note:GetStringHeight() > 16, "so it wraps")
+    H.check(lock:GetHeight() >= 26 + lock.note:GetStringHeight(), "the row holds every line")
+    H.eq(lock.note._points[1][1], "TOPLEFT", "the note hangs from the lock's top")
+    page:SetWidth(nil)
+    page.Relayout()
+    H.eq(lock.stacked, false, "wide again, one line")
+    H.eq(lock.note:GetWidth(), 0, "and the note unbounded")
+    H.near(lock:GetHeight(), 38, "at the one-line height")
+    M.GetStringHeight, M.SetWordWrap = height, wrap
+end
+
+-- The footer counts the reagents the window tracks for this character, from the bags, and
+-- follows them while the page is open (Codex on #117): a Druid with Gift rank 2 counts Wild
+-- Thornroot, never the sample's Wild Berries.
+do
+    local B = H.load("DRUID")
+    WoW.Know(21849, "Gift of the Wild", "Rank 2")
+    WoW.dispatch("SPELLS_CHANGED")
+    WoW.itemCounts[17021] = 0
+    WoW.itemCounts[17026] = 60
+    H.openSettings("Window")
+    local p = B.Options.pages.Window.preview
+    local slot = p.footer[1]
+    H.eq(p.footerLive, true, "the footer is the character's own")
+    H.eq(slot.itemID, 17026, "Gift rank 2: Wild Thornroot")
+    H.eq(p.footer[2].icon:IsShown(), false, "and nothing else")
+    H.eq(slot.count:GetText(), "60", "its count from the bags")
+    local r, g = slot.count:GetTextColor()
+    H.check(g > 0.9 and r < 0.5, "in the window's colour for plenty")
+    WoW.itemCounts[17026] = 10
+    WoW.dispatch("BAG_UPDATE", 0)
+    H.eq(slot.count:GetText(), "10", "the count follows the bags while the page is open")
+    r, g = slot.count:GetTextColor()
+    H.check(r > 0.9 and g < 0.5, "red when low, as the window shows it")
+    H.closeSettings()
+    WoW.itemCounts[17026] = 99
+    WoW.dispatch("BAG_UPDATE", 0)
+    H.eq(slot.count:GetText(), "10", "a hidden page doesn't repaint")
+end
+
+-- Without the group spell the window has no footer: the picture shows the class's sample
+-- reagent with a sample count, never a bag count of an item the window doesn't track.
+do
+    local B = H.load("DRUID")
+    WoW.itemCounts[17021] = 7
+    H.openSettings("Window")
+    local p = B.Options.pages.Window.preview
+    H.eq(p.footerLive, false, "no group spell: the sample footer")
+    H.eq(p.footer[1].itemID, 17021, "the sample reagent")
+    H.eq(p.footer[1].count:GetText(), "40", "with the sample count, not the bags'")
+    WoW.dispatch("BAG_UPDATE", 0)
+    H.eq(p.footer[1].count:GetText(), "40", "which a bag change leaves alone")
 end
 
 -- A resize while a page is still being built (in game, a checkbox's SetNormalTexture fired the

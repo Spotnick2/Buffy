@@ -157,7 +157,7 @@ local function BuildPanel()
     end
     panel.controls.buffDuration = Check(content, y, "Buff Duration: group buffs only when needed",
         function() return B.Get("buffDuration") == true end, function(v) B.SetConfig("buffDuration", v) end)
-    MakeDesc(content, y, "As in PallyPower. Off: a group buff row's left click always casts the group spell, unless the group buffs setting below says otherwise, so you can recast it at will, for a reagent each time. On: only when someone is missing the buff or its group form has under 10 minutes left. Solo, the left click casts the single spell either way, except Shadow Protection, whose 20-minute Prayer it still casts for a candle unless group buffs are set to never.")
+    MakeDesc(content, y, "As in PallyPower. Off: a group buff row's left click always casts the group spell, unless the group buffs setting below says otherwise, so you can recast it at will, for a reagent each time. On: only when someone is missing the buff or its group form has under 10 minutes left. Solo, the left click casts the single spell either way, except Shadow Protection, whose 20-minute Prayer it can still cast for a candle when the group buffs setting allows it.")
     Choices(content, y, "Group buffs (they cost a reagent)", "groupMode", {
         { "always", "Whenever the left click would cast them" },
         { "never", "Never: single buffs only" },

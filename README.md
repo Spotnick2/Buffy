@@ -16,8 +16,8 @@ Left-click a row to cast a group buff when learned, or a single buff otherwise. 
 left click casts the group spell even when everyone has it, so you can recast it whenever you
 like, as with PallyPower (see *Buff Duration* below). Solo it casts the single spell, which lasts
 as long for less mana and no reagent. The exception is Shadow Protection: its Prayer lasts 20
-minutes to the single's 10, so solo the left click still casts Prayer of Shadow Protection, for a
-candle, unless *Group buffs* is set to never. Right-click casts a single buff on the first eligible
+minutes to the single's 10, so solo the left click can still cast Prayer of Shadow Protection,
+for a candle, when *Group buffs* allows it. Right-click casts a single buff on the first eligible
 member missing it, else the one with the least time left. Hover for individual member
 buttons. Reagent counters appear for the spells you know. Secure window changes wait until
 combat ends. Unsupported classes create no buff window.

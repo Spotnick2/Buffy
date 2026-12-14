@@ -6,6 +6,9 @@
 --   /fp bf talents        your talents through the traits system (#52)
 --   /fp steps bf cd       what a cooldown pane can read (#52): our own instant casts' spell id in
 --                         and out of combat, and the traits tree, ours and an inspected player's
+--   /fp steps bf settings the settings pages, step 1 (#116): navigation keeps a pending Options
+--                         change, /buffy config lands on Buffs in place, the Window page's controls
+--   /fp steps bf look     the Window page's polished look (#117): panels, the picture, the lock
 --
 -- Read-only towards Buffy, apart from the /buffy commands a step runs on the owner's click
 -- (help, show, test 5|8|off): the same commands the owner would type. It never touches
@@ -472,6 +475,94 @@ Probe:Steps("cd", {
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },
 })
 
+-- ─── #116: the settings pages, step 1 (navigation and the Window page) ─────
+-- Which Settings page is shown, by Buffy's own category names (nil when it isn't Buffy's).
+local function settingsPage()
+    local panel = rawget(_G, "SettingsPanel")
+    local B = buffy()
+    if type(panel) ~= "table" or not panel:IsShown() then return nil, "Options closed" end
+    if not (B and B.Options and type(panel.GetCurrentCategory) == "function") then return nil, "no Buffy.Options" end
+    local ok, current = Probe:Try("current category", panel.GetCurrentCategory, panel)
+    if not ok then return nil, "unreadable" end
+    for name, cat in pairs(B.Options.categories) do
+        if cat == current then return name, name end
+    end
+    return nil, "another page"
+end
+
+Probe:Steps("settings", {
+    rev = 3,                                   -- 2: the UI scale is applied (it waits for Apply too)
+                                               -- 3: Use UI Scale is noted and restored too (Codex on #117)
+    title = "Buffy's settings pages, step 1 (#116)",
+    { text = "Out of combat. Open Esc > Options > Graphics and change one setting that waits for Apply "
+          .. "(any slider), without pressing Apply. Then press Next." },
+    { text = "In the same window, open AddOns > Buffy. Does it show the Buffs page (\"Buffy - Buffs\", "
+          .. "with More settings), not a blank page?", ask = true, screenshot = "buffy parent" },
+    { text = "Click Buffs, then Window, then Buffy again. Does each show its page, never a blank one?",
+      ask = true, screenshot = "window page" },
+    { text = "With Options still open, press Run: it runs /buffy config.", button = "Run /buffy config",
+      run = function() local ok = buffyCmd("config"); return ok, (settingsPage()) end,
+      check = function()
+          local page, detail = settingsPage()
+          return page == "Buffs", "page " .. show(detail, true)
+      end },
+    { text = "Back on Graphics: is your change still pending (the value changed, Apply still lit)?",
+      ask = true, screenshot = "graphics still pending" },
+    { text = "Optional, skip without Glass UI: open AddOns > Glass UI and click Buffy's Settings button. "
+          .. "Buffy's Buffs page shows, and the graphics change is still pending?", ask = true,
+      screenshot = "glass ui button" },
+    { text = "Done with the pending change: set your graphics setting back (or press Close and discard "
+          .. "it), and reopen Esc > Options. Then press Next." },
+    { text = "Open Buffy > Window. Open the Member list dropdown, pick Left, then Automatic again. "
+          .. "Same with Window growth. Do they open, show the choices and keep the pick?", ask = true },
+    { text = "Click the Scale arrows: 5% a click? The Opacity arrows: 1% a click, and the picture's "
+          .. "background follows? (Greyed instead if Buffy follows Glass UI.) Put them back after.",
+      ask = true, screenshot = "sliders" },
+    { text = "Click 8 groups under Window preview. Does the picture show 8 groups, in your window's "
+          .. "colours, with the reagent footer?", ask = true, screenshot = "preview 8 groups" },
+    { text = "Optional: in Graphics, turn on Use UI Scale if it's off, move UI Scale well up and press "
+          .. "Apply (UI Scale waits for Apply, like any graphics setting). First note both: whether Use UI "
+          .. "Scale is on, and the UI Scale value.",
+      ask = true },
+    { text = "Is the larger scale applied (the whole UI bigger)? Then open Buffy > Window: does the page "
+          .. "fit (two columns, or the picture under the controls, nothing past the edges)?", ask = true,
+      screenshot = "large ui scale" },
+    { text = "If you changed the scale: set UI Scale back to its old value, turn Use UI Scale back off if it "
+          .. "was off, and press Apply (skipped the scale change? nothing to undo). Then close Options and "
+          .. "enter combat (a training dummy or a mob).", timeout = 600,
+      wait = function() if combatState() then return true end; return false, "not in combat yet" end },
+    { text = "In combat: open Esc > Options > AddOns > Buffy > Window. Does it open normally?", ask = true },
+    { text = "Leave combat.", timeout = 600,
+      wait = function() if not combatState() then return true end; return false, "still in combat" end },
+    { text = "Type /reload (or press Reload now) to save the results.", reload = true },
+})
+
+-- The Window page's look after the polish (the mockups on #117): what only the eye can judge.
+Probe:Steps("look", {
+    rev = 2,
+    title = "Buffy's Window page, the polished look (#117)",
+    { text = "Out of combat. Open Esc > Options > AddOns > Buffy > Window. Is the page darker behind "
+          .. "the text, with each section's rows in a bordered panel split by faint lines?", ask = true,
+      screenshot = "window panels" },
+    { text = "Is there no scroll bar on the right (the whole page fits)?", ask = true },
+    { text = "The picture of the window: rounded rows with a shine like the real window's, boxed - and "
+          .. "x buttons in its header, and in its footer the reagents your window counts, with the "
+          .. "same counts as the window (or a sample if your window has no footer yet)?", ask = true,
+      screenshot = "preview look" },
+    { text = "Is the picture's frame a soft rounded rim like the real Buffy window's, not a bright "
+          .. "square outline?", ask = true },
+    { text = "Are \"5 groups\" and \"8 groups\" the same size as the labels on the left (Show while "
+          .. "solo, Member list)?", ask = true },
+    { text = "Following Glass UI only (else skip): does the Opacity row show a lock and \"Managed by "
+          .. "Glass UI\", and its tooltip say how to set it here?", ask = true },
+    { text = "Click 8 groups. Does the picture grow to 8 with no scroll bar while the whole page "
+          .. "still fits (a bar only if something is cut off at the bottom)?", ask = true,
+      screenshot = "preview 8 look" },
+    { text = "Open Buffy > Buffs. Does it still show its settings as before, scrolling when it's long?",
+      ask = true },
+    { text = "Type /reload (or press Reload now) to save the results.", reload = true },
+})
+
 -- ─── boot ───────────────────────────────────────────────────────────────────
 
 local boot = CreateFrame("Frame")
@@ -489,4 +580,4 @@ end)
 NS._test = { Probe = Probe, state = state, stateOK = stateOK, spells = spells, spellsOK = spellsOK,
              casts = function() return casts, lastCast end, walkTraits = walkTraits, ownTraits = ownTraits,
              castSince = castSince, requestInspect = requestInspect,
-             inspectState = function() return inspectWant, inspectGot end }
+             inspectState = function() return inspectWant, inspectGot end, settingsPage = settingsPage }

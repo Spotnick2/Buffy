@@ -221,6 +221,69 @@ aims at the lowest group form) plus 1acf8ce (the upgrade aims at a single holder
 re-checked in game: those two fixes, the Buff Duration option turned on, and the Shadow
 Protection upgrade.
 
+## Settings pages, step 1: navigation and the Window page (#116)
+
+First run, 43f89eb (BuffyProbe `settings` rev 1, run #736, 2026-12-14, a Priest following Glass UI):
+- **Passed:** Buffy and Buffs show the same page with no blank visit; `/buffy config` with Options
+  open landed on Buffs (the probe's check); a pending graphics change survived Buffy, Buffs,
+  Window, `/buffy config` and Glass UI's Buffy button; the dropdowns open and keep the pick; Scale
+  moves 5% a click (Opacity greyed, following Glass UI); the page opens in combat.
+- **Failed:** the picture of the window was never drawn, for 5 or 8 groups. Its holder frame had
+  one anchor and no height, so the client couldn't place it. The fix gives it the picture's
+  height, and a test now requires a height on every one-anchor frame on the page.
+- **Bugsy:** one error, `BuffyOptions.lua:261: attempt to call a nil value`. A checkbox's
+  `SetNormalTexture` fired the page's `OnSizeChanged` while the Buffs page was still building,
+  before its layout existed. The fix guards it and tests a resize mid-build.
+- **Not valid:** the large-UI-scale step, because UI Scale waits for Apply and rev 1 didn't ask
+  for it (Codex on #117). Rev 2 asks.
+
+Second run, fb34cec (rev 2, run #739, 2026-12-14, the same Priest following Glass UI): **all
+16 steps passed**, and Bugsy has no problem for Buffy in that session or the one before.
+- **G1, passed.** Buffy and Buffs show the Buffs page with no blank visit. A pending graphics
+  change survived Buffy, Buffs, Window, `/buffy config` (the probe's check: page Buffs, in place)
+  and Glass UI's Buffy button.
+- **G2, passed.** Forever's `WowStyle1DropdownTemplate` and `MinimalSliderWithSteppersTemplate`
+  both render and work: the dropdowns open and keep the pick, and Scale moves 5% a click. Opacity
+  is greyed with the Glass UI note, since this character follows Glass UI.
+- **G3, passed.** The picture of the window draws for 5 and for 8 groups, in Glass UI's colours,
+  with the reagent footer.
+- **G4, passed.** With a larger UI scale applied (Use UI Scale, Apply), the Window page still
+  fits in two columns, with nothing past the edges.
+- **G5, passed.** The page opens normally in combat, and Bugsy records no error and no blocked
+  action.
+
+Not checked: the narrow layout (the picture under the controls) in game, since the page stayed
+wide at every scale tried; the tests cover it at width 200.
+
+Third run, the polished look at 4be78cf (BuffyProbe `look` rev 1, run #744, 2026-12-14, the same
+Priest following Glass UI): **all 6 questions yes**, and Bugsy has no problem for Buffy in that
+session or the one before.
+- The page is darker behind the text, and each section's rows sit in a bordered panel split by
+  faint lines. With 5 groups the page fits, and there's no scroll bar.
+- The picture draws rounded rows with the window's shine and boxed – and × buttons. Its footer
+  shows the Priest's two reagents, 40 candles and 7 Light Feathers, the same counts as the live
+  window beside it ("close enough", the owner's note on the overall likeness).
+- Opacity shows the lock, "Managed by Glass UI" and its tooltip.
+- With 8 groups the picture grows and the scroll bar appears, since the page no longer fits.
+- The Buffs page shows its settings as before and still scrolls.
+
+Not checked in game: the wrapped "Managed by Glass UI" note on a narrow page, and the footer
+counts following a bag change while the page is open (both in `tests/test_options.lua`).
+
+Fourth run, after the second critique at 08760c8 (BuffyProbe `look` rev 2, run #748, 2026-12-14,
+the same Priest): **all 8 questions yes**, and Bugsy has no problem for Buffy in that session or
+the one before.
+- **8 groups now fit:** the whole picture, its footer and caption show with no scroll bar, now
+  that no space is left after the last panel.
+- **Frame:** the picture's frame is the window's soft rounded rim, not a square outline.
+- **Labels:** "5 groups" and "8 groups" match the labels on the left.
+- **Unchanged and still right:** panels, the preview's rows and buttons, the counts (40 candles,
+  7 feathers, as the window shows), the Opacity lock, and the Buffs page scrolling.
+- **The owner's note:** the Opacity tooltip's wrap split "/reload". Its last line is now "Then
+  type /reload." on its own (not checked in game).
+
+
+
 ## Instance IDs (#87), 2026-12-10
 
 "In selected instances" matches by map ID, the 8th value of `GetInstanceInfo()`, from

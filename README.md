@@ -36,10 +36,19 @@ other `/buffy` command, returns to your live group. The preview starts only out 
 if you turn it off in combat the live group returns when combat ends. It also opens from a
 minimized window, which minimizes again when the preview ends.
 
-In `/buffy config`:
+The settings are in **Esc > Options > AddOns > Buffy** (`/buffy config` opens them on the Buffs
+page, in place if Options is already open). They're being split into three pages (#116):
 
-- **Window growth:** down keeps the header in place as rows appear, up keeps the footer in place.
-- **Show reagent footer:** hide the reagent counters at the bottom of the window.
+- **Window:** show while solo, lock the window, click hints, reagent counts at the foot of the
+  window, the member list side, the growth (down keeps the header in place as rows appear, up
+  keeps the footer in place), scale and opacity. While Buffy follows Glass UI, Opacity shows a
+  lock: Glass UI sets it.
+  The page has a picture of the window in your colours, for 5 or 8 groups; it never casts.
+- **Buffs:** for now, every other setting, under *More settings*. They move to the Buffs and
+  Casting & Reagents pages next.
+
+Among them:
+
 - **Buff Duration** (off by default, as in PallyPower): when on, a group buff row's left click
   casts only when someone is missing the buff or its group form has under 10 minutes left, and
   for Shadow Protection also when the group only has the 10-minute single (Prayer of Shadow

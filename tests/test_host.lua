@@ -72,6 +72,24 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE", "WARRIOR" }) do
         refreshes = 0
         B.SetConfig("buffDuration", false)
         H.check(refreshes > 0, "turning it off refreshes too")
+        -- When a group buff's reagent may be spent (LibGroupBuffs r45, #126).
+        H.eq(B.Get("groupMode"), "always", "group buffs whenever by default")
+        H.eq(B.Get("groupMinCount"), 3, "three members by default")
+        H.check(B.optionsPanel.controls.groupMinCount ~= nil, "member count control on every class")
+        H.eq(B.ui.host.groupMin(), nil, "default: no gate (r44)")
+        refreshes = 0
+        B.SetConfig("groupMode", "never")
+        H.check(refreshes > 0, "changing the group mode refreshes the wired aim")
+        H.eq(B.ui.host.groupMin(), 0, "never: 0")
+        B.SetConfig("groupMode", "min")
+        H.eq(B.ui.host.groupMin(), 3, "min: the member count")
+        refreshes = 0
+        B.SetConfig("groupMinCount", 5)
+        H.check(refreshes > 0, "changing the member count refreshes the wired aim")
+        H.eq(B.ui.host.groupMin(), 5, "min: the new count")
+        H.eq(B.ui:GroupMin(), 5, "the library reads the count")
+        B.SetConfig("groupMode", "always")
+        B.SetConfig("groupMinCount", 3)
         B.ui.ScheduleRefresh = nil
         WoW.flushTimers()
         -- Only Prayer of Shadow Protection outlasts its single (20 min to 10, measured at 71346).

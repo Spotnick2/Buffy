@@ -157,7 +157,17 @@ local function BuildPanel()
     end
     panel.controls.buffDuration = Check(content, y, "Buff Duration: group buffs only when needed",
         function() return B.Get("buffDuration") == true end, function(v) B.SetConfig("buffDuration", v) end)
-    MakeDesc(content, y, "As in PallyPower. Off: a group buff row's left click always casts the group spell, so you can recast it at will, for a reagent each time. On: only when someone is missing the buff or its group form has under 10 minutes left. Solo, the left click casts the single spell either way.")
+    MakeDesc(content, y, "As in PallyPower. Off: a group buff row's left click always casts the group spell, unless the group buffs setting below says otherwise, so you can recast it at will, for a reagent each time. On: only when someone is missing the buff or its group form has under 10 minutes left. Solo, the left click casts the single spell either way.")
+    Choices(content, y, "Group buffs (they cost a reagent)", "groupMode", {
+        { "always", "Whenever the left click would cast them" },
+        { "never", "Never: single buffs only" },
+        { "min", "Only when enough members need them" },
+    })
+    MakeDesc(content, y, "In combat, a change to this or to Buff Duration reaches the buttons only after the fight: the game keeps the spell a button held when combat started.")
+    panel.controls.groupMinCount = MakeSlider(content, y, { label = "Members who must need it", key = "groupMinCount",
+        min = 1, max = 40, step = 1, default = 3, lowText = "1", highText = "40",
+        format = function(v) return tostring(math.floor(v)) end,
+        desc = "With \"Only when enough members need them\": below this many, the left click casts the single buff instead, without a reagent. Only members in range of the group spell whose buffs can be read count, when they are missing the buff, have under 10 minutes of it left (single or group), or, for Shadow Protection, only have the shorter single." })
     Choices(content, y, "Popover side", "popoverSide", { { "auto", "Automatic" }, { "left", "Left" }, { "right", "Right" } })
     Choices(content, y, "Window growth", "growDirection", {
         { "down", "Down (keep the header in place)" }, { "up", "Up (keep the footer in place)" },

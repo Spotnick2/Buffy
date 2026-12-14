@@ -37,7 +37,7 @@ function Column:Add(region, height, opts)
     return region
 end
 function Column:Layout(width)
-    local y = 0
+    local y, last = 0, nil
     for _, item in ipairs(self.items) do
         local r = item.region
         if item.shown == nil or item.shown() then
@@ -51,11 +51,15 @@ function Column:Layout(width)
             h = tonumber(h) or 0
             item.placed, item.top, item.bottom = true, y, y + h
             y = y + h + item.gap
+            last = item
         else
             item.placed = false
             r:Hide()
         end
     end
+    -- The column ends at its last item: the gap after it would only push the page past the
+    -- view and bring a scroll bar for nothing (the critique on #117, 8 groups).
+    if last then y = last.bottom end
     self.frame:SetSize(width, math.max(1, y))
     return y
 end
@@ -433,7 +437,9 @@ function O.NewPage(name, build, opts)
         if type(w) ~= "number" or w < 100 then w = 640 end
         local inner = w - 16 - 36
         page.content:SetWidth(inner)
-        local h = math.max(1, layout(inner)) + 16
+        -- A little room under the last panel's border; the scroll frame is already inset from
+        -- the canvas's bottom.
+        local h = math.max(1, layout(inner)) + 8
         page.content:SetHeight(h)
         -- The template's OnLoad shows the bar before scrollBarHideable can be set, and a range
         -- that stays 0 never fires the handler that would hide it: decide here too.

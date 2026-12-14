@@ -209,6 +209,36 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     page.scroll:SetHeight(60)
     page.Relayout()
     H.eq(bar:IsShown(), true, class .. ": the scroll bar when it doesn't")
+    -- No spacing after the last panel (the critique on #117: 8 groups fitted, yet a bar): each
+    -- column ends at its last panel's border, and the page adds 8 under the taller one.
+    page.groupRadios[2]:GetScript("OnClick")(page.groupRadios[2])
+    page.scroll:SetHeight(5000)
+    page.Relayout()
+    local colBottom = math.max(page.columns.left.frame:GetHeight(), page.columns.right.frame:GetHeight())
+    local lastPanel = page.panels.preview.box
+    H.near(page.columns.right.frame:GetHeight(), -select(5, lastPanel:GetPoint(1)) + lastPanel:GetHeight(),
+        class .. ": the preview's column ends at its panel's border")
+    H.near(page.content:GetHeight(), colBottom + 8, class .. ": the page ends 8 under the taller column")
+    page.scroll:SetHeight(page.content:GetHeight())
+    page.Relayout()
+    H.eq(bar:IsShown(), false, class .. ": 8 groups that just fit get no scroll bar")
+    page.groupRadios[1]:GetScript("OnClick")(page.groupRadios[1])
+    page.scroll:SetHeight(5000)
+    page.Relayout()
+    -- The picture's frame is the window's: LibGlass's rounded surface, its rim in the border
+    -- colour, the body and header masked to its shape, no flat lines.
+    H.check(p.glass ~= nil and p.glass.rim ~= nil, class .. ": the picture has the window's glass frame")
+    H.check(p.glass.rim._vertex ~= nil and math.abs(p.glass.rim._vertex[1] - look.border[1]) < 0.001
+        and math.abs(p.glass.rim._vertex[3] - look.border[3]) < 0.001, class .. ": its rim in the border colour")
+    H.check(p.body._masks ~= nil and #p.body._masks > 0, class .. ": the body rounded")
+    H.check(p.header._masks ~= nil and #p.header._masks > 0, class .. ": the header rounded")
+    local flat = 0
+    for _, t in ipairs(p.edges) do if t:IsShown() then flat = flat + 1 end end
+    H.eq(flat, 0, class .. ": no flat border lines")
+    -- The 5 / 8 labels in the settings labels' font.
+    for _, rb in ipairs(page.groupRadios) do
+        H.eq(rb.text._fontObject, "GameFontHighlight", class .. ": " .. rb.text:GetText() .. " in the labels' font")
+    end
     -- The dropdowns keep the template's hover handlers, with the tooltip after them.
     local dd = c.popoverSide
     dd:GetScript("OnEnter")(dd)
@@ -403,6 +433,20 @@ do
     H.eq(p.footer[1].count:GetText(), "40", "which a bag change leaves alone")
 end
 
+-- A column ends at its last shown item: the gap after it isn't part of its height.
+do
+    local B = H.load("PRIEST")
+    local col = B.Options.Column(UIParent)
+    local a, b, c = CreateFrame("Frame"), CreateFrame("Frame"), CreateFrame("Frame")
+    col:Add(a, 10, { gap = 6 })
+    col:Add(b, 20, { gap = 16 })
+    local hidden = false
+    col:Add(c, 30, { gap = 9, shown = function() return hidden end })
+    H.eq(col:Layout(100), 36, "two items, one gap between them, none after")
+    H.eq(col.frame:GetHeight(), 36, "and the column's frame as tall")
+    hidden = true
+    H.eq(col:Layout(100), 36 + 16 + 30, "a third shown: the second's gap, then the third")
+end
 -- A resize while a page is still being built (in game, a checkbox's SetNormalTexture fired the
 -- page's OnSizeChanged mid-build: "attempt to call a nil value", #117's run) lays nothing out
 -- until the build returns, then the page lays out as usual.

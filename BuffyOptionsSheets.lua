@@ -129,6 +129,22 @@ function O.Preview(parent)
     p.icon:SetPoint("LEFT", p.header, "LEFT", 6, 0)
     p.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     p.title:SetPoint("LEFT", p.icon, "RIGHT", 6, 0)
+    -- The window's own frame: the library's Panel is LibGlass's large surface with its rim
+    -- tinted the border colour (ApplyLook, r45 :4065), a soft rounded rim rather than a drawn
+    -- line (the critique on #117). The body and header take its rounded mask; the flat edges
+    -- stay only for a window without a material.
+    local inst = B.Material and B.Material()
+    if inst and inst.Apply and inst.MEDIA then
+        local g = inst.Apply(f, "large")
+        p.glass = g
+        -- The body colour is p.body's, painted below; the surface's own tint would double it.
+        if g.tint then g.tint:SetColorTexture(0, 0, 0, 0) end
+        if g.mask then
+            p.body:AddMaskTexture(g.mask)
+            p.header:AddMaskTexture(g.mask)
+        end
+        for _, t in ipairs(p.edges) do t:Hide() end
+    end
     -- The close and minimize buttons, boxed in the rows' rounded edge, as the window draws
     -- them (MakeCloseButton, r45 :3502); pictures only, they take no click.
     p.buttons = {}
@@ -217,6 +233,9 @@ function O.Preview(parent)
         p.look = look
         Colour(p.body, look.body)
         for _, t in ipairs(p.edges) do Colour(t, look.border) end
+        if p.glass and p.glass.rim then
+            p.glass.rim:SetVertexColor(look.border[1], look.border[2], look.border[3])
+        end
         Colour(p.header, look.header)
         Colour(p.headerLine, look.headerLine)
         p.icon:SetTexture(look.icon)
@@ -336,6 +355,8 @@ function O.BuildWindowPage()
             local rb = CreateFrame("CheckButton", nil, pick, "UIRadioButtonTemplate")
             rb:SetSize(20, 20)
             rb.text:SetText(n .. " groups")
+            -- The settings labels' font, not the template's small one (the critique on #117).
+            rb.text:SetFontObject("GameFontHighlight")
             rb.groups = n
             rb:SetScript("OnClick", function()
                 preview.groups = n
@@ -383,6 +404,7 @@ function O.BuildWindowPage()
             { font = "GameFontHighlightSmall", justify = "CENTER", separator = false })
 
         page.panels = { visibility = visibility, layout = layoutBox, preview = box }
+        page.columns = { left = left, right = right }
         function page.Refresh() O.RefreshControls(list) end
         return function(width)
             if width >= TWO_COLUMNS then

@@ -342,8 +342,10 @@ function O.BuildWindowPage()
         if following then
             opacity.SetUsable(false)
             page.opacityLock = O.Locked(layoutBox, "Opacity", "Managed by Glass UI",
+                -- "/reload" on a short line of its own: wrapped mid-sentence, the tooltip split it
+                -- (run #748).
                 "Glass UI sets the window's background. To set the opacity here, turn off following "
-                .. "in Glass UI, then /reload.")
+                .. "in Glass UI.\nThen type /reload.")
         end
 
         local right = O.Column(content)

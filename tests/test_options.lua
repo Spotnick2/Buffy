@@ -357,6 +357,10 @@ do
     H.eq(page.opacityLock.lock:GetTexture(), "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", "the client's lock")
     page.opacityLock:GetScript("OnEnter")(page.opacityLock)
     H.check(GameTooltip:IsShown(), "its tooltip says how to set it here")
+    local tipLines = {}
+    for _, l in ipairs(GameTooltip._lines or {}) do tipLines[#tipLines + 1] = tostring(l) end
+    local lastLine = (table.concat(tipLines, "\n"):match("[^\n]*$"))
+    H.eq(lastLine, "Then type /reload.", "/reload on a short line of its own, so a wrap can't split it")
     page.opacityLock:GetScript("OnLeave")(page.opacityLock)
     H.eq(page.opacityLock.stacked, false, "wide, the lock row is one line")
     -- Narrow, the note goes under the label beside the lock, bounded by the panel and wrapped,

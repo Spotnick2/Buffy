@@ -270,6 +270,19 @@ session or the one before.
 Not checked in game: the wrapped "Managed by Glass UI" note on a narrow page, and the footer
 counts following a bag change while the page is open (both in `tests/test_options.lua`).
 
+Fourth run, after the second critique at 08760c8 (BuffyProbe `look` rev 2, run #748, 2026-12-14,
+the same Priest): **all 8 questions yes**, and Bugsy has no problem for Buffy in that session or
+the one before.
+- **8 groups now fit:** the whole picture, its footer and caption show with no scroll bar, now
+  that no space is left after the last panel.
+- **Frame:** the picture's frame is the window's soft rounded rim, not a square outline.
+- **Labels:** "5 groups" and "8 groups" match the labels on the left.
+- **Unchanged and still right:** panels, the preview's rows and buttons, the counts (40 candles,
+  7 feathers, as the window shows), the Opacity lock, and the Buffs page scrolling.
+- **The owner's note:** the Opacity tooltip's wrap split "/reload". Its last line is now "Then
+  type /reload." on its own (not checked in game).
+
+
 
 ## Instance IDs (#87), 2026-12-10
 

@@ -255,6 +255,22 @@ Second run, fb34cec (rev 2, run #739, 2026-12-14, the same Priest following Glas
 Not checked: the narrow layout (the picture under the controls) in game, since the page stayed
 wide at every scale tried; the tests cover it at width 200.
 
+Third run, the polished look at 4be78cf (BuffyProbe `look` rev 1, run #744, 2026-12-14, the same
+Priest following Glass UI): **all 6 questions yes**, and Bugsy has no problem for Buffy in that
+session or the one before.
+- The page is darker behind the text, and each section's rows sit in a bordered panel split by
+  faint lines. With 5 groups the page fits, and there's no scroll bar.
+- The picture draws rounded rows with the window's shine and boxed – and × buttons. Its footer
+  shows the Priest's two reagents, 40 candles and 7 Light Feathers, the same counts as the live
+  window beside it ("close enough", the owner's note on the overall likeness).
+- Opacity shows the lock, "Managed by Glass UI" and its tooltip.
+- With 8 groups the picture grows and the scroll bar appears, since the page no longer fits.
+- The Buffs page shows its settings as before and still scrolls.
+
+Not checked in game: the wrapped "Managed by Glass UI" note on a narrow page, and the footer
+counts following a bag change while the page is open (both in `tests/test_options.lua`).
+
+
 ## Instance IDs (#87), 2026-12-10
 
 "In selected instances" matches by map ID, the 8th value of `GetInstanceInfo()`, from

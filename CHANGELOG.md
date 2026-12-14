@@ -11,7 +11,9 @@
   as with PallyPower. Each cast spends a reagent. The new "Buff Duration" option, off by
   default, goes back to casting only when someone is missing the buff or the group buff has under
   10 minutes left. Solo, the left click now casts the single spell: on Forever both last an hour,
-  so the group spell only cost a reagent and twice the mana (LibGroupBuffs r44).
+  so the group spell only cost a reagent and twice the mana (LibGroupBuffs r44). The exception is
+  Prayer of Shadow Protection, which lasts 20 minutes to the single's 10: solo it still casts the
+  Prayer, for a candle, unless the group buffs setting is "never".
 - With "Buff Duration" on, the left click also offers Prayer of Shadow Protection (20 minutes) when
   the group only has the single Shadow Protection (10 minutes). It's the only group buff that
   outlasts its single; for the others, someone with the single counts as buffed.

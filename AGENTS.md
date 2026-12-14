@@ -114,7 +114,7 @@ webhook built no file for either, so a library pilot gets a tag first. v0.1.0 sh
 v1.0.0-beta1 on r33, v1.0.0 and v1.0.1 on r34. v1.0.0 and v1.0.1 shipped LibGlass r11; main pins
 LibGlass r13 since 2026-11-18. It pinned LibGroupBuffs r39 (refusal memory, #97) from #68, after
 its in-game pilot on that commit (r37 and r38 were never tagged), and r40 (no build check,
-LibGroupBuffs#101) from #78, after its pilot on 52b6f9e on 2026-11-28, r41 (the preview over a minimized window, LibGroupBuffs#106) from 2026-12-09, after its in-game check on 9a0ef9c, r42 (the preview title on one line, LibGroupBuffs#114) from 2026-12-10, after its in-game check on bdb23ec, r44 (the group form over single-only holders when it lasts longer, refresh at will with the Buff Duration option, the single form solo: LibGroupBuffs#121, #123) from 2026-12-14, after its in-game check on 094a6c1, and r45 (groupMin, when a group buff's reagent may be spent: LibGroupBuffs#126) since 2026-12-14.
+LibGroupBuffs#101) from #78, after its pilot on 52b6f9e on 2026-11-28, r41 (the preview over a minimized window, LibGroupBuffs#106) from 2026-12-09, after its in-game check on 9a0ef9c, r42 (the preview title on one line, LibGroupBuffs#114) from 2026-12-10, after its in-game check on bdb23ec, r44 (the group form over single-only holders when it lasts longer, refresh at will with the Buff Duration option, the single form solo: LibGroupBuffs#121, #123) from 2026-12-14, after its in-game check on 6e61a5a (the later fixes in 094a6c1 and 1acf8ce not rechecked in game), and r45 (groupMin, when a group buff's reagent may be spent: LibGroupBuffs#126) since 2026-12-14.
 Never use latest.
 Include dependency licenses. Exclude tests, Tools, docs, .work, and the source PNG from packages.
 

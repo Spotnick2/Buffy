@@ -87,7 +87,7 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE", "WARRIOR" }) do
         B.SetConfig("groupMinCount", 5)
         H.check(refreshes > 0, "changing the member count refreshes the wired aim")
         H.eq(B.ui.host.groupMin(), 5, "min: the new count")
-        if B.ui.GroupMin then H.eq(B.ui:GroupMin(), 5, "the library reads the count") end
+        H.eq(B.ui:GroupMin(), 5, "the library reads the count")
         B.SetConfig("groupMode", "always")
         B.SetConfig("groupMinCount", 3)
         B.ui.ScheduleRefresh = nil

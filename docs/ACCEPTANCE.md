@@ -237,17 +237,23 @@ First run, 43f89eb (BuffyProbe `settings` rev 1, run #736, 2026-12-14, a Priest 
 - **Not valid:** the large-UI-scale step, because UI Scale waits for Apply and rev 1 didn't ask
   for it (Codex on #117). Rev 2 asks.
 
-To check again on the fix, through the same procedure (rev 2):
-- **G1.** Clicking Buffy or Buffs shows the Buffs page, with no blank first visit, and a pending
-  graphics change (waiting for Apply) survives clicking Buffy, Buffs and Window, and Glass UI's
-  Buffy "Settings" button. `/buffy config` lands on Buffs, in place when Options is open. No taint
-  from the in-place selection.
-- **G2.** The Window page's dropdowns and stepper sliders render and work with Forever's
-  `WowStyle1DropdownTemplate` and `MinimalSliderWithSteppersTemplate`; a slider's steppers move
-  scale by 5% and opacity by 1%.
-- **G4.** The Window page at UI scale 1 and at a large scale: two columns, or the picture under
-  the controls when narrow; the picture follows Glass UI's colours while following.
-- **G5.** No Lua error (Bugsy), and no taint opening the pages in combat.
+Second run, fb34cec (rev 2, run #739, 2026-12-14, the same Priest following Glass UI): **all
+16 steps passed**, and Bugsy has no problem for Buffy in that session or the one before.
+- **G1, passed.** Buffy and Buffs show the Buffs page with no blank visit. A pending graphics
+  change survived Buffy, Buffs, Window, `/buffy config` (the probe's check: page Buffs, in place)
+  and Glass UI's Buffy button.
+- **G2, passed.** Forever's `WowStyle1DropdownTemplate` and `MinimalSliderWithSteppersTemplate`
+  both render and work: the dropdowns open and keep the pick, and Scale moves 5% a click. Opacity
+  is greyed with the Glass UI note, since this character follows Glass UI.
+- **G3, passed.** The picture of the window draws for 5 and for 8 groups, in Glass UI's colours,
+  with the reagent footer.
+- **G4, passed.** With a larger UI scale applied (Use UI Scale, Apply), the Window page still
+  fits in two columns, with nothing past the edges.
+- **G5, passed.** The page opens normally in combat, and Bugsy records no error and no blocked
+  action.
+
+Not checked: the narrow layout (the picture under the controls) in game, since the page stayed
+wide at every scale tried; the tests cover it at width 200.
 
 ## Instance IDs (#87), 2026-12-10
 

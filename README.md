@@ -42,6 +42,11 @@ In `/buffy config`:
   casts only when someone is missing the buff or its group form has under 10 minutes left, and
   for Shadow Protection also when the group only has the 10-minute single (Prayer of Shadow
   Protection lasts 20). Off, every left click in a group casts the group spell, for a reagent.
+- **Group buffs (they cost a reagent):** whenever the left click would cast them (the default),
+  never (single buffs only, no reagent), or only when at least the number of members you set
+  (3 by default) need the buff. Below it, the left click casts the single buff. Someone needs it
+  when they are missing it, have under 10 minutes of the group buff left, or, for Shadow
+  Protection, only have the shorter single.
 - **Priest:** *Always show Shadow Protection in battlegrounds*, whichever mode Shadow
   Protection otherwise uses.
 - **Vendor restocking** (off by default): the reagents for the group buffs you know and track.

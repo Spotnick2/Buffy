@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New: choose when the group buffs that cost a reagent are used (a player's request). Whenever the
+  left click would cast them (the default), never (single buffs only), or only when at least a
+  number of members you set (3 by default) need the buff; below that the left click casts the
+  single buff, without a reagent (LibGroupBuffs r45, #126).
 - Changed: the left click on a group buff row (Prayer of Fortitude, Arcane Brilliance, Gift of the
   Wild, ...) now always casts the group spell in a group, so you can recast it whenever you like,
   as with PallyPower. Each cast spends a reagent. The new "Buff Duration" option, off by

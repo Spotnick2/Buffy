@@ -47,7 +47,7 @@ function B.OnConfigChanged(key)
     if key == "frameAlpha" or key == "frameScale" then B.ui:ApplyAppearance()
     elseif key == "showSolo" then B.visibility:SoloToggled(B.Get("showSolo"))
     -- Read at every pick; the aim wired for combat needs a refresh.
-    elseif key == "buffDuration" then B.ui:ScheduleRefresh()
+    elseif key == "buffDuration" or key == "groupMode" or key == "groupMinCount" then B.ui:ScheduleRefresh()
     else
         WarnSpells()
         B.visibility:ContentChanged()
@@ -89,6 +89,15 @@ local function Initialize()
         -- PallyPower's "Buff Duration" (LibGroupBuffs r44, #123): off, a group
         -- row's left click casts at will; on, only when somebody needs it.
         buffDuration = function() return B.Get("buffDuration") == true end,
+        -- When the left click may use a group buff's reagent (LibGroupBuffs r45,
+        -- #126): nil = whenever it would (r44), 0 = never, N = only when at least
+        -- N members need it; below that it casts the single form.
+        groupMin = function()
+            local mode = B.Get("groupMode")
+            if mode == "never" then return 0 end
+            if mode == "min" then return B.Get("groupMinCount") end
+            return nil
+        end,
         getPos = function() return B.WindowState("pos") end,
         setPos = function(pos) B.SetWindowState("pos", pos) end,
         setVisible = function(v) B.SetWindowState("visible", v) end,

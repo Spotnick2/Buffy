@@ -180,6 +180,7 @@ WoW.inCombat = false
 -- #116's procedure, and its check of which page /buffy config lands on. The harness's panel has
 -- no GetCurrentCategory (SettingsPanelMixin, Blizzard_SettingsPanel.lua:971): given one here.
 H.check(ForeverProbe.procedures["BuffyProbe/settings"] ~= nil, "the settings procedure is defined")
+H.check(ForeverProbe.procedures["BuffyProbe/look"] ~= nil, "the look procedure is defined")
 H.eq((T.settingsPage()), nil, "Options closed: no page")
 rawset(SettingsPanel, "GetCurrentCategory", function() return WoW.settings.current end)
 SlashCmdList.BUFFY("config")

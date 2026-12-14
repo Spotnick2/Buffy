@@ -4,8 +4,9 @@
 
 - Changed: the settings are becoming three pages under Buffy in Esc > Options > AddOns (#116). The
   first is **Window**: visibility, the member list side and growth as dropdowns, scale and opacity
-  as sliders with steppers, and a picture of the window in your colours, for 5 or 8 groups. The
-  other settings stay on the Buffs page for now, under "More settings". `/buffy config` (and
+  as sliders with steppers, and a picture of the window in your colours, for 5 or 8 groups. Each
+  section's settings sit in a bordered panel, and Opacity shows a lock ("Managed by Glass UI")
+  while Buffy follows Glass UI. The other settings stay on the Buffs page for now, under "More settings". `/buffy config` (and
   Glass UI's Settings button for Buffy) now switches to Buffy in place when Options is already
   open, so a pending change such as a graphics setting waiting for Apply is no longer lost.
 - New: choose when the group buffs that cost a reagent are used (a player's request). Whenever the

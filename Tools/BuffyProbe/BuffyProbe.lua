@@ -8,6 +8,7 @@
 --                         and out of combat, and the traits tree, ours and an inspected player's
 --   /fp steps bf settings the settings pages, step 1 (#116): navigation keeps a pending Options
 --                         change, /buffy config lands on Buffs in place, the Window page's controls
+--   /fp steps bf look     the Window page's polished look (#117): panels, the picture, the lock
 --
 -- Read-only towards Buffy, apart from the /buffy commands a step runs on the owner's click
 -- (help, show, test 5|8|off): the same commands the owner would type. It never touches
@@ -533,6 +534,26 @@ Probe:Steps("settings", {
     { text = "In combat: open Esc > Options > AddOns > Buffy > Window. Does it open normally?", ask = true },
     { text = "Leave combat.", timeout = 600,
       wait = function() if not combatState() then return true end; return false, "still in combat" end },
+    { text = "Type /reload (or press Reload now) to save the results.", reload = true },
+})
+
+-- The Window page's look after the polish (the mockups on #117): what only the eye can judge.
+Probe:Steps("look", {
+    rev = 1,
+    title = "Buffy's Window page, the polished look (#117)",
+    { text = "Out of combat. Open Esc > Options > AddOns > Buffy > Window. Is the page darker behind "
+          .. "the text, with each section's rows in a bordered panel split by faint lines?", ask = true,
+      screenshot = "window panels" },
+    { text = "Is there no scroll bar on the right (the whole page fits)?", ask = true },
+    { text = "The picture of the window: rounded rows with a shine like the real window's, boxed - and "
+          .. "x buttons in its header, and one icon and count per reagent in its footer (a Priest: "
+          .. "candles and feathers)?", ask = true, screenshot = "preview look" },
+    { text = "Following Glass UI only (else skip): does the Opacity row show a lock and \"Managed by "
+          .. "Glass UI\", and its tooltip say how to set it here?", ask = true },
+    { text = "Click 8 groups. Does the picture grow to 8, and the page get a scroll bar only if it no "
+          .. "longer fits?", ask = true, screenshot = "preview 8 look" },
+    { text = "Open Buffy > Buffs. Does it still show its settings as before, scrolling when it's long?",
+      ask = true },
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },
 })
 

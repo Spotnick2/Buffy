@@ -14,7 +14,7 @@ local O = B.Options
 -- (B.ui:Appearance(): the library's defaults with Buffy's and GlassUI's on top, LibGroupBuffs
 -- r45 :3135), its body the GlassUI body while following, as the library's TintPanel does
 -- (r45 :4005), else the local opacity. Fixed sample counts and times; it never casts.
-local W, HEADER, LABEL, ROW, FOOTER = 210, 30, 16, 24, 26
+local W, HEADER, LABEL, ROW, FOOTER = 210, 30, 16, 26, 28
 local SAMPLE = {
     { "low", 2, "58:47" }, { "miss", 5, "MISS" }, { "ok", 0, "56:10" }, { "low", 1, "25:13" },
     { "ok", 0, "49:52" }, { "ok", 0, "52:30" }, { "miss", 4, "MISS" }, { "low", 3, "8:05" },
@@ -25,9 +25,19 @@ local STATE = {
     miss = { bar = { 0.62, 0.12, 0.12, 0.95 }, time = { 1, 0.75, 0.75 } },
 }
 local DEFAULT_TITLE = "|cff99ddffBuffy|r"   -- the window's own title when the look has none
+-- The window's text: the client's Arial Narrow, as the library draws its rows (r45 :2832).
+local FONT, ROW_FONT = "Fonts\\ARIALN.TTF", 13
+-- The library's rounded bar art is drawn for an 8 px slice (BAR_SLICE, r45 :2850).
+local SLICE = 8
+local MAX_FOOTER = 3
 
 local function Colour(t, c, alpha)
     t:SetColorTexture(c[1] or 0, c[2] or 0, c[3] or 0, alpha or c[4] or 1)
+end
+
+local function RowFont(fs)
+    if fs.SetFont then fs:SetFont(FONT, ROW_FONT, "") end
+    return fs
 end
 
 -- What the picture is painted with, every colour complete.
@@ -49,10 +59,51 @@ function O.PreviewLook()
     }
 end
 
+-- The rounded glass a row or a header button is drawn with, from the window's own material
+-- (B.Material(), LibGlass): a sliced mask, a colour, the ADD gloss, the shade along the bottom and
+-- the rounded edge, as the library builds a row's fill (r45 :3245-3290). Without a material
+-- (it failed to build) a flat colour, as before. A header button is the edge alone: a sliced mask
+-- on a box under about 22 px draws a fragment (the library's IconTile notes, r45 :2873), and the
+-- window's own buttons have no fill (MakeCloseButton).
+local function Glass(frame, height, withFill)
+    local inst = B.Material and B.Material()
+    local g = {}
+    g.fill = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    g.fill:SetAllPoints(frame)
+    if not withFill then g.fill:SetColorTexture(0, 0, 0, 0) end
+    if not (inst and inst.Mask and inst.MEDIA) then return g end
+    local st = inst.STYLE or {}
+    if withFill then
+        local mask = inst.Mask(frame, "bar_mask", SLICE)
+        g.fill:AddMaskTexture(mask)
+        g.gloss = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+        g.gloss:SetAllPoints(frame)
+        g.gloss:SetTexture(inst.MEDIA .. "gloss")
+        g.gloss:SetBlendMode("ADD")
+        g.gloss:SetAlpha(st.gloss or 0.45)
+        g.gloss:AddMaskTexture(mask)
+        g.inner = frame:CreateTexture(nil, "BACKGROUND", nil, 3)
+        g.inner:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT")
+        g.inner:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT")
+        g.inner:SetHeight(math.max(3, math.floor(height * 0.45)))
+        g.inner:SetColorTexture(1, 1, 1, 1)
+        g.inner:SetGradient("VERTICAL", CreateColor(0, 0, 0, st.innerShadow or 0.35), CreateColor(0, 0, 0, 0))
+        g.inner:AddMaskTexture(mask)
+    end
+    g.edge = frame:CreateTexture(nil, "BORDER")
+    g.edge:SetAllPoints(frame)
+    g.edge:SetTexture(inst.MEDIA .. "bar_edge")
+    g.edge:SetTextureSliceMargins(SLICE, SLICE, SLICE, SLICE)
+    local modes = Enum and Enum.UITextureSliceMode
+    g.edge:SetTextureSliceMode((modes and modes.Stretched) or 0)
+    g.glass = true
+    return g
+end
+
 function O.Preview(parent)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(W, 100)
-    local p = { frame = f, groups = 5, rows = {} }
+    local p = { frame = f, groups = 5, rows = {}, footer = {} }
     p.body = f:CreateTexture(nil, "BACKGROUND")
     p.body:SetAllPoints(f)
     p.edges = {}
@@ -78,9 +129,19 @@ function O.Preview(parent)
     p.icon:SetPoint("LEFT", p.header, "LEFT", 6, 0)
     p.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     p.title:SetPoint("LEFT", p.icon, "RIGHT", 6, 0)
-    p.buttons = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    p.buttons:SetPoint("RIGHT", p.header, "RIGHT", -8, 0)
-    p.buttons:SetText("-   x")
+    -- The close and minimize buttons, boxed in the rows' rounded edge, as the window draws
+    -- them (MakeCloseButton, r45 :3502); pictures only, they take no click.
+    p.buttons = {}
+    for i, glyph in ipairs({ "\195\151", "\226\128\147" }) do
+        local b = CreateFrame("Frame", nil, f)
+        b:SetSize(HEADER - 12, HEADER - 12)
+        b:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6 - (i - 1) * (HEADER - 9), -6)
+        b.glass = Glass(b, HEADER - 12, false)
+        b.label = RowFont(b:CreateFontString(nil, "OVERLAY", "GameFontHighlight"))
+        b.label:SetPoint("CENTER", b, "CENTER", 0, 0)
+        b.label:SetText(glyph)
+        p.buttons[i] = b
+    end
     local def = B.class.defs[1]
     local rowIcon = def and ((C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(def.snglID))
         or def.fallbackIcon) or B.class.icon
@@ -88,21 +149,36 @@ function O.Preview(parent)
         local r = {}
         r.label = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         r.label:SetText("\226\128\148 Group " .. i .. " \226\128\148")
-        r.bar = f:CreateTexture(nil, "ARTWORK")
-        r.bar:SetHeight(ROW - 2)
-        r.icon = f:CreateTexture(nil, "OVERLAY")
-        r.icon:SetSize(ROW - 6, ROW - 6)
+        r.box = CreateFrame("Frame", nil, f)
+        r.box:SetHeight(ROW - 2)
+        r.glass = Glass(r.box, ROW - 2, true)
+        r.bar = r.glass.fill
+        r.icon = r.box:CreateTexture(nil, "OVERLAY")
+        r.icon:SetSize(ROW - 8, ROW - 8)
+        r.icon:SetPoint("LEFT", r.box, "LEFT", 4, 0)
         r.icon:SetTexture(rowIcon)
-        r.count = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        r.time = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.count = RowFont(r.box:CreateFontString(nil, "OVERLAY", "GameFontHighlight"))
+        r.count:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
+        r.time = RowFont(r.box:CreateFontString(nil, "OVERLAY", "GameFontHighlight"))
+        r.time:SetPoint("RIGHT", r.box, "RIGHT", -7, 0)
         p.rows[i] = r
     end
     p.footerLine = f:CreateTexture(nil, "ARTWORK")
     p.footerLine:SetHeight(1)
-    p.footerIcon = f:CreateTexture(nil, "OVERLAY")
-    p.footerIcon:SetSize(16, 16)
-    p.footerCount = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    p.footerCount:SetText("40")
+    for i = 1, MAX_FOOTER do
+        local icon = f:CreateTexture(nil, "OVERLAY")
+        icon:SetSize(16, 16)
+        local count = RowFont(f:CreateFontString(nil, "OVERLAY", "GameFontHighlight"))
+        p.footer[i] = { icon = icon, count = count }
+    end
+    p.footerIcon, p.footerCount = p.footer[1].icon, p.footer[1].count
+
+    -- A reagent's count: what the bags hold, as the window's footer shows it (the library's
+    -- CountItem), else a sample.
+    local function Count(itemID)
+        local count = B.API and B.API.CountItem and itemID and B.API.CountItem(itemID)
+        return type(count) == "number" and count or 40
+    end
 
     -- Paints and lays out the picture for the current settings and group count.
     function p.Paint()
@@ -114,10 +190,16 @@ function O.Preview(parent)
         Colour(p.headerLine, look.headerLine)
         p.icon:SetTexture(look.icon)
         p.title:SetText(look.title)
+        for _, b in ipairs(p.buttons) do
+            -- Without the material's edge, a flat box so the button still reads as one.
+            if not b.glass.glass then b.glass.fill:SetColorTexture(1, 1, 1, 0.08) end
+            b.label:SetTextColor(look.groupText[1], look.groupText[2], look.groupText[3])
+        end
         local y = -(HEADER + 4)
         for i, r in ipairs(p.rows) do
             local shown = i <= p.groups
-            for _, region in ipairs({ r.label, r.bar, r.icon, r.count, r.time }) do region:SetShown(shown) end
+            r.label:SetShown(shown)
+            r.box:SetShown(shown)
             if shown then
                 local sample = SAMPLE[i]
                 local state = STATE[sample[1]]
@@ -125,38 +207,40 @@ function O.Preview(parent)
                 r.label:SetPoint("TOP", f, "TOP", 0, y)
                 r.label:SetTextColor(look.groupText[1], look.groupText[2], look.groupText[3])
                 y = y - LABEL
-                r.bar:ClearAllPoints()
-                r.bar:SetPoint("TOPLEFT", f, "TOPLEFT", 8, y)
-                r.bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, y)
+                r.box:ClearAllPoints()
+                r.box:SetPoint("TOPLEFT", f, "TOPLEFT", 8, y)
+                r.box:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, y)
                 Colour(r.bar, state.bar)
-                r.icon:ClearAllPoints()
-                r.icon:SetPoint("LEFT", r.bar, "LEFT", 3, 0)
-                r.count:ClearAllPoints()
-                r.count:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
                 r.count:SetText(tostring(sample[2]))
-                r.time:ClearAllPoints()
-                r.time:SetPoint("RIGHT", r.bar, "RIGHT", -6, 0)
                 r.time:SetText(sample[3])
                 r.time:SetTextColor(state.time[1], state.time[2], state.time[3])
                 y = y - ROW
             end
         end
         local items = B.Get("showReagents") ~= false and B.class.previewFooterItems() or {}
-        local footer = #items > 0
-        p.footerLine:SetShown(footer)
-        p.footerIcon:SetShown(footer)
-        p.footerCount:SetShown(footer)
-        if footer then
+        local n = math.min(#items, MAX_FOOTER)
+        p.footerLine:SetShown(n > 0)
+        for i, slot in ipairs(p.footer) do
+            slot.icon:SetShown(i <= n)
+            slot.count:SetShown(i <= n)
+        end
+        if n > 0 then
             y = y - 4
             p.footerLine:ClearAllPoints()
             p.footerLine:SetPoint("TOPLEFT", f, "TOPLEFT", 1, y)
             p.footerLine:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, y)
             Colour(p.footerLine, look.footerLine)
-            p.footerIcon:SetTexture(items[1].icon)
-            p.footerIcon:ClearAllPoints()
-            p.footerIcon:SetPoint("TOPRIGHT", f, "TOP", -2, y - 5)
-            p.footerCount:ClearAllPoints()
-            p.footerCount:SetPoint("LEFT", p.footerIcon, "RIGHT", 4, 0)
+            -- Spread across the width, each icon with its count, as the window's footer does.
+            local cell = (W - 16) / n
+            for i = 1, n do
+                local slot, item = p.footer[i], items[i]
+                slot.icon:SetTexture(item.icon)
+                slot.count:SetText(tostring(Count(item.itemID)))
+                slot.icon:ClearAllPoints()
+                slot.icon:SetPoint("TOPLEFT", f, "TOPLEFT", 8 + (i - 1) * cell + cell / 2 - 20, y - 6)
+                slot.count:ClearAllPoints()
+                slot.count:SetPoint("LEFT", slot.icon, "RIGHT", 5, 0)
+            end
             y = y - FOOTER
         end
         f:SetHeight(-y + 6)
@@ -176,41 +260,45 @@ function O.BuildWindowPage()
         local function Repaint() page.Relayout() end   -- the picture is painted by the layout
         local left = O.Column(content)
         O.Section(left, "Visibility & controls")
+        local visibility = O.Group(left)
         for _, c in ipairs({
             { "showSolo", "Show while solo", "Show the window when you aren't in a group." },
             { "lockFrame", "Lock window position", "Stop the window from being dragged." },
             { "showClickHints", "Show click hints", "Explain the clicks in the buff rows' tooltips." },
             { "showReagents", "Show reagent counts", "Show the reagents you carry at the foot of the window." },
         }) do
-            list[#list + 1] = O.Check(left, c[1], c[2], { tooltip = c[3], onChange = Repaint })
+            list[#list + 1] = O.Check(visibility, c[1], c[2], { tooltip = c[3], onChange = Repaint })
         end
-        local spacer = CreateFrame("Frame", nil, left.frame)
-        spacer:SetHeight(8)
-        left:Add(spacer, 8, { gap = 0 })
         O.Section(left, "Layout")
-        list[#list + 1] = O.Dropdown(left, "popoverSide", "Member list", {
+        local layoutBox = O.Group(left)
+        list[#list + 1] = O.Dropdown(layoutBox, "popoverSide", "Member list", {
             { "auto", "Automatic" }, { "left", "Left" }, { "right", "Right" },
         }, { tooltip = "The side of the window a group's member list opens on. Automatic picks the side with room." })
-        list[#list + 1] = O.Dropdown(left, "growDirection", "Window growth", {
+        list[#list + 1] = O.Dropdown(layoutBox, "growDirection", "Window growth", {
             { "down", "Down" }, { "up", "Up" },
         }, { tooltip = "Down keeps the header in place as rows are added; Up keeps the footer in place." })
         local pct = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end
-        list[#list + 1] = O.Slider(left, "frameScale", "Scale",
+        list[#list + 1] = O.Slider(layoutBox, "frameScale", "Scale",
             { min = 0.5, max = 2.5, steps = 40, default = 1, format = pct })
+        -- While following Glass UI, it sets the window's body: the Opacity row shows a lock
+        -- instead of the slider. The slider stays built, greyed and writing nothing, and the
+        -- saved opacity is kept for when following is off (it only changes at a /reload).
         local following = B.FollowingSuite()
-        local opacity = O.Slider(left, "frameAlpha", "Opacity",
-            { min = 0, max = 1, steps = 100, default = 0.96, format = pct, onChange = Repaint })
+        local opacity = O.Slider(layoutBox, "frameAlpha", "Opacity",
+            { min = 0, max = 1, steps = 100, default = 0.96, format = pct, onChange = Repaint,
+              shown = function() return not following end })
         list[#list + 1] = opacity
         if following then
-            -- GlassUI sets the body; the local opacity stays saved for when following is off.
             opacity.SetUsable(false)
-            O.Desc(left, "Opacity is managed by Glass UI. "
-                .. "Turn off following in Glass UI, then /reload.", { font = "GameFontHighlight", indent = 4 })
+            page.opacityLock = O.Locked(layoutBox, "Opacity", "Managed by Glass UI",
+                "Glass UI sets the window's background. To set the opacity here, turn off following "
+                .. "in Glass UI, then /reload.")
         end
 
         local right = O.Column(content)
         O.Section(right, "Window preview")
-        local pick = CreateFrame("Frame", nil, right.frame)
+        local box = O.Group(right, { padY = 8 })
+        local pick = CreateFrame("Frame", nil, box.frame)
         local radios = {}
         for i, n in ipairs({ 5, 8 }) do
             local rb = CreateFrame("CheckButton", nil, pick, "UIRadioButtonTemplate")
@@ -222,6 +310,8 @@ function O.BuildWindowPage()
                 for _, other in ipairs(radios) do other:SetChecked(other.groups == n) end
                 page.Relayout()
             end)
+            O.Tooltip(rb, n .. " groups", "The picture with " .. n .. " groups. To see the window "
+                .. "itself with sample groups: /buffy test " .. n .. ".")
             radios[i] = rb
         end
         radios[1]:SetChecked(true)
@@ -230,7 +320,7 @@ function O.BuildWindowPage()
         -- CheckButtonTemplates.xml): the whole radio spans 25 plus its text. When the two don't
         -- fit side by side, the second goes under the first (Codex on #117).
         local function span(rb) return 25 + (rb.text:GetStringWidth() or 0) end
-        right:Add(pick, function(w)
+        box:Add(pick, function(w)
             local x2 = math.max(110, 4 + span(radios[1]) + 16)
             local oneLine = x2 + span(radios[2]) <= w
             radios[1]:ClearAllPoints()
@@ -241,13 +331,13 @@ function O.BuildWindowPage()
             pick:SetHeight(h)
             pick.stacked = not oneLine
             return h
-        end, { gap = 6 })
-        local holder = CreateFrame("Frame", nil, right.frame)
+        end, { separator = false, groupGap = 6 })
+        local holder = CreateFrame("Frame", nil, box.frame)
         preview = O.Preview(holder)
         page.preview = preview
-        right:Add(holder, function(w)
+        box:Add(holder, function(w)
             local h = preview.Paint()
-            local scale = math.min(1, w / (W + 8))
+            local scale = math.min(1, w / W)
             preview.frame:SetScale(scale)
             preview.frame:ClearAllPoints()
             preview.frame:SetPoint("TOP", holder, "TOP", 0, 0)
@@ -256,14 +346,15 @@ function O.BuildWindowPage()
             -- preview holder sets one too).
             holder:SetHeight(math.max(1, h * scale))
             return h * scale
-        end, { gap = 8 })
-        O.Desc(right, "A picture of the window: it never casts. Live data: /buffy test 5 or /buffy test 8.",
-            { font = "GameFontDisableSmall" })
+        end, { separator = false, groupGap = 8 })
+        O.Desc(box, "Preview only. No spells are cast.",
+            { font = "GameFontHighlightSmall", justify = "CENTER", separator = false })
 
+        page.panels = { visibility = visibility, layout = layoutBox, preview = box }
         function page.Refresh() O.RefreshControls(list) end
         return function(width)
             if width >= TWO_COLUMNS then
-                local lw = math.floor((width - 24) * 0.56)
+                local lw = math.floor((width - 24) * 0.58)
                 local hl = left:Layout(lw)
                 local hr = right:Layout(width - 24 - lw)
                 left.frame:ClearAllPoints()
@@ -280,7 +371,7 @@ function O.BuildWindowPage()
             right.frame:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(hl + 16))
             return hl + 16 + hr
         end
-    end)
+    end, { sub = "Window position and visibility are per character." })
 end
 
 ------------------------------------------------------------

@@ -35,7 +35,8 @@ Author: Spotnick. CurseForge project: 1760483. Lua 5.1 only; Vanilla content on 
 - BuffyOptions.lua registers the "Buffy" settings category and its pages (Buffy and its Buffs child
   share one canvas: never redirect with `Settings.OpenToCategory`, which wipes pending changes),
   `B.OpenConfig` (in place with `SettingsPanel:SelectCategory` when Settings is open) and the
-  shared widgets. BuffyOptionsSheets.lua builds the pages (#116), including the Window page's
+  shared widgets (a column, a bordered panel of rows, checkbox, dropdown, slider, and a locked
+  row for a setting another addon manages). BuffyOptionsSheets.lua builds the pages (#116), including the Window page's
   picture of the window: Buffy's own textures from `B.ui:Appearance()`, never the library's
   window, no secure frame.
 - BuffyAppearance.lua asks GlassUI.Suite API 1 after saved variables load, before creating

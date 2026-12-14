@@ -125,7 +125,7 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     H.check(look.icon ~= nil, class .. ": an icon")
     local function shownRows()
         local n = 0
-        for _, r in ipairs(p.rows) do if r.bar:IsShown() then n = n + 1 end end
+        for _, r in ipairs(p.rows) do if r.box:IsShown() then n = n + 1 end end
         return n
     end
     H.eq(shownRows(), 5, class .. ": five groups by default")
@@ -133,6 +133,26 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     H.eq(shownRows(), 8, class .. ": eight after picking 8 groups")
     H.eq(page.groupRadios[1]:GetChecked(), false, class .. ": the radio pair follows")
     H.check(p.footerIcon:IsShown(), class .. ": the reagent footer with counts shown")
+    -- Every reagent the window's footer lists, each with a count, as the window shows them.
+    local items = B.class.previewFooterItems()
+    local footerShown = 0
+    for _, slot in ipairs(p.footer) do
+        if slot.icon:IsShown() then
+            footerShown = footerShown + 1
+            H.check(tonumber(slot.count:GetText()) ~= nil, class .. ": footer slot " .. footerShown .. " has a count")
+        end
+    end
+    H.eq(footerShown, math.min(#items, 3), class .. ": the footer shows each reagent the window lists")
+    -- The rows and header buttons in the window's own glass: a masked, rounded row with its
+    -- gloss and edge; buttons with the edge alone (no mask: too small to slice).
+    H.check(B.Material() ~= nil, class .. ": the window has its material")
+    local r1 = p.rows[1]
+    H.eq(r1.glass.glass, true, class .. ": a row is drawn in the window's glass")
+    H.check(r1.bar._masks ~= nil and #r1.bar._masks > 0, class .. ": its fill masked to the rounded shape")
+    H.check(r1.glass.edge ~= nil and r1.glass.gloss ~= nil, class .. ": with its edge and gloss")
+    H.eq(#p.buttons, 2, class .. ": the close and minimize buttons")
+    H.check(p.buttons[1].glass.edge ~= nil and p.buttons[1].glass.gloss == nil,
+        class .. ": a header button has the edge and no masked fill")
     local cb = c.showReagents
     cb:SetChecked(false)
     cb:GetScript("OnClick")(cb)
@@ -159,6 +179,34 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     end
     H.eq(unplaceable(), "", class .. ": no frame on the Window page lacks a height")
     H.check(p.frame:GetParent():GetHeight() > 1, class .. ": the picture's holder has the picture's height")
+
+    -- The polish (the mockups on #117): a darker backing, each section's rows in a bordered
+    -- panel split by lines, taller rows, the page's own subtitle, no scroll bar when all fits.
+    H.check(page.backing._colorTexture[4] >= 0.4, class .. ": a darker backing behind the page")
+    H.check(page.header.sub:GetText():find("Window position and visibility are per character.", 1, true) ~= nil,
+        class .. ": the Window page says what is per character")
+    H.eq(page.header.sub:GetText():find("shared by characters", 1, true), nil, class .. ": and only that")
+    local function separators(panel)
+        local n = 0
+        for _, item in ipairs(panel.items) do
+            if item.separator and item.separator:IsShown() then n = n + 1 end
+        end
+        return n
+    end
+    H.eq(separators(page.panels.visibility), 3, class .. ": four check rows, three lines between them")
+    H.eq(separators(page.panels.layout), 3, class .. ": the layout rows split the same way")
+    H.eq(separators(page.panels.preview), 0, class .. ": the preview's panel has none")
+    H.near(c.showSolo:GetParent():GetHeight(), 34, class .. ": a check row in a panel is 34 high")
+    H.eq(c.frameScale:GetParent().stacked, false, class .. ": Scale fits on one line in its panel")
+    H.eq(page.opacityLock, nil, class .. ": no lock when not following Glass UI")
+    H.check(c.frameAlpha:GetParent():IsShown(), class .. ": the Opacity slider shows")
+    local bar = page.scroll.ScrollBar
+    page.scroll:SetHeight(5000)
+    page.Relayout()
+    H.eq(bar:IsShown(), false, class .. ": no scroll bar when the page fits")
+    page.scroll:SetHeight(60)
+    page.Relayout()
+    H.eq(bar:IsShown(), true, class .. ": the scroll bar when it doesn't")
     -- The dropdowns keep the template's hover handlers, with the tooltip after them.
     local dd = c.popoverSide
     dd:GetScript("OnEnter")(dd)
@@ -270,6 +318,14 @@ do
     H.slide(alpha, 0.9)
     H.near(B.Get("frameAlpha"), 0.2, "and writes nothing")
     H.near(look.body[4], 0.62, "the picture keeps the suite's opacity")
+    -- The Opacity row: the lock and its note in place of the slider, the reason in its tooltip.
+    H.check(page.opacityLock ~= nil and page.opacityLock:IsShown(), "the lock row shows while following")
+    H.eq(alpha:GetParent():IsShown(), false, "the slider is out of the way")
+    H.eq(page.opacityLock.note:GetText(), "Managed by Glass UI", "the note")
+    H.eq(page.opacityLock.lock:GetTexture(), "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", "the client's lock")
+    page.opacityLock:GetScript("OnEnter")(page.opacityLock)
+    H.check(GameTooltip:IsShown(), "its tooltip says how to set it here")
+    page.opacityLock:GetScript("OnLeave")(page.opacityLock)
 end
 
 -- A resize while a page is still being built (in game, a checkbox's SetNormalTexture fired the

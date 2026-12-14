@@ -14,6 +14,8 @@ O.pages = {}      -- the canvases by page name
 O.categories = {} -- the Settings categories by page name ("Buffy" is the parent)
 
 local ACCENT = { 1, 0.82, 0 }   -- Blizzard's section gold (NORMAL_FONT_COLOR)
+local BRONZE = { 0.62, 0.49, 0.28 }   -- a panel's border and its row separators
+O.BRONZE = BRONZE
 
 ------------------------------------------------------------
 -- A column: items stacked top-down, laid out again for a width
@@ -46,13 +48,87 @@ function Column:Layout(width)
             r:Show()
             local h = item.height
             if type(h) == "function" then h = h(w) end
-            y = y + (tonumber(h) or 0) + item.gap
+            h = tonumber(h) or 0
+            item.placed, item.top, item.bottom = true, y, y + h
+            y = y + h + item.gap
         else
+            item.placed = false
             r:Hide()
         end
     end
     self.frame:SetSize(width, math.max(1, y))
     return y
+end
+
+-- A panel: a dark inset box with a bronze border, holding a column whose rows are split by
+-- faint lines (the mockups on #117). It is a column itself, so every widget takes it. Its rows
+-- carry their own spacing: no gap between them.
+local Group = setmetatable({}, { __index = Column })
+Group.__index = Group
+function O.Group(col, opts)
+    opts = opts or {}
+    local box = CreateFrame("Frame", nil, col.frame)
+    box.fill = box:CreateTexture(nil, "BACKGROUND")
+    box.fill:SetAllPoints(box)
+    box.fill:SetColorTexture(0, 0, 0, 0.35)
+    box.edges = {}
+    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+        local t = box:CreateTexture(nil, "BORDER")
+        t:SetColorTexture(BRONZE[1], BRONZE[2], BRONZE[3], 0.55)
+        if side == "TOP" or side == "BOTTOM" then
+            t:SetHeight(1)
+            t:SetPoint(side .. "LEFT", box, side .. "LEFT", 0, 0)
+            t:SetPoint(side .. "RIGHT", box, side .. "RIGHT", 0, 0)
+        else
+            t:SetWidth(1)
+            t:SetPoint("TOP" .. side, box, "TOP" .. side, 0, 0)
+            t:SetPoint("BOTTOM" .. side, box, "BOTTOM" .. side, 0, 0)
+        end
+        box.edges[#box.edges + 1] = t
+    end
+    local inner = setmetatable({ frame = CreateFrame("Frame", nil, box), items = {}, box = box,
+        grouped = true }, Group)
+    inner.frame:SetSize(1, 1)
+    local padX, padY = opts.padX or 12, opts.padY or 4
+    col:Add(box, function(w)
+        local h = Column.Layout(inner, w - 2 * padX)
+        inner.frame:ClearAllPoints()
+        inner.frame:SetPoint("TOPLEFT", box, "TOPLEFT", padX, -padY)
+        local prev
+        for _, item in ipairs(inner.items) do
+            local sep = item.separator
+            if sep then sep:Hide() end
+            if item.placed then
+                if prev and sep then
+                    local y = math.floor((prev.bottom + item.top) / 2)
+                    sep:ClearAllPoints()
+                    sep:SetPoint("TOPLEFT", inner.frame, "TOPLEFT", 0, -y)
+                    sep:SetPoint("TOPRIGHT", inner.frame, "TOPRIGHT", 0, -y)
+                    sep:Show()
+                end
+                prev = item
+            end
+        end
+        local total = h + 2 * padY
+        box:SetHeight(total)
+        return total
+    end, { gap = opts.gap or 16, shown = opts.shown })
+    return inner
+end
+function Group:Add(region, height, opts)
+    local o = {}
+    for k, v in pairs(opts or {}) do o[k] = v end
+    o.gap = o.groupGap or 0
+    Column.Add(self, region, height, o)
+    local item = self.items[#self.items]
+    if #self.items > 1 and o.separator ~= false then
+        local sep = self.frame:CreateTexture(nil, "ARTWORK")
+        sep:SetHeight(1)
+        sep:SetColorTexture(BRONZE[1], BRONZE[2], BRONZE[3], 0.22)
+        sep:Hide()
+        item.separator = sep
+    end
+    return region
 end
 
 -- The height a font string needs at a width (the client measures; a stub may not).
@@ -81,8 +157,10 @@ local function Tooltip(owner, title, text)
 end
 O.Tooltip = Tooltip
 
--- The page header: the logo, "Buffy - <page>", and what the settings are shared by.
-function O.Header(parent, page)
+-- The page header: the logo, "Buffy - <page>", and what the settings are shared by: `sub`, after
+-- the class name, or the default.
+local SHARED = "Settings shared by characters of this class."
+function O.Header(parent, page, subText)
     local logo = parent:CreateTexture(nil, "ARTWORK")
     logo:SetTexture("Interface\\AddOns\\Buffy\\Media\\Logo")
     logo:SetSize(44, 44)
@@ -96,8 +174,7 @@ function O.Header(parent, page)
     sub:SetJustifyH("LEFT")
     -- The client's own class name, with no plural made up from it (Codex F10 on #116).
     local className = UnitClass("player") or B.classToken
-    sub:SetText(className .. " \194\183 Settings shared by characters of this class. "
-        .. "Window position and visibility are per character.")
+    sub:SetText(className .. " \194\183 " .. (subText or SHARED))
     parent.header = { logo = logo, title = title, sub = sub }
 end
 
@@ -121,10 +198,10 @@ end
 function O.Desc(col, text, opts)
     opts = opts or {}
     local fs = col.frame:CreateFontString(nil, "OVERLAY", opts.font or "GameFontHighlightSmall")
-    fs:SetJustifyH("LEFT")
+    fs:SetJustifyH(opts.justify or "LEFT")
     fs:SetText(text)
     return col:Add(fs, function(w) return TextHeight(fs, w) end,
-        { gap = opts.gap or 8, indent = opts.indent, shown = opts.shown })
+        { gap = opts.gap or 8, indent = opts.indent, shown = opts.shown, separator = opts.separator })
 end
 
 -- A checkbox bound to a saved key (or to get/set), with an optional tooltip.
@@ -132,8 +209,10 @@ function O.Check(col, key, label, opts)
     opts = opts or {}
     local get = opts.get or function() return B.Get(key) == true end
     local set = opts.set or function(v) B.SetConfig(key, v) end
+    -- In a panel a row is taller: its spacing is inside it, split by a line.
+    local height = col.grouped and 34 or 26
     local holder = CreateFrame("Frame", nil, col.frame)
-    holder:SetHeight(26)
+    holder:SetHeight(height)
     local cb = CreateFrame("CheckButton", nil, holder)
     cb:SetSize(24, 24)
     cb:SetPoint("LEFT", holder, "LEFT", 0, 0)
@@ -155,7 +234,7 @@ function O.Check(col, key, label, opts)
     function cb.Refresh() cb:SetChecked(get() and true or false) end
     cb.Refresh()
     if key then O.controls[key] = cb end
-    col:Add(holder, 26, { gap = opts.gap or 2, indent = opts.indent, shown = opts.shown })
+    col:Add(holder, height, { gap = opts.gap or 2, indent = opts.indent, shown = opts.shown })
     return cb
 end
 
@@ -180,18 +259,62 @@ local function Row(holder, label, control, value, w, width, tail)
         else
             control:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
         end
-        h = 32
+        h = 38
     else
-        label:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -2)
-        control:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -20)
+        label:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -6)
+        control:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -26)
         if value then value:SetPoint("LEFT", control, "RIGHT", 6, 0) end
-        h = 52
+        h = 58
     end
     holder:SetHeight(h)
     holder.stacked = not fits
     return h
 end
 O.Row = Row
+
+-- A setting another addon manages: its label, a lock and a short note where the control would be
+-- (Opacity while following Glass UI), the explanation in its tooltip. The lock is the client's
+-- own (Blizzard_ProfessionsBook and the LFG frame draw it, 32x32 with the lock in 28x28).
+local LOCK = "Interface\\LFGFrame\\UI-LFG-ICON-LOCK"
+function O.Locked(col, label, note, tooltip, opts)
+    opts = opts or {}
+    local holder = CreateFrame("Frame", nil, col.frame)
+    holder:SetHeight(38)
+    holder:EnableMouse(true)
+    local fs = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    fs:SetText(label)
+    local lock = holder:CreateTexture(nil, "ARTWORK")
+    lock:SetTexture(LOCK)
+    lock:SetTexCoord(0, 28 / 32, 0, 28 / 32)
+    lock:SetSize(16, 16)
+    local text = holder:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    text:SetText(note)
+    Tooltip(holder, label, tooltip)
+    holder.label, holder.lock, holder.note = fs, lock, text
+    col:Add(holder, function(w)
+        local need = 22 + (text:GetStringWidth() or 0)
+        local fits = w >= LABEL_ROOM + need
+        fs:ClearAllPoints()
+        lock:ClearAllPoints()
+        local h
+        if fits then
+            fs:SetPoint("LEFT", holder, "LEFT", 0, 0)
+            -- Where a slider would start, so it lines up with the Scale slider above it.
+            lock:SetPoint("LEFT", holder, "LEFT", math.max(LABEL_ROOM, w - 192), 0)
+            h = 38
+        else
+            fs:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -6)
+            lock:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -26)
+            h = 50
+        end
+        text:ClearAllPoints()
+        text:SetPoint("LEFT", lock, "RIGHT", 6, 0)
+        holder:SetHeight(h)
+        holder.stacked = not fits
+        return h
+    end, { shown = opts.shown })
+    return holder
+end
 
 -- A labelled dropdown (Blizzard's WowStyle1DropdownTemplate) of { value, text } choices for a key.
 -- A saved value that isn't a choice reads as the first, which InitConfig would have repaired to.
@@ -244,7 +367,7 @@ function O.Slider(col, key, label, opt)
     value:SetJustifyH("RIGHT")
     local s = CreateFrame("Frame", nil, holder, "MinimalSliderWithSteppersTemplate")
     s:SetHeight(20)
-    local width = opt.width or 150
+    local width = opt.width or 140
     local function saved()
         local v = B.Get(key)
         return type(v) == "number" and v or opt.default
@@ -286,7 +409,8 @@ end
 -- Every show after it refreshes each control and lays out again; so does a resize.
 -- Hidden at creation, or the first visit shows a blank page (PORTING-TBC-TO-FOREVER.md,
 -- "An Options page with sub-pages", measured on 70205).
-function O.NewPage(name, build)
+function O.NewPage(name, build, opts)
+    opts = opts or {}
     local page = CreateFrame("Frame", "BuffyOptions" .. name:gsub("%W", ""))
     page.name = name
     page.controls = O.controls
@@ -300,13 +424,32 @@ function O.NewPage(name, build)
         if type(w) ~= "number" or w < 100 then w = 640 end
         local inner = w - 16 - 36
         page.content:SetWidth(inner)
-        page.content:SetHeight(math.max(1, layout(inner)) + 16)
+        local h = math.max(1, layout(inner)) + 16
+        page.content:SetHeight(h)
+        -- The template's OnLoad shows the bar before scrollBarHideable can be set, and a range
+        -- that stays 0 never fires the handler that would hide it: decide here too.
+        local bar = page.scroll.ScrollBar
+        local view = page.scroll:GetHeight()
+        if bar and type(view) == "number" and view > 0 then
+            local fits = h <= view
+            bar:SetShown(not fits)
+            if fits then page.scroll:SetVerticalScroll(0) end
+        end
     end
     page:SetScript("OnShow", function(self)
         if not self.built then
             self.built = true
-            O.Header(self, name)
+            -- A darker backing, so the world behind the Settings window doesn't compete with
+            -- the text (the critique on #117).
+            local backing = self:CreateTexture(nil, "BACKGROUND")
+            backing:SetAllPoints(self)
+            backing:SetColorTexture(0, 0, 0, 0.45)
+            self.backing = backing
+            O.Header(self, name, opts.sub)
             local scroll = CreateFrame("ScrollFrame", nil, self, "UIPanelScrollFrameTemplate")
+            -- The bar only while there is something to scroll: ScrollFrame_OnScrollRangeChanged
+            -- hides it at a zero range when this is set (SecureScrollTemplates.lua:64).
+            scroll.scrollBarHideable = true
             scroll:SetPoint("TOPLEFT", self, "TOPLEFT", 16, -72)
             scroll:SetPoint("BOTTOMRIGHT", self, "BOTTOMRIGHT", -36, 12)
             local content = CreateFrame("Frame", nil, scroll)

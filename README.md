@@ -41,7 +41,8 @@ page, in place if Options is already open). They're being split into three pages
 
 - **Window:** show while solo, lock the window, click hints, reagent counts at the foot of the
   window, the member list side, the growth (down keeps the header in place as rows appear, up
-  keeps the footer in place), scale and opacity. Opacity is greyed while Buffy follows Glass UI.
+  keeps the footer in place), scale and opacity. While Buffy follows Glass UI, Opacity shows a
+  lock: Glass UI sets it.
   The page has a picture of the window in your colours, for 5 or 8 groups; it never casts.
 - **Buffs:** for now, every other setting, under *More settings*. They move to the Buffs and
   Casting & Reagents pages next.

@@ -53,12 +53,16 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     end
     slash("test off")
 
-    -- The options panel, built on its OnShow, and its controls.
-    local panel = B.optionsPanel
-    H.check(panel ~= nil, class .. ": the options panel exists")
-    local ok, err = pcall(panel:GetScript("OnShow"), panel)
-    H.check(ok, class .. ": options OnShow: " .. tostring(err))
-    poke()
+    -- Every settings page, built on its first show, and their controls.
+    H.check(B.optionsPanel ~= nil, class .. ": the options panel exists")
+    for _, page in ipairs({ "Buffy", "Buffs", "Window" }) do
+        local ok, err = pcall(H.openSettings, page)
+        H.check(ok, class .. ": settings page " .. page .. ": " .. tostring(err))
+        H.check(B.Options.pages[page == "Buffy" and "Buffs" or page]:IsVisible(), class .. ": " .. page .. " shown")
+        poke()
+    end
+    H.check(B.Options.pages.Window.built and B.Options.pages.Buffs.built, class .. ": both pages exercised")
+    H.closeSettings()
 
     -- Combat in and out, with a roster change in between.
     WoW.inCombat = true
@@ -85,8 +89,10 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
 end
 
 local recorded = Kit.checkMethods()
--- The floor is what the exercise records today (121 on build 70959), rounded down: it keeps the
--- exercise from quietly shrinking.
-H.check(recorded >= 120, "the exercise reached the window, previews and options (" .. recorded .. " recorded)")
+-- The floor is what the exercise records today, rounded down: it keeps the exercise from quietly
+-- shrinking. 121 on build 70959; 115 on 71037 since #116 replaced the hand-drawn sliders
+-- (Slider:SetOrientation, SetThumbTexture, GetThumbTexture, SetObeyStepOnDrag, Frame:HookScript)
+-- with Blizzard's MinimalSliderWithSteppersTemplate, whose mixin methods aren't widget API.
+H.check(recorded >= 114, "the exercise reached the window, previews and options (" .. recorded .. " recorded)")
 
 H.done("methods")

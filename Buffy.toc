@@ -22,4 +22,5 @@ BuffyFamily.lua
 BuffyConfig.lua
 BuffyAppearance.lua
 BuffyOptions.lua
+BuffyOptionsSheets.lua
 Buffy.lua

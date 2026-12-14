@@ -218,7 +218,7 @@ WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Onyxia's Lair", "raid",
 B.SetInstance("dampen", onyxia.key, true)
 H.eq(B.IsVisible(dampen, groups, ord), true, "relabelled: a choice written by key is the one read")
 -- The options checkbox shows the label and writes the key.
-B.optionsPanel:GetScript("OnShow")(B.optionsPanel)
+H.openSettings("Buffs")
 local cb = B.optionsPanel.controls["dampenInstances/Onyxia's Lair"]
 H.check(cb ~= nil, "relabelled: the checkbox is found by its key")
 H.eq(cb and cb.label, "Onyxia's Lair (renamed)", "relabelled: the checkbox shows the label")

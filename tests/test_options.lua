@@ -1,0 +1,221 @@
+-- test_options.lua - the settings pages (#116): where they're registered, the way in, the
+-- Window page and its picture of the window, and the Buffs page's controls not moved yet.
+-- Pages are shown the way Settings shows them (H.openSettings: parented to the panel's canvas,
+-- the previous one hidden), never by calling an OnShow.
+local H = dofile("tests/harness.lua")
+
+local function colourOK(c, n)
+    if type(c) ~= "table" then return false end
+    for i = 1, n or 4 do if type(c[i]) ~= "number" then return false end end
+    return true
+end
+local function frames() return #WoW.frames end
+local function protectedUnder(root)
+    for _, w in ipairs(WoW.frames) do
+        local p = w
+        while p do
+            if p == root then
+                if w._protected then return true end
+                break
+            end
+            p = p._parent
+        end
+    end
+    return false
+end
+
+for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
+    local B = H.load(class)
+    local O = B.Options
+    local S = WoW.settings
+
+    -- Registration: "Buffy", then "Buffs" and "Window" under it; Buffy and Buffs share a canvas.
+    H.eq(#S.categories, 3, class .. ": three categories")
+    H.eq(S.categories[1].name, "Buffy", class .. ": the parent first")
+    H.eq(S.categories[2].name, "Buffs", class .. ": then Buffs")
+    H.eq(S.categories[3].name, "Window", class .. ": then Window")
+    H.eq(S.Buffs.parent, S.Buffy, class .. ": Buffs is Buffy's child")
+    H.eq(S.Window.parent, S.Buffy, class .. ": Window is Buffy's child")
+    H.eq(S.Buffy.frame, S.Buffs.frame, class .. ": Buffy shows the Buffs canvas, no redirect")
+    H.eq(B.optionsPanel, O.pages.Buffs, class .. ": optionsPanel is the Buffs canvas")
+    -- Hidden at creation, so the first visit builds (no blank page).
+    H.eq(O.pages.Buffs:IsShown(), false, class .. ": Buffs hidden at creation")
+    H.eq(O.pages.Window:IsShown(), false, class .. ": Window hidden at creation")
+    H.eq(O.pages.Buffs.built, nil, class .. ": nothing built before a visit")
+
+    -- Buffy, then Buffs: the same frame, built once, shown both times.
+    H.openSettings("Buffy")
+    H.check(O.pages.Buffs:IsVisible() and O.pages.Buffs.built, class .. ": Buffy shows the Buffs page, built")
+    local made = frames()
+    H.openSettings("Buffs")
+    H.check(O.pages.Buffs:IsVisible(), class .. ": Buffs shows it too")
+    H.eq(frames(), made, class .. ": switching Buffy to Buffs creates nothing")
+    H.openSettings("Window")
+    H.check(O.pages.Window:IsVisible() and O.pages.Window.built, class .. ": Window shown and built")
+    H.eq(O.pages.Buffs:IsVisible(), false, class .. ": Buffs hidden when Window shows")
+    made = frames()
+    H.closeSettings()
+    H.openSettings("Buffs")
+    H.openSettings("Window")
+    H.eq(frames(), made, class .. ": showing the pages again creates nothing")
+    H.eq(S.wipes, 0, class .. ": moving between the pages never reopens the panel")
+
+    -- The way in: in place when Settings is open, OpenToCategory only when it's closed.
+    local selected = #S.selected
+    B.OpenConfig()
+    H.eq(S.wipes, 0, class .. ": /buffy config with Settings open keeps its pending changes")
+    H.eq(S.selected[#S.selected], S.Buffs, class .. ": it selects Buffs in place")
+    H.eq(#S.selected, selected + 1, class .. ": once")
+    H.check(O.pages.Buffs:IsVisible(), class .. ": Buffs shown")
+    H.closeSettings()
+    B.OpenConfig()
+    H.eq(S.wipes, 1, class .. ": with Settings closed it opens the panel")
+    H.eq(WoW.settingsOpenedTo, S.Buffs:GetID(), class .. ": on the Buffs page")
+    H.check(O.pages.Buffs:IsVisible(), class .. ": Buffs shown after opening")
+    H.closeSettings()
+
+    -- The Window page's controls write their keys.
+    H.openSettings("Window")
+    local c = O.controls
+    for _, key in ipairs({ "showSolo", "lockFrame", "showClickHints", "showReagents" }) do
+        local cb = c[key]
+        H.check(cb ~= nil, class .. ": " .. key .. " on the Window page")
+        local before = B.Get(key) == true
+        H.eq(cb:GetChecked(), before, class .. ": " .. key .. " shows its value")
+        cb:SetChecked(not before)
+        cb:GetScript("OnClick")(cb)
+        H.eq(B.Get(key) == true, not before, class .. ": " .. key .. " writes")
+        cb:SetChecked(before)
+        cb:GetScript("OnClick")(cb)
+    end
+    local list, selectedText = H.choices(c.popoverSide)
+    H.eq(table.concat(list, ","), "Automatic,Left,Right", class .. ": member list choices")
+    H.eq(selectedText, "Automatic", class .. ": member list shows the saved side")
+    H.check(H.pick(c.popoverSide, "Left"), class .. ": pick Left")
+    H.eq(B.Get("popoverSide"), "left", class .. ": the member list side is written")
+    H.eq(c.popoverSide.selectedText, "Left", class .. ": and shown")
+    H.check(H.pick(c.growDirection, "Up"), class .. ": pick Up")
+    H.eq(B.Get("growDirection"), "up", class .. ": the growth is written")
+    -- A slider's refresh neither writes nor rounds the saved value; the player's move snaps.
+    B.SetConfig("frameScale", 1.234)
+    H.closeSettings()
+    H.openSettings("Window")
+    H.near(B.Get("frameScale"), 1.234, class .. ": a refresh leaves the saved scale alone")
+    H.near(c.frameScale.Slider:GetValue(), 1.234, class .. ": and shows it")
+    H.eq(c.frameScale.steps, 40, class .. ": scale moves in 5% steps")
+    H.eq(c.frameAlpha.steps, 100, class .. ": opacity in 1% steps")
+    H.slide(c.frameScale, 1.31)
+    H.near(B.Get("frameScale"), 1.3, class .. ": the player's move snaps to 5%")
+    H.slide(c.frameAlpha, 0.503)
+    H.near(B.Get("frameAlpha"), 0.5, class .. ": opacity snaps to 1%")
+    H.eq(c.frameAlpha.sliderEnabled, nil, class .. ": opacity usable when not following GlassUI")
+
+    -- The picture of the window: complete colours, the local opacity, 5 or 8 groups, the footer.
+    local page = O.pages.Window
+    local p = page.preview
+    local look = p.look
+    for _, k in ipairs({ "body", "border", "header", "headerLine", "footerLine" }) do
+        H.check(colourOK(look[k], 4), class .. ": the picture's " .. k .. " colour is complete")
+    end
+    H.check(colourOK(look.groupText, 3), class .. ": its group text colour is complete")
+    H.check(colourOK(p.body._colorTexture, 4), class .. ": the body is painted")
+    H.check(colourOK(p.header._colorTexture, 4), class .. ": the header is painted")
+    H.near(p.body._colorTexture[4], 0.5, class .. ": the body shows the local opacity")
+    H.eq(type(look.title), "string", class .. ": a title")
+    H.check(look.icon ~= nil, class .. ": an icon")
+    local function shownRows()
+        local n = 0
+        for _, r in ipairs(p.rows) do if r.bar:IsShown() then n = n + 1 end end
+        return n
+    end
+    H.eq(shownRows(), 5, class .. ": five groups by default")
+    page.groupRadios[2]:GetScript("OnClick")(page.groupRadios[2])
+    H.eq(shownRows(), 8, class .. ": eight after picking 8 groups")
+    H.eq(page.groupRadios[1]:GetChecked(), false, class .. ": the radio pair follows")
+    H.check(p.footerIcon:IsShown(), class .. ": the reagent footer with counts shown")
+    local cb = c.showReagents
+    cb:SetChecked(false)
+    cb:GetScript("OnClick")(cb)
+    H.eq(p.footerIcon:IsShown(), false, class .. ": no footer when reagent counts are hidden")
+    cb:SetChecked(true)
+    cb:GetScript("OnClick")(cb)
+    H.check(p.footerIcon:IsShown(), class .. ": the footer back")
+    H.eq(protectedUnder(page), false, class .. ": the Window page holds no secure frame")
+    -- Narrow: the picture goes under the controls, scaled to fit.
+    local wide = page.content:GetHeight()
+    page:SetWidth(200)
+    page.Relayout()
+    H.check(page.content:GetHeight() > wide, class .. ": a narrow page stacks its columns")
+    H.check(p.frame:GetScale() < 1, class .. ": and scales the picture to fit")
+    page:SetWidth(nil)
+    page.Relayout()
+    H.closeSettings()
+
+    -- The Buffs page keeps every control not moved yet, under "More settings".
+    H.openSettings("Buffs")
+    for _, key in ipairs({ "trackPets", "buffDuration", "groupMinCount",
+        B.class.restock.enabledKey, B.class.restock.targetKey }) do
+        H.check(c[key] ~= nil, class .. ": " .. key .. " still on the Buffs page")
+    end
+    H.near(c.groupMinCount.Slider:GetValue(), 3, class .. ": the member count shows 3")
+    H.eq(c.groupMinCount.steps, 39, class .. ": the member count moves by one")
+    H.slide(c.groupMinCount, 5.2)
+    H.eq(B.Get("groupMinCount"), 5, class .. ": the member count writes whole numbers")
+    H.slide(c[B.class.restock.targetKey], 120)
+    H.eq(B.Get(B.class.restock.targetKey), 120, class .. ": the restock target writes")
+    H.eq(#WoW.purchases, 0, class .. ": no settings change buys anything")
+    H.closeSettings()
+end
+
+-- Building the Window page reads no unit but the player's class, and creates no secure frame.
+do
+    local B = H.load("PRIEST")
+    local seen = {}
+    local wrapped = {}
+    for name, fn in pairs(_G) do
+        if type(name) == "string" and name:match("^Unit") and type(fn) == "function" then
+            wrapped[name] = fn
+            _G[name] = function(unit, ...)
+                seen[#seen + 1] = name .. "(" .. tostring(unit) .. ")"
+                return fn(unit, ...)
+            end
+        end
+    end
+    H.openSettings("Window")
+    for name, fn in pairs(wrapped) do _G[name] = fn end
+    local others = {}
+    for _, call in ipairs(seen) do if call ~= "UnitClass(player)" then others[#others + 1] = call end end
+    H.eq(table.concat(others, ", "), "", "the Window page reads no unit")
+    H.check(B.Options.pages.Window.built, "built")
+end
+
+-- Following GlassUI: the picture takes the suite's accent and body, whatever the local opacity.
+do
+    local suite = {
+        API = 1,
+        Theme = function() return { preset = "pearl" } end,
+        Look = function() return { tint = "smoked", accent = "ice" } end,
+        Body = function() return { tint = { 0.05, 0.06, 0.08, 0.62 }, wash = 0.14/0.18, backing = { 0.04, 0.05, 0.07, 0.92 } } end,
+        Accent = function() return { 0.65, 0.835, 0.905 } end,
+        Report = function() end,
+    }
+    local B = H.load("PRIEST", suite)
+    H.check(B.FollowingSuite(), "following GlassUI")
+    B.SetConfig("frameAlpha", 0.2)
+    H.openSettings("Window")
+    local page = B.Options.pages.Window
+    local look = page.preview.look
+    H.near(look.body[4], 0.62, "the picture's body is the suite's opacity, not the local 0.2")
+    H.near(page.preview.body._colorTexture[4], 0.62, "and is painted so")
+    H.near(look.border[1], 0.65, "the border is the suite's accent")
+    H.near(look.border[3], 0.905, "accent blue")
+    H.near(look.header[1], 0.05, "the header is the suite's body tint")
+    H.check(look.title:find("Buffy", 1, true) ~= nil, "the accent title")
+    local alpha = B.Options.controls.frameAlpha
+    H.eq(alpha.sliderEnabled, false, "opacity greyed while following")
+    H.slide(alpha, 0.9)
+    H.near(B.Get("frameAlpha"), 0.2, "and writes nothing")
+    H.near(look.body[4], 0.62, "the picture keeps the suite's opacity")
+end
+
+H.done("options")

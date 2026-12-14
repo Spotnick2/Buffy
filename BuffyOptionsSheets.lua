@@ -1,0 +1,412 @@
+-- The settings pages (#116). This step: the Window page, with a picture of the window, and the
+-- Buffs page, which for now holds every control not moved yet under "More settings", built with
+-- the earlier single page's builders so nothing is lost until the Buffs and Casting & Reagents
+-- pages replace it.
+local B = Buffy
+if not B.API then return end
+local O = B.Options
+
+------------------------------------------------------------
+-- The window's picture
+------------------------------------------------------------
+-- Not the library's window: ordinary textures and font strings drawn by Buffy, with no secure
+-- frame, no engine and no unit read. Its colours are the window's resolved appearance
+-- (B.ui:Appearance(): the library's defaults with Buffy's and GlassUI's on top, LibGroupBuffs
+-- r45 :3135), its body the GlassUI body while following, as the library's TintPanel does
+-- (r45 :4005), else the local opacity. Fixed sample counts and times; it never casts.
+local W, HEADER, LABEL, ROW, FOOTER = 210, 30, 16, 24, 26
+local SAMPLE = {
+    { "low", 2, "58:47" }, { "miss", 5, "MISS" }, { "ok", 0, "56:10" }, { "low", 1, "25:13" },
+    { "ok", 0, "49:52" }, { "ok", 0, "52:30" }, { "miss", 4, "MISS" }, { "low", 3, "8:05" },
+}
+local STATE = {
+    ok   = { bar = { 0.10, 0.42, 0.12, 0.95 }, time = { 0.35, 1, 0.35 } },
+    low  = { bar = { 0.52, 0.42, 0.08, 0.95 }, time = { 0.35, 1, 0.35 } },
+    miss = { bar = { 0.62, 0.12, 0.12, 0.95 }, time = { 1, 0.75, 0.75 } },
+}
+local DEFAULT_TITLE = "|cff99ddffBuffy|r"   -- the window's own title when the look has none
+
+local function Colour(t, c, alpha)
+    t:SetColorTexture(c[1] or 0, c[2] or 0, c[3] or 0, alpha or c[4] or 1)
+end
+
+-- What the picture is painted with, every colour complete.
+function O.PreviewLook()
+    local look = B.ui and B.ui.Appearance and B.ui:Appearance() or {}
+    local body = B.FollowingSuite() and B.BodyStyle()
+    local bg = look.mainBg or { 0.04, 0.04, 0.10 }
+    local alpha = B.Get("frameAlpha")
+    if type(alpha) ~= "number" then alpha = 0.96 end
+    return {
+        title = look.title or (B.ui and B.ui.host and B.ui.host.title) or DEFAULT_TITLE,
+        icon = look.icon or B.class.icon,
+        body = body and type(body.tint) == "table" and { unpack(body.tint) } or { bg[1], bg[2], bg[3], alpha },
+        border = look.border or { 0.40, 0.40, 0.65, 0.85 },
+        header = look.header or { 0.07, 0.07, 0.18, 0.98 },
+        headerLine = look.headerLine or { 0.40, 0.40, 0.65, 0.55 },
+        footerLine = look.footerLine or { 0.40, 0.40, 0.65, 0.40 },
+        groupText = look.groupText or { 0.52, 0.52, 0.70 },
+    }
+end
+
+function O.Preview(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(W, 100)
+    local p = { frame = f, groups = 5, rows = {} }
+    p.body = f:CreateTexture(nil, "BACKGROUND")
+    p.body:SetAllPoints(f)
+    p.edges = {}
+    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+        local t = f:CreateTexture(nil, "BORDER")
+        if side == "TOP" or side == "BOTTOM" then
+            t:SetHeight(1); t:SetPoint(side .. "LEFT", f, side .. "LEFT"); t:SetPoint(side .. "RIGHT", f, side .. "RIGHT")
+        else
+            t:SetWidth(1); t:SetPoint("TOP" .. side, f, "TOP" .. side); t:SetPoint("BOTTOM" .. side, f, "BOTTOM" .. side)
+        end
+        p.edges[#p.edges + 1] = t
+    end
+    p.header = f:CreateTexture(nil, "ARTWORK")
+    p.header:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+    p.header:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+    p.header:SetHeight(HEADER)
+    p.headerLine = f:CreateTexture(nil, "ARTWORK")
+    p.headerLine:SetHeight(1)
+    p.headerLine:SetPoint("TOPLEFT", p.header, "BOTTOMLEFT")
+    p.headerLine:SetPoint("TOPRIGHT", p.header, "BOTTOMRIGHT")
+    p.icon = f:CreateTexture(nil, "OVERLAY")
+    p.icon:SetSize(20, 20)
+    p.icon:SetPoint("LEFT", p.header, "LEFT", 6, 0)
+    p.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    p.title:SetPoint("LEFT", p.icon, "RIGHT", 6, 0)
+    p.buttons = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.buttons:SetPoint("RIGHT", p.header, "RIGHT", -8, 0)
+    p.buttons:SetText("-   x")
+    local def = B.class.defs[1]
+    local rowIcon = def and ((C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(def.snglID))
+        or def.fallbackIcon) or B.class.icon
+    for i = 1, #SAMPLE do
+        local r = {}
+        r.label = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        r.label:SetText("\226\128\148 Group " .. i .. " \226\128\148")
+        r.bar = f:CreateTexture(nil, "ARTWORK")
+        r.bar:SetHeight(ROW - 2)
+        r.icon = f:CreateTexture(nil, "OVERLAY")
+        r.icon:SetSize(ROW - 6, ROW - 6)
+        r.icon:SetTexture(rowIcon)
+        r.count = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        r.time = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        p.rows[i] = r
+    end
+    p.footerLine = f:CreateTexture(nil, "ARTWORK")
+    p.footerLine:SetHeight(1)
+    p.footerIcon = f:CreateTexture(nil, "OVERLAY")
+    p.footerIcon:SetSize(16, 16)
+    p.footerCount = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    p.footerCount:SetText("40")
+
+    -- Paints and lays out the picture for the current settings and group count.
+    function p.Paint()
+        local look = O.PreviewLook()
+        p.look = look
+        Colour(p.body, look.body)
+        for _, t in ipairs(p.edges) do Colour(t, look.border) end
+        Colour(p.header, look.header)
+        Colour(p.headerLine, look.headerLine)
+        p.icon:SetTexture(look.icon)
+        p.title:SetText(look.title)
+        local y = -(HEADER + 4)
+        for i, r in ipairs(p.rows) do
+            local shown = i <= p.groups
+            for _, region in ipairs({ r.label, r.bar, r.icon, r.count, r.time }) do region:SetShown(shown) end
+            if shown then
+                local sample = SAMPLE[i]
+                local state = STATE[sample[1]]
+                r.label:ClearAllPoints()
+                r.label:SetPoint("TOP", f, "TOP", 0, y)
+                r.label:SetTextColor(look.groupText[1], look.groupText[2], look.groupText[3])
+                y = y - LABEL
+                r.bar:ClearAllPoints()
+                r.bar:SetPoint("TOPLEFT", f, "TOPLEFT", 8, y)
+                r.bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, y)
+                Colour(r.bar, state.bar)
+                r.icon:ClearAllPoints()
+                r.icon:SetPoint("LEFT", r.bar, "LEFT", 3, 0)
+                r.count:ClearAllPoints()
+                r.count:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
+                r.count:SetText(tostring(sample[2]))
+                r.time:ClearAllPoints()
+                r.time:SetPoint("RIGHT", r.bar, "RIGHT", -6, 0)
+                r.time:SetText(sample[3])
+                r.time:SetTextColor(state.time[1], state.time[2], state.time[3])
+                y = y - ROW
+            end
+        end
+        local items = B.Get("showReagents") ~= false and B.class.previewFooterItems() or {}
+        local footer = #items > 0
+        p.footerLine:SetShown(footer)
+        p.footerIcon:SetShown(footer)
+        p.footerCount:SetShown(footer)
+        if footer then
+            y = y - 4
+            p.footerLine:ClearAllPoints()
+            p.footerLine:SetPoint("TOPLEFT", f, "TOPLEFT", 1, y)
+            p.footerLine:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, y)
+            Colour(p.footerLine, look.footerLine)
+            p.footerIcon:SetTexture(items[1].icon)
+            p.footerIcon:ClearAllPoints()
+            p.footerIcon:SetPoint("TOPRIGHT", f, "TOP", -2, y - 5)
+            p.footerCount:ClearAllPoints()
+            p.footerCount:SetPoint("LEFT", p.footerIcon, "RIGHT", 4, 0)
+            y = y - FOOTER
+        end
+        f:SetHeight(-y + 6)
+        return -y + 6
+    end
+    return p
+end
+
+------------------------------------------------------------
+-- The Window page
+------------------------------------------------------------
+local TWO_COLUMNS = 520   -- below this content width (a Settings canvas leaves ~590), the preview goes under
+
+function O.BuildWindowPage()
+    return O.NewPage("Window", function(page, content)
+        local list, preview = {}, nil
+        local function Repaint() page.Relayout() end   -- the picture is painted by the layout
+        local left = O.Column(content)
+        O.Section(left, "Visibility & controls")
+        for _, c in ipairs({
+            { "showSolo", "Show while solo", "Show the window when you aren't in a group." },
+            { "lockFrame", "Lock window position", "Stop the window from being dragged." },
+            { "showClickHints", "Show click hints", "Explain the clicks in the buff rows' tooltips." },
+            { "showReagents", "Show reagent counts", "Show the reagents you carry at the foot of the window." },
+        }) do
+            list[#list + 1] = O.Check(left, c[1], c[2], { tooltip = c[3], onChange = Repaint })
+        end
+        left:Add(CreateFrame("Frame", nil, left.frame), 8, { gap = 0 })
+        O.Section(left, "Layout")
+        list[#list + 1] = O.Dropdown(left, "popoverSide", "Member list", {
+            { "auto", "Automatic" }, { "left", "Left" }, { "right", "Right" },
+        }, { tooltip = "The side of the window a group's member list opens on. Automatic picks the side with room." })
+        list[#list + 1] = O.Dropdown(left, "growDirection", "Window growth", {
+            { "down", "Down" }, { "up", "Up" },
+        }, { tooltip = "Down keeps the header in place as rows are added; Up keeps the footer in place." })
+        local pct = function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end
+        list[#list + 1] = O.Slider(left, "frameScale", "Scale",
+            { min = 0.5, max = 2.5, steps = 40, default = 1, format = pct })
+        local following = B.FollowingSuite()
+        local opacity = O.Slider(left, "frameAlpha", "Opacity",
+            { min = 0, max = 1, steps = 100, default = 0.96, format = pct, onChange = Repaint })
+        list[#list + 1] = opacity
+        if following then
+            -- GlassUI sets the body; the local opacity stays saved for when following is off.
+            opacity.SetUsable(false)
+            O.Desc(left, "Opacity is managed by Glass UI. "
+                .. "Turn off following in Glass UI, then /reload.", { font = "GameFontHighlight", indent = 4 })
+        end
+
+        local right = O.Column(content)
+        O.Section(right, "Window preview")
+        local pick = CreateFrame("Frame", nil, right.frame)
+        pick:SetHeight(26)
+        local radios = {}
+        for i, n in ipairs({ 5, 8 }) do
+            local rb = CreateFrame("CheckButton", nil, pick, "UIRadioButtonTemplate")
+            rb:SetSize(20, 20)
+            rb:SetPoint("LEFT", pick, "LEFT", (i - 1) * 110 + 4, 0)
+            rb.text:SetText(n .. " groups")
+            rb.groups = n
+            rb:SetScript("OnClick", function()
+                preview.groups = n
+                for _, other in ipairs(radios) do other:SetChecked(other.groups == n) end
+                page.Relayout()
+            end)
+            radios[i] = rb
+        end
+        radios[1]:SetChecked(true)
+        page.groupRadios = radios
+        right:Add(pick, 26, { gap = 6 })
+        local holder = CreateFrame("Frame", nil, right.frame)
+        preview = O.Preview(holder)
+        page.preview = preview
+        right:Add(holder, function(w)
+            local h = preview.Paint()
+            local scale = math.min(1, w / (W + 8))
+            preview.frame:SetScale(scale)
+            preview.frame:ClearAllPoints()
+            preview.frame:SetPoint("TOP", holder, "TOP", 0, 0)
+            return h * scale
+        end, { gap = 8 })
+        O.Desc(right, "A picture of the window: it never casts. Live data: /buffy test 5 or /buffy test 8.",
+            { font = "GameFontDisableSmall" })
+
+        function page.Refresh() O.RefreshControls(list) end
+        return function(width)
+            if width >= TWO_COLUMNS then
+                local lw = math.floor((width - 24) * 0.56)
+                local hl = left:Layout(lw)
+                local hr = right:Layout(width - 24 - lw)
+                left.frame:ClearAllPoints()
+                left.frame:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
+                right.frame:ClearAllPoints()
+                right.frame:SetPoint("TOPLEFT", content, "TOPLEFT", lw + 24, 0)
+                return math.max(hl, hr)
+            end
+            local hl = left:Layout(width)
+            local hr = right:Layout(width)
+            left.frame:ClearAllPoints()
+            left.frame:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
+            right.frame:ClearAllPoints()
+            right.frame:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(hl + 16))
+            return hl + 16 + hr
+        end
+    end)
+end
+
+------------------------------------------------------------
+-- The Buffs page, for now: "More settings", the earlier page's builders
+------------------------------------------------------------
+-- Fixed-width and positioned top-down, as the single page was. They go when the Buffs and
+-- Casting & Reagents pages land (#116).
+local function MakeDesc(parent, y, text, indent)
+    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", indent or 0, y.v)
+    fs:SetWidth(460)
+    fs:SetJustifyH("LEFT")
+    fs:SetText(text)
+    local height = fs:GetStringHeight()
+    y.v = y.v - math.max(28, type(height) == "number" and height or 28) - 6
+    return fs
+end
+local function Check(parent, y, label, get, set)
+    local cb = CreateFrame("CheckButton", nil, parent)
+    cb:SetSize(24, 24)
+    cb:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y.v)
+    cb:SetNormalTexture("Interface\\Buttons\\UI-CheckBox-Up")
+    cb:SetPushedTexture("Interface\\Buttons\\UI-CheckBox-Down")
+    cb:SetHighlightTexture("Interface\\Buttons\\UI-CheckBox-Highlight")
+    cb:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    local fs = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    fs:SetPoint("LEFT", cb, "RIGHT", 4, 0)
+    fs:SetText(label)
+    cb:SetScript("OnClick", function(self) set(self:GetChecked() == true) end)
+    cb:SetScript("OnShow", function(self) self:SetChecked(get()) end)
+    cb:SetChecked(get())
+    y.v = y.v - 28
+    return cb
+end
+local function Choices(parent, y, label, key, choices)
+    MakeDesc(parent, y, label)
+    local controls = {}
+    for _, choice in ipairs(choices) do
+        local value = choice[1]
+        local cb = Check(parent, y, choice[2], function() return B.Get(key) == value end, function()
+            B.SetConfig(key, value)
+            for k, control in pairs(controls) do control:SetChecked(k == value) end
+        end)
+        controls[value] = cb
+    end
+end
+-- A number: the shared stepper slider, placed at y.
+local function Number(parent, y, key, label, opt)
+    local col = O.Column(parent)
+    local s = O.Slider(col, key, label, opt)
+    col.frame:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y.v)
+    col:Layout(460)
+    y.v = y.v - 38
+    return s
+end
+
+local function BuildMoreSettings(content)
+    local controls, numbers = O.controls, {}
+    local y = { v = -4 }
+    local col = O.Column(content)
+    O.Section(col, "More settings")
+    col.frame:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
+    col:Layout(480)
+    y.v = y.v - 34
+    MakeDesc(content, y, "These move to the Buffs and Casting & Reagents pages in the next steps of the "
+        .. "settings redesign. The window's own settings are on the Window page.")
+    controls.trackPets = Check(content, y, "Track eligible pets",
+        function() return B.Get("trackPets") end, function(v) B.SetConfig("trackPets", v) end)
+    controls.buffDuration = Check(content, y, "Buff Duration: group buffs only when needed",
+        function() return B.Get("buffDuration") == true end, function(v) B.SetConfig("buffDuration", v) end)
+    MakeDesc(content, y, "As in PallyPower. Off: a group buff row's left click always casts the group spell, unless the group buffs setting below says otherwise, so you can recast it at will, for a reagent each time. On: only when someone is missing the buff or its group form has under 10 minutes left. Solo, the left click casts the single spell either way, except Shadow Protection, whose 20-minute Prayer it can still cast for a candle when the group buffs setting allows it.")
+    Choices(content, y, "Group buffs (they cost a reagent)", "groupMode", {
+        { "always", "Whenever the left click would cast them" },
+        { "never", "Never: single buffs only" },
+        { "min", "Only when enough members need them" },
+    })
+    MakeDesc(content, y, "In combat, a change to this or to Buff Duration reaches the buttons only after the fight: the game keeps the spell a button held when combat started.")
+    local whole = function(v) return tostring(math.floor(v + 0.5)) end
+    numbers[#numbers + 1] = Number(content, y, "groupMinCount", "Members who must need it",
+        { min = 1, max = 40, steps = 39, default = 3, format = whole })
+    MakeDesc(content, y, "With \"Only when enough members need them\": below this many, the left click casts the single buff instead, without a reagent. Only members in range of the group spell whose buffs can be read count, when they are missing the buff, have under 10 minutes of it left (single or group), or, for Shadow Protection, only have the shorter single.")
+    local restock = B.class.restock
+    if restock then
+        controls[restock.enabledKey] = Check(content, y, restock.label,
+            function() return B.Get(restock.enabledKey) == true end,
+            function(v) B.SetConfig(restock.enabledKey, v) end)
+        numbers[#numbers + 1] = Number(content, y, restock.targetKey, restock.targetLabel,
+            { min = 1, max = 200, steps = 199, default = 80, format = whole })
+    end
+    for _, def in ipairs(B.class.defs) do
+        local key = B.class.enabledKeys[def.id]
+        if key then
+            controls[key] = Check(content, y, "Track " .. def.sngl,
+                function() return B.Get(key) end, function(v) B.SetConfig(key, v) end)
+        end
+        local modeKey = B.class.modeKeys[def.id]
+        if modeKey then
+            Choices(content, y, def.sngl .. " appears", modeKey, {
+                { "always", "Always" }, { "detect", "When detected on a group member" }, { "instance", "In selected instances" },
+            })
+            if B.classToken == "PRIEST" and def.id == "shadow" then
+                controls.shadowInBG = Check(content, y, "Always show Shadow Protection in battlegrounds",
+                    function() return B.Get("shadowInBG") == true end,
+                    function(v) B.SetConfig("shadowInBG", v) end)
+            end
+        end
+    end
+    if B.class.thornsModes then
+        Choices(content, y, "Thorns targets", "thornsMode", {
+            { "default", "Automatic: tanks when assigned, otherwise yourself" },
+            { "tanks", "Tanks only" }, { "self", "Yourself" },
+            { "everyone", "Everyone (pets if Track eligible pets is on)" }, { "disabled", "Disabled" },
+        })
+    end
+    for _, def in ipairs(B.class.defs) do
+        if B.class.modeKeys[def.id] then
+            local id = def.id
+            MakeDesc(content, y, def.sngl .. " - selected instances")
+            for _, entry in ipairs(B.class.instances) do
+                -- The saved choice lives under entry.key; the label is display only (#87).
+                local key, label = entry.key, entry.label or entry.key
+                local cb = Check(content, y, label, function() return B.Get(id .. "Instances")[key] end,
+                    function(v) B.SetInstance(id, key, v) end)
+                cb.label = label
+                controls[id .. "Instances/" .. key] = cb
+                local tip = entry.tooltip
+                if tip then
+                    cb:SetScript("OnEnter", function(self)
+                        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                        GameTooltip:SetText(label)
+                        GameTooltip:AddLine(tip, 1, 1, 1, true)
+                        GameTooltip:Show()
+                    end)
+                    cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
+                end
+            end
+        end
+    end
+    return -y.v + 20, numbers
+end
+
+function O.BuildBuffsPage()
+    return O.NewPage("Buffs", function(page, content)
+        local height, numbers = BuildMoreSettings(content)
+        function page.Refresh() O.RefreshControls(numbers) end
+        return function() return height end
+    end)
+end

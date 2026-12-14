@@ -221,6 +221,20 @@ aims at the lowest group form) plus 1acf8ce (the upgrade aims at a single holder
 re-checked in game: those two fixes, the Buff Duration option turned on, and the Shadow
 Protection upgrade.
 
+## Settings pages, step 1: navigation and the Window page (#116)
+
+Not checked in game yet. To check, through a guided BuffyProbe procedure with screenshots:
+- **G1.** Clicking Buffy or Buffs shows the Buffs page, with no blank first visit, and a pending
+  graphics change (waiting for Apply) survives clicking Buffy, Buffs and Window, and Glass UI's
+  Buffy "Settings" button. `/buffy config` lands on Buffs, in place when Options is open. No taint
+  from the in-place selection.
+- **G2.** The Window page's dropdowns and stepper sliders render and work with Forever's
+  `WowStyle1DropdownTemplate` and `MinimalSliderWithSteppersTemplate`; a slider's steppers move
+  scale by 5% and opacity by 1%.
+- **G4.** The Window page at UI scale 1 and at a large scale: two columns, or the picture under
+  the controls when narrow; the picture follows Glass UI's colours while following.
+- **G5.** No Lua error (Bugsy), and no taint opening the pages in combat.
+
 ## Instance IDs (#87), 2026-12-10
 
 "In selected instances" matches by map ID, the 8th value of `GetInstanceInfo()`, from

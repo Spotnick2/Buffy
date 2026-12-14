@@ -32,7 +32,12 @@ Author: Spotnick. CurseForge project: 1760483. Lua 5.1 only; Vanilla content on 
 - BuffyConfig.lua owns every saved write. BuffyAccountDB.classes stores profiles by class
   token, including learned durations. BuffyDB stores per-character position and visibility.
   Do not import or write PriestlyDB, WildlyDB, or MagelyDB.
-- BuffyOptions.lua builds one settings category for the active class, with common controls.
+- BuffyOptions.lua registers the "Buffy" settings category and its pages (Buffy and its Buffs child
+  share one canvas: never redirect with `Settings.OpenToCategory`, which wipes pending changes),
+  `B.OpenConfig` (in place with `SettingsPanel:SelectCategory` when Settings is open) and the
+  shared widgets. BuffyOptionsSheets.lua builds the pages (#116), including the Window page's
+  picture of the window: Buffy's own textures from `B.ui:Appearance()`, never the library's
+  window, no secure frame.
 - BuffyAppearance.lua asks GlassUI.Suite API 1 after saved variables load, before creating
   material. Theme/look changes require reload. Never mutate LibGroupBuffs' shared material.
 - Buff engine, aura handling, secure click mappings, UI, and visibility policy belong in

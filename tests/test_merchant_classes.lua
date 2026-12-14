@@ -13,7 +13,7 @@ WoW.dispatch("SPELLS_CHANGED")
 WoW.dispatch("MERCHANT_SHOW")
 H.eq(#WoW.purchases, 0, "Druid restock disabled by default")
 H.eq(B.Get("giftTarget"), 80, "Druid default target")
-B.optionsPanel:GetScript("OnShow")(B.optionsPanel)
+H.openSettings("Buffs")
 H.check(B.optionsPanel.controls.autoBuyGift and B.optionsPanel.controls.giftTarget,
     "Druid restock options present")
 B.SetConfig("autoBuyGift", true)
@@ -60,7 +60,7 @@ WoW.money = 100000
 WoW.dispatch("MERCHANT_SHOW")
 H.eq(#WoW.purchases, 0, "Mage restock disabled by default")
 H.eq(B.Get("powderTarget"), 80, "Mage default target")
-B.optionsPanel:GetScript("OnShow")(B.optionsPanel)
+H.openSettings("Buffs")
 H.check(B.optionsPanel.controls.autoBuyPowder and B.optionsPanel.controls.powderTarget,
     "Mage restock options present")
 B.SetConfig("autoBuyPowder", true)

@@ -165,7 +165,7 @@ Buffy's class files aren't the whole class yet. These rules sit in Buffy's host 
 | always / detect / instance visibility, with the unknown-instance message | **moved** (Mage milestone): `Family/Family.lua` (`F.ShowRule`); the message's wording is the host's (`host.UnknownInstance`) | done |
 | Amplify/Dampen instance defaults | **moved**: data on each `Family/Mage.lua` row (`entry.amplify`, `entry.dampen`); a host seeds `<def.id>Instances[entry.key]` from `entry[def.id]`, else `entry.default` (Priest) | done |
 | `thornsMode` repair; Thorns on unless `"disabled"` | `BuffyConfig.lua:84`, `:134` | `Family/Druid.lua` (pilot) |
-| Shadow in battlegrounds (`shadowInBG`) | `BuffyConfig.lua:142-145`, `BuffyOptions.lua:196-200` | `Family/Priest.lua` |
+| Shadow in battlegrounds (`shadowInBG`) | `BuffyConfig.lua:142-145`, `BuffyOptionsSheets.lua:364-369` | `Family/Priest.lua` |
 | Spell name and rank warnings | `Buffy.lua:13-28` | host policy (wording stays the adapter's) |
 | Reopen a hidden window for an aura: only when a learned, detect-mode, enabled buff is now on the unit whose aura changed, after `vis:WantsOpen()`; the combat latch rechecks at `PLAYER_REGEN_ENABLED` (#96, as priestly#152) | **moved**: `Family/Family.lua` (`F.AuraMayReopen`); the latch and the `UNIT_AURA` routing stay each host's | done; the routing waits for the host-policy milestone |
 

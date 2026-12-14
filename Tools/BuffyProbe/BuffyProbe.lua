@@ -490,7 +490,8 @@ local function settingsPage()
 end
 
 Probe:Steps("settings", {
-    rev = 2,                                   -- 2: the UI scale is applied (it waits for Apply too)
+    rev = 3,                                   -- 2: the UI scale is applied (it waits for Apply too)
+                                               -- 3: Use UI Scale is noted and restored too (Codex on #117)
     title = "Buffy's settings pages, step 1 (#116)",
     { text = "Out of combat. Open Esc > Options > Graphics and change one setting that waits for Apply "
           .. "(any slider), without pressing Apply. Then press Next." },
@@ -519,13 +520,15 @@ Probe:Steps("settings", {
     { text = "Click 8 groups under Window preview. Does the picture show 8 groups, in your window's "
           .. "colours, with the reagent footer?", ask = true, screenshot = "preview 8 groups" },
     { text = "Optional: in Graphics, turn on Use UI Scale if it's off, move UI Scale well up and press "
-          .. "Apply (UI Scale waits for Apply, like any graphics setting). Note the old value first.",
+          .. "Apply (UI Scale waits for Apply, like any graphics setting). First note both: whether Use UI "
+          .. "Scale is on, and the UI Scale value.",
       ask = true },
     { text = "Is the larger scale applied (the whole UI bigger)? Then open Buffy > Window: does the page "
           .. "fit (two columns, or the picture under the controls, nothing past the edges)?", ask = true,
       screenshot = "large ui scale" },
-    { text = "Set UI Scale back to its old value and press Apply. Then close Options and enter combat "
-          .. "(a training dummy or a mob).", timeout = 600,
+    { text = "If you changed the scale: set UI Scale back to its old value, turn Use UI Scale back off if it "
+          .. "was off, and press Apply (skipped the scale change? nothing to undo). Then close Options and "
+          .. "enter combat (a training dummy or a mob).", timeout = 600,
       wait = function() if combatState() then return true end; return false, "not in combat yet" end },
     { text = "In combat: open Esc > Options > AddOns > Buffy > Window. Does it open normally?", ask = true },
     { text = "Leave combat.", timeout = 600,

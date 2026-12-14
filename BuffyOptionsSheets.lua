@@ -211,12 +211,10 @@ function O.BuildWindowPage()
         local right = O.Column(content)
         O.Section(right, "Window preview")
         local pick = CreateFrame("Frame", nil, right.frame)
-        pick:SetHeight(26)
         local radios = {}
         for i, n in ipairs({ 5, 8 }) do
             local rb = CreateFrame("CheckButton", nil, pick, "UIRadioButtonTemplate")
             rb:SetSize(20, 20)
-            rb:SetPoint("LEFT", pick, "LEFT", (i - 1) * 110 + 4, 0)
             rb.text:SetText(n .. " groups")
             rb.groups = n
             rb:SetScript("OnClick", function()
@@ -228,7 +226,22 @@ function O.BuildWindowPage()
         end
         radios[1]:SetChecked(true)
         page.groupRadios = radios
-        right:Add(pick, 26, { gap = 6 })
+        -- A radio's label sits 5 to the right of its button (UIRadioButtonTemplate,
+        -- CheckButtonTemplates.xml): the whole radio spans 25 plus its text. When the two don't
+        -- fit side by side, the second goes under the first (Codex on #117).
+        local function span(rb) return 25 + (rb.text:GetStringWidth() or 0) end
+        right:Add(pick, function(w)
+            local x2 = math.max(110, 4 + span(radios[1]) + 16)
+            local oneLine = x2 + span(radios[2]) <= w
+            radios[1]:ClearAllPoints()
+            radios[1]:SetPoint("TOPLEFT", pick, "TOPLEFT", 4, -3)
+            radios[2]:ClearAllPoints()
+            radios[2]:SetPoint("TOPLEFT", pick, "TOPLEFT", oneLine and x2 or 4, oneLine and -3 or -27)
+            local h = oneLine and 26 or 50
+            pick:SetHeight(h)
+            pick.stacked = not oneLine
+            return h
+        end, { gap = 6 })
         local holder = CreateFrame("Frame", nil, right.frame)
         preview = O.Preview(holder)
         page.preview = preview

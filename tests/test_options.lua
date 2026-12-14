@@ -183,10 +183,26 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     for _, key in ipairs({ "popoverSide", "growDirection" }) do
         H.check(c[key]:GetParent().stacked and c[key]:GetWidth() <= inner, class .. ": " .. key .. " fits the column")
     end
+    -- The 5 / 8 selector: each radio and its label (5 to the right of a 20-wide button, as
+    -- UIRadioButtonTemplate anchors it) inside the column; at 200 the second goes under the first.
+    local function radiosFit()
+        local out = {}
+        for _, rb in ipairs(page.groupRadios) do
+            local x = rb._points[1][4]
+            if x < 0 or x + 25 + rb.text:GetStringWidth() > inner then out[#out + 1] = rb.text:GetText() end
+        end
+        return table.concat(out, ", ")
+    end
+    local pick = page.groupRadios[1]:GetParent()
+    H.eq(pick.stacked, true, class .. ": narrow, the 8 groups radio goes under the 5")
+    H.eq(radiosFit(), "", class .. ": narrow, both radios and their labels fit the column")
+    H.near(pick:GetHeight(), 50, class .. ": and the selector is two lines high")
     H.eq(unplaceable(), "", class .. ": narrow, no frame lacks a height")
     page:SetWidth(nil)
     page.Relayout()
     H.eq(c.frameScale:GetParent().stacked, false, class .. ": wide again, the row is one line")
+    H.eq(pick.stacked, false, class .. ": wide again, the radios share a line")
+    H.check(page.groupRadios[2]._points[1][4] >= 110, class .. ": with the 8 at its usual place")
     H.closeSettings()
 
     -- The Buffs page keeps every control not moved yet, under "More settings".

@@ -58,6 +58,45 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE", "WARRIOR" }) do
         H.check(B.optionsPanel.controls.showReagents ~= nil, "footer control on every class")
         H.check(B.optionsPanel.controls[B.class.restock.enabledKey] ~= nil, "restock control on every class")
         H.check(B.optionsPanel.controls[B.class.restock.targetKey] ~= nil, "restock target on every class")
+        -- PallyPower's "Buff Duration" (LibGroupBuffs r44, #123): off by default, passed to the
+        -- window, and a change refreshes the aim wired for combat.
+        H.eq(B.Get("buffDuration"), false, "Buff Duration off by default")
+        H.check(B.optionsPanel.controls.buffDuration ~= nil, "Buff Duration control on every class")
+        H.eq(B.ui.host.buffDuration(), false, "the window reads Buff Duration off")
+        H.eq(B.ui:RespectsDuration(), false, "the library casts at will")
+        local refreshes, schedule = 0, B.ui.ScheduleRefresh
+        B.ui.ScheduleRefresh = function(self, ...) refreshes = refreshes + 1; return schedule(self, ...) end
+        B.SetConfig("buffDuration", true)
+        H.check(refreshes > 0, "turning Buff Duration on refreshes the wired aim")
+        H.eq(B.ui:RespectsDuration(), true, "the library respects durations")
+        refreshes = 0
+        B.SetConfig("buffDuration", false)
+        H.check(refreshes > 0, "turning it off refreshes too")
+        -- When a group buff's reagent may be spent (LibGroupBuffs r45, #126).
+        H.eq(B.Get("groupMode"), "always", "group buffs whenever by default")
+        H.eq(B.Get("groupMinCount"), 3, "three members by default")
+        H.check(B.optionsPanel.controls.groupMinCount ~= nil, "member count control on every class")
+        H.eq(B.ui.host.groupMin(), nil, "default: no gate (r44)")
+        refreshes = 0
+        B.SetConfig("groupMode", "never")
+        H.check(refreshes > 0, "changing the group mode refreshes the wired aim")
+        H.eq(B.ui.host.groupMin(), 0, "never: 0")
+        B.SetConfig("groupMode", "min")
+        H.eq(B.ui.host.groupMin(), 3, "min: the member count")
+        refreshes = 0
+        B.SetConfig("groupMinCount", 5)
+        H.check(refreshes > 0, "changing the member count refreshes the wired aim")
+        H.eq(B.ui.host.groupMin(), 5, "min: the new count")
+        H.eq(B.ui:GroupMin(), 5, "the library reads the count")
+        B.SetConfig("groupMode", "always")
+        B.SetConfig("groupMinCount", 3)
+        B.ui.ScheduleRefresh = nil
+        WoW.flushTimers()
+        -- Only Prayer of Shadow Protection outlasts its single (20 min to 10, measured at 71346).
+        for _, d in ipairs(B.class.defs) do
+            H.eq(B.engine:GroupOutlasts(d), class == "PRIEST" and d.id == "shadow",
+                class .. " " .. d.id .. ": group form outlasts the single")
+        end
         WoW.messages = {}
         SlashCmdList.BUFFY("help")
         local help = table.concat(WoW.messages, " | ")

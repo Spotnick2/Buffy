@@ -12,8 +12,13 @@ LibGroupBuffs engine and LibGlass window.
 | Druid | Mark/Gift of the Wild; Thorns on tanks, yourself, everyone, automatically, or disabled |
 | Mage | Intellect/Brilliance; independent Amplify and Dampen modes and instance selections |
 
-Left-click a row to cast a group buff when learned, or a single buff otherwise. Right-click
-casts a single buff on the first eligible member missing it. Hover for individual member
+Left-click a row to cast a group buff when learned, or a single buff otherwise. In a group, the
+left click casts the group spell even when everyone has it, so you can recast it whenever you
+like, as with PallyPower (see *Buff Duration* below). Solo it casts the single spell, which lasts
+as long for less mana and no reagent. The exception is Shadow Protection: its Prayer lasts 20
+minutes to the single's 10, so solo the left click can still cast Prayer of Shadow Protection,
+for a candle, when *Group buffs* allows it. Right-click casts a single buff on the first eligible
+member missing it, else the one with the least time left. Hover for individual member
 buttons. Reagent counters appear for the spells you know. Secure window changes wait until
 combat ends. Unsupported classes create no buff window.
 
@@ -35,6 +40,18 @@ In `/buffy config`:
 
 - **Window growth:** down keeps the header in place as rows appear, up keeps the footer in place.
 - **Show reagent footer:** hide the reagent counters at the bottom of the window.
+- **Buff Duration** (off by default, as in PallyPower): when on, a group buff row's left click
+  casts only when someone is missing the buff or its group form has under 10 minutes left, and
+  for Shadow Protection also when the group only has the 10-minute single (Prayer of Shadow
+  Protection lasts 20). Off, every left click in a group casts the group spell, for a reagent,
+  unless *Group buffs* below says otherwise.
+- **Group buffs (they cost a reagent):** whenever the left click would cast them (the default),
+  never (single buffs only, no reagent), or only when at least the number of members you set
+  (3 by default) need the buff. Below it, the left click casts the single buff. Only members in
+  range of the group spell whose buffs can be read count, when they are missing the buff, have
+  under 10 minutes of it left (single or group), or, for Shadow Protection, only have the shorter
+  single. In combat, a change to this or to *Buff Duration* reaches the buttons only after the
+  fight: the game keeps the spell a button held when combat started.
 - **Priest:** *Always show Shadow Protection in battlegrounds*, whichever mode Shadow
   Protection otherwise uses.
 - **Vendor restocking** (off by default): the reagents for the group buffs you know and track.
@@ -101,9 +118,9 @@ This checkout needs the companion LibGroupBuffs implementation; see
 is not a game installation. Build a staged package using:
 
 ```powershell
-pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r42 -LibGlass .work/LibGlass-r13
-pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r42 -LibGlass .work/LibGlass-r13
-$env:LIBGROUPBUFFS = "$PWD/.work/LibGroupBuffs-r42"
+pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r45 -LibGlass .work/LibGlass-r13
+pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r45 -LibGlass .work/LibGlass-r13
+$env:LIBGROUPBUFFS = "$PWD/.work/LibGroupBuffs-r45"
 $env:LIBGLASS = "$PWD/.work/LibGlass-r13"
 python tests/check_package.py .work/package --version dev --lua "C:\Program Files (x86)\Lua\5.1\lua.exe"
 ```

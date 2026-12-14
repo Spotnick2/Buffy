@@ -90,6 +90,18 @@ function B.InitConfig()
     if db.growDirection ~= "down" and db.growDirection ~= "up" then
         settings:Set("growDirection", "down")
     end
+    -- Off by default, as PallyPower's option (LibGroupBuffs r44, #123). A
+    -- host setting, not a recipe default: every class with a group buff has it.
+    if type(db.buffDuration) ~= "boolean" then settings:Set("buffDuration", false) end
+    -- When a group buff's reagent may be spent (LibGroupBuffs r45, #126): a
+    -- player's request, defaulting to r44's behaviour.
+    if db.groupMode ~= "always" and db.groupMode ~= "never" and db.groupMode ~= "min" then
+        settings:Set("groupMode", "always")
+    end
+    local count = db.groupMinCount
+    if type(count) ~= "number" or count ~= count or count < 1 or count > 40 or count ~= math.floor(count) then
+        settings:Set("groupMinCount", 3)
+    end
     for _, opt in ipairs({ { "frameAlpha", 0, 1, 0.96 }, { "frameScale", 0.5, 2.5, 1 } }) do
         local n = db[opt[1]]
         if type(n) ~= "number" or n ~= n or n < opt[2] or n > opt[3] then settings:Set(opt[1], opt[4]) end

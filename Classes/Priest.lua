@@ -33,6 +33,11 @@ local DEFS = {
         sngl        = "Shadow Protection",
         fallbackIcon= "Interface\\Icons\\Spell_Holy_PrayerOfShadowProtection",
         duration    = 600,
+        -- Prayer of Shadow Protection lasts 20 minutes, twice the single's 10
+        -- (tooltips and SpellDuration at 71346): the only family buff whose
+        -- group form outlasts its single, so the only one LibGroupBuffs
+        -- offers over members holding the single (r43, #121).
+        grpDuration = 1200,
         visibility  = "shadow",   -- also gated by the Shadow Protection mode
     },
 }

@@ -21,7 +21,8 @@ can't carry them, because the bugs aren't in the library.
 | Engine and UI | **LibGroupBuffs** | compat API, aura reads, buff engine, secure click mapping, window, popovers, preview, visibility controller, settings write mechanics | anything that knows a class, a spell list or an addon's saved data, except protocol data: the assignment slot table (`SLOTS`, `lib.ASSIGN_SLOTS`) names classes and spells, and stays in the library, identical in every copy, so any host can draw and edit another class's slot (LibGroupBuffs #110) |
 | Class behaviour | **Buffy**, in `Family/` | per class: definitions, defaults, targeting (`membersFor`, tank lists, pet rules), instance registry, reagents (footer, restock), spec appearance, the flags the host reads (`reopenForAura`, `enabledKeys`, `modeKeys`, ...) | saved variables, slash commands, product names, chat text, anything Buffy-only |
 | Common host policy | **Buffy**, in `Family/` (second milestone) | event routing that every host repeats: aura → visibility with the combat latch, roster and talent forgetting, spell refresh | storage, options layout |
-| Product | **each addon** (its adapter) | TOC, identity (title, CurseForge/Wago ids), slash commands, saved-data schema and every saved write, migrations, options panel, reporter text, declared product differences | its own copy of class behaviour |
+| Shared settings | **Buffy**, in `Family/` (#116) | the settings widgets (`Family/Settings.lua`), the class sheet built from a recipe's data (`Family/ClassSheet.lua`), the instance picker (`Family/InstancePicker.lua`), and the generic labels they show | page registration and order, overview pages, product names, scope wording, storage, any write's effects |
+| Product | **each addon** (its adapter) | TOC, identity (title, CurseForge/Wago ids), slash commands, saved-data schema and every saved write, migrations, options pages (which pages, their order, the overview, and the host the shared settings call), reporter text, declared product differences | its own copy of class behaviour or of the shared settings |
 
 Class-specific behaviour doesn't move into LibGroupBuffs just to remove duplication: the library
 stays class-agnostic.
@@ -148,6 +149,64 @@ end
 - **The tests load a TOC the way the client does.** `tests/harness.lua` passes a new `{}` to every
   file today. It must pass one table per addon, or `Family/` can't work under test. That's the
   pilot's first change.
+
+## The shared settings layer (#116, amended 2026-12-14)
+
+The owner's decision on #116 (issuecomment-7711885158, Codex consult issuecomment-7712242741):
+each class's settings sheet is shared, so Priestly, Magely and Wildly show the same sheet Buffy
+does. It amends the matrix above. The options *content* for class settings moves to `Family/`;
+navigation, storage and wording stay each product's.
+
+- **`Family/Settings.lua`:** `F.Settings(host)` returns a fresh widget set for one host. The
+  widgets are columns, bordered panels with row lines, checkboxes, dropdowns, sliders, a locked
+  row, buttons and pages (a Settings canvas, hidden at creation, built on its first show). The
+  set holds that host's own controls and pages. Frames are anonymous, so two addons' copies
+  never collide.
+- **`Family/ClassSheet.lua`:** `F.ClassSheet(O, host, C, opts)` builds a class's Buffs sheet from
+  its recipe's data, with no per-class layout code:
+  - tracked buffs (`enabledKeys` without `modeKeys`);
+  - a panel per buff with a mode (its Track box, when it appears, its instances with "Edit
+    instances", and the battleground row from `C.bgKeys`);
+  - Thorns' targets (`thornsModes`);
+  - eligible pets, with the buffs pets never take (`C.petFiltered`).
+
+  `opts.extra(col, list)` is the adapter's own rows under it. Buffy uses it for its casting
+  and restock rows until its Casting & Reagents page lands.
+- **`Family/InstancePicker.lua`:** `F.InstancePicker(O, host, C, canvas)`, the dialog for a
+  buff's instances.
+  - It reads `C.instances`, the class's list with its recommendations and notes, never the
+    registry alone.
+  - It stages the choices and writes only the changes, on Save.
+  - Its Escape handler is registered once per picker and answers only while that picker is
+    open, so two addons' pickers coexist.
+
+**The host adds**, with no `FAMILY_API` change (nothing existing changes meaning):
+- `SetConfig(key, value)` and `SetInstance(id, key, on)`. Each is a complete write: the
+  adapter does what it needs after it (Wildly's rebuild, Priestly's `playerChose`).
+- `Stores(key)`: whether the addon saves that key. It's the adapter's own explicit answer,
+  never a truth test on `Get` and never only its defaults table. A control whose key isn't
+  stored is left out: Priestly doesn't store `shadowInBG`, Wildly has no restock.
+- `title` (in each page's title), `scope` (the sentence under it, in the product's words) and
+  optionally `icon` (the header's logo; a standalone may leave it out).
+
+**Each product keeps:**
+- which pages it registers and in what order (Buffy: the overview "Buffy", then
+  "<Class> buffs" for the class being played, then Window);
+- its overview page and every product name and message.
+
+Buffy registers only the current class's sheet: a sheet reads that character's spells.
+
+**Export:** unchanged until a standalone adopts the settings (Codex's simplification). Then
+the exporter gains one opt-in, independent of the recipe selection:
+- a Druid takes `Settings.lua` and `ClassSheet.lua`;
+- a Mage or a Priest also takes `InstancePicker.lua`, besides `Instances.lua` under its
+  existing rule.
+
+**Tests** (`tests/test_class_sheet.lua`): the same files loaded into a second namespace with a
+standalone-shaped host, with Buffy's global removed while they build, checking:
+- keys the host doesn't store have no control;
+- writes reach only that host;
+- Buffy and a Mage-shaped standalone in one client each answer Escape for their own picker.
 
 ## What differs today
 

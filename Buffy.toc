@@ -17,6 +17,9 @@ Family/Family.lua
 Family/Instances.lua
 Family/Druid.lua
 Family/Mage.lua
+Family/Settings.lua
+Family/ClassSheet.lua
+Family/InstancePicker.lua
 Classes/Priest.lua
 BuffyFamily.lua
 BuffyConfig.lua

@@ -245,6 +245,8 @@ F.recipes.MAGE = function(host)
     C.icon = MAGE_ICON
     C.enabledKeys = { intellect = "trackIntellect", amplify = "trackAmplify", dampen = "trackDampen" }
     C.modeKeys = { amplify = "amplifyMode", dampen = "dampenMode" }
+    -- The buffs hunter and warlock pets never take (EligibleMembers), for the settings sheet.
+    C.petFiltered = { intellect = true }
     C.reopenForAura = true
     -- One row per instance in Family/Instances.lua (Buffy #87): the registry holds
     -- identity (key, mapID, category), this file only the Mage's recommendation. A

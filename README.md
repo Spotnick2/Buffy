@@ -36,16 +36,22 @@ other `/buffy` command, returns to your live group. The preview starts only out 
 if you turn it off in combat the live group returns when combat ends. It also opens from a
 minimized window, which minimizes again when the preview ends.
 
-The settings are in **Esc > Options > AddOns > Buffy** (`/buffy config` opens them on the Buffs
-page, in place if Options is already open). They're being split into three pages (#116):
+The settings are in **Esc > Options > AddOns > Buffy** (`/buffy config` opens them on your class's
+buffs page, in place if Options is already open). They're being split into pages (#116):
 
+- **Buffy:** where your settings are saved, whether Buffy follows Glass UI, buttons to show the
+  test window with 5 or 8 groups (and end it), and the commands and clicks.
+- **<Class> buffs** ("Priest buffs" on a Priest): the buffs Buffy tracks; for a buff that only
+  matters sometimes (Shadow Protection, Amplify and Dampen Magic), when it appears, and the
+  instances it's tracked in, picked in a list you can search and filter, with the
+  recommended ones a click away; Thorns' targets; and eligible pets. Buff Duration, the group
+  buffs rule and restocking sit under it, under *More settings*, until they move to their own
+  page.
 - **Window:** show while solo, lock the window, click hints, reagent counts at the foot of the
   window, the member list side, the growth (down keeps the header in place as rows appear, up
   keeps the footer in place), scale and opacity. While Buffy follows Glass UI, Opacity shows a
   lock: Glass UI sets it.
   The page has a picture of the window in your colours, for 5 or 8 groups; it never casts.
-- **Buffs:** for now, every other setting, under *More settings*. They move to the Buffs and
-  Casting & Reagents pages next.
 
 Among them:
 

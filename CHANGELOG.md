@@ -6,7 +6,7 @@
   first is **Window**: visibility, the member list side and growth as dropdowns, scale and opacity
   as sliders with steppers, and a picture of the window in your colours, for 5 or 8 groups. Each
   section's settings sit in a bordered panel, and Opacity shows a lock ("Managed by Glass UI")
-  while Buffy follows Glass UI. The picture's footer counts the reagents your window counts, from your bags. The other settings stay on the Buffs page for now, under "More settings". `/buffy config` (and
+  while Buffy follows Glass UI. The picture's footer counts the reagents your window counts, from your bags. Next to it, the **Buffy** page is now an overview (where settings are saved, Glass UI, a test window with 5 or 8 groups, the commands), and **<Class> buffs** ("Priest buffs") holds the buffs: what is tracked, when a situational buff appears and in which instances (a searchable list with the recommended ones a click away, saved only when you press Save), Thorns' targets and pets. Buff Duration, the group buffs rule and restocking sit under it until their own page. `/buffy config` (and
   Glass UI's Settings button for Buffy) now switches to Buffy in place when Options is already
   open, so a pending change such as a graphics setting waiting for Apply is no longer lost.
 - New: choose when the group buffs that cost a reagent are used (a player's request). Whenever the

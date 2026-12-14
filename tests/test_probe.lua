@@ -181,6 +181,7 @@ WoW.inCombat = false
 -- no GetCurrentCategory (SettingsPanelMixin, Blizzard_SettingsPanel.lua:971): given one here.
 H.check(ForeverProbe.procedures["BuffyProbe/settings"] ~= nil, "the settings procedure is defined")
 H.check(ForeverProbe.procedures["BuffyProbe/look"] ~= nil, "the look procedure is defined")
+H.check(ForeverProbe.procedures["BuffyProbe/buffs"] ~= nil, "the step 2 procedure is defined")
 H.eq((T.settingsPage()), nil, "Options closed: no page")
 rawset(SettingsPanel, "GetCurrentCategory", function() return WoW.settings.current end)
 SlashCmdList.BUFFY("config")

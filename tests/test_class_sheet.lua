@@ -1,0 +1,342 @@
+-- test_class_sheet.lua - the settings layer shared with the standalones (#116 step 2,
+-- docs/FAMILY.md "The shared settings layer"): each class's sheet built from its recipe, the
+-- instance picker (D4), the overview page, and the same Family/ files driven by a
+-- standalone-shaped host, alone and next to Buffy in one client.
+local H = dofile("tests/harness.lua")
+
+local function find(list, pred) for _, v in ipairs(list) do if pred(v) then return v end end end
+local function defOf(B, id) return find(B.class.defs, function(d) return d.id == id end) end
+local function count(t) local n = 0; for _ in pairs(t) do n = n + 1 end; return n end
+
+-- ─── Each class's sheet, from its recipe's data ─────────────────────────────
+
+do
+    local B = H.load("PRIEST")
+    H.openSettings("Buffs")
+    local page = B.Options.pages.Buffs
+    local sheet, c = page.sheet, B.Options.controls
+    H.check(page.header.title:GetText():find(UnitClass("player") .. " buffs", 1, true) ~= nil,
+        "Priest: the sheet's title names the class")
+    H.check(sheet.rows.fort and sheet.rows.spirit, "Priest: Fortitude and Spirit under Tracked buffs")
+    H.eq(sheet.rows.shadow, nil, "Priest: Shadow Protection isn't a plain tracked row")
+    H.eq(sheet.rows.fort.name:GetText(), "Power Word: Fortitude", "Priest: the single's name")
+    H.eq(sheet.rows.fort.sub:GetText(), "Prayer of Fortitude", "Priest: the group form under it")
+    H.check(sheet.rows.fort.icon:GetTexture() ~= nil, "Priest: an icon")
+    local cb = c.trackFort
+    cb:SetChecked(false); cb:GetScript("OnClick")(cb)
+    H.eq(B.Get("trackFort"), false, "Priest: Track writes its key")
+    cb:SetChecked(true); cb:GetScript("OnClick")(cb)
+    local card = sheet.cards.shadow
+    H.check(card ~= nil, "Priest: Shadow Protection has a situational panel")
+    H.eq(card.row.check, nil, "Priest: no Track box (Shadow Protection has no Track key)")
+    local list = H.choices(card.mode)
+    H.eq(table.concat(list, "|"), "Always|When detected on a group member|In selected instances",
+        "Priest: the three modes")
+    H.check(card.bg ~= nil, "Priest: the battleground row (the recipe's bgKeys, stored by Buffy)")
+    card.bg:SetChecked(true); card.bg:GetScript("OnClick")(card.bg)
+    H.eq(B.Get("shadowInBG"), true, "Priest: it writes shadowInBG")
+    H.check(H.pick(card.mode, "Always"), "Priest: pick Always")
+    H.eq(card.summary:IsShown(), false, "Priest: no instance summary unless in instances")
+    H.eq(card.edit:GetParent():IsShown(), false, "Priest: no Edit button either")
+    H.check(H.pick(card.mode, "In selected instances"), "Priest: pick instances")
+    H.eq(B.Get("shadowMode"), "instance", "Priest: the mode written")
+    H.check(card.summary:IsShown() and card.edit:GetParent():IsShown(), "Priest: summary and Edit shown")
+    local raids, dungeons = 0, 0
+    for _, e in ipairs(B.class.instances) do
+        if B.Get("shadowInstances")[e.key] then
+            if e.category == "Raids" then raids = raids + 1 else dungeons = dungeons + 1 end
+        end
+    end
+    local text = card.summary:GetText()
+    H.check(text:find(tostring(raids), 1, true) and text:find(tostring(dungeons) .. " dungeon", 1, true),
+        "Priest: the summary counts the saved choices by category (" .. text .. ")")
+    H.check(sheet.petNote:GetText():find("Power Word: Fortitude", 1, true) ~= nil,
+        "Priest: the pets note names the buffs pets never take")
+    H.check(c.trackPets ~= nil, "Priest: Include eligible pets")
+    H.check(c.buffDuration and c.groupMode and c.groupMinCount and c.autoBuyCandles and c.candleTarget,
+        "Priest: Buffy's casting and restock rows under the sheet until step 3")
+    H.eq(c.groupMinCount:GetParent():IsShown(), B.Get("groupMode") == "min", "Priest: the member count follows the mode")
+    H.check(H.pick(c.groupMode, "Only when enough members need them"), "Priest: pick min")
+    H.eq(B.Get("groupMode"), "min", "Priest: groupMode written")
+    H.check(c.groupMinCount:GetParent():IsShown(), "Priest: the member count shows for min")
+end
+
+do
+    local B = H.load("DRUID")
+    H.openSettings("Buffs")
+    local page = B.Options.pages.Buffs
+    local sheet, c = page.sheet, B.Options.controls
+    H.check(sheet.rows.mark ~= nil, "Druid: Mark of the Wild tracked")
+    H.eq(count(sheet.cards), 1, "Druid: one panel, Thorns")
+    local thorns = sheet.cards.thorns
+    local list = H.choices(thorns.mode)
+    H.eq(#list, 5, "Druid: Thorns' five targets")
+    H.eq(list[1], "Automatic: tanks when assigned, otherwise yourself", "Druid: Automatic first")
+    H.check(H.pick(thorns.mode, "Tanks only"), "Druid: pick Tanks only")
+    H.eq(B.Get("thornsMode"), "tanks", "Druid: thornsMode written")
+    H.eq(page.picker, nil, "Druid: no instance picker (no buff with instances)")
+    local note = sheet.petNote:GetText()
+    H.check(note:find("Mark of the Wild", 1, true) and note:find("Thorns includes pets only with Everyone", 1, true),
+        "Druid: the pets note covers Mark and Thorns")
+    H.check(c.autoBuyGift and c.giftTarget, "Druid: Gift restock rows")
+end
+
+do
+    local B = H.load("MAGE")
+    H.openSettings("Buffs")
+    local page = B.Options.pages.Buffs
+    local sheet, c = page.sheet, B.Options.controls
+    H.check(sheet.rows.intellect ~= nil, "Mage: Arcane Intellect tracked")
+    local amp, damp = sheet.cards.amplify, sheet.cards.dampen
+    H.check(amp and damp, "Mage: two independent situational panels")
+    H.check(amp.row.check ~= nil, "Mage: Amplify has its Track box")
+    H.eq(amp.bg, nil, "Mage: no battleground row")
+    H.check(amp.mode:GetParent():IsShown(), "Mage: Amplify's mode while tracked")
+    amp.row.check:SetChecked(false); amp.row.check:GetScript("OnClick")(amp.row.check)
+    H.eq(B.Get("trackAmplify"), false, "Mage: Track writes")
+    H.eq(amp.mode:GetParent():IsShown(), false, "Mage: untracked, its mode rows hide")
+    H.check(damp.mode:GetParent():IsShown(), "Mage: Dampen's stay")
+    amp.row.check:SetChecked(true); amp.row.check:GetScript("OnClick")(amp.row.check)
+    H.check(amp.mode:GetParent():IsShown(), "Mage: tracked again, back")
+    H.check(c.autoBuyPowder and c.powderTarget, "Mage: Arcane Powder restock rows")
+end
+
+-- ─── The instance picker (D4) ───────────────────────────────────────────────
+
+do
+    local B = H.load("MAGE")
+    H.openSettings("Buffs")
+    local page = B.Options.pages.Buffs
+    local picker = page.picker
+    local dampen = defOf(B, "dampen")
+    H.check(picker ~= nil, "a picker for the Mage")
+    H.eq(picker.escape, true, "it registered its Escape handler")
+    H.eq(#WoW.escHandlers, 1, "once")
+    B.SetConfig("dampenMode", "instance")
+    page.Relayout()
+    local writes = {}
+    local realSet = B.SetInstance
+    B.SetInstance = function(id, key, on) writes[#writes + 1] = id .. ":" .. key .. "=" .. tostring(on); realSet(id, key, on) end
+
+    local card = page.sheet.cards.dampen
+    card.edit:GetScript("OnClick")(card.edit)
+    H.check(picker.frame:IsShown(), "Edit instances opens it")
+    H.eq(picker.def, dampen, "for that buff")
+    H.eq(picker.title:GetText(), "Dampen Magic", "titled with the spell")
+    local saved = B.Get("dampenInstances")
+    local n = 0
+    for _, e in ipairs(B.class.instances) do if saved[e.key] then n = n + 1 end end
+    H.eq(picker.count:GetText(), n .. " of " .. #B.class.instances .. " instances selected", "the count from the saved choices")
+    H.eq(#picker.shown, #B.class.instances, "All: every instance")
+    local raids = 0
+    for _, e in ipairs(B.class.instances) do if e.category == "Raids" then raids = raids + 1 end end
+    H.eq(picker.headings[1]:GetText(), "Raids (" .. raids .. ")", "the Raids heading counts the data")
+    picker.SetFilter("Raids")
+    H.eq(#picker.shown, raids, "Raids only")
+    for _, row in ipairs(picker.shown) do H.eq(row.entry.category, "Raids", "a raid row: " .. row.entry.key) end
+    picker.SetFilter("all")
+    picker.search:SetText("STRAT")
+    picker.search:GetScript("OnTextChanged")(picker.search)
+    H.eq(#picker.shown, 1, "search is case-insensitive, on the label")
+    H.eq(picker.shown[1].entry.key, "Stratholme", "found Stratholme")
+    -- The row's note is the class's own (C.instances, not the registry: Codex F1).
+    local row = picker.shown[1]
+    row:GetScript("OnEnter")(row)
+    H.check(GameTooltip:IsShown(), "the row's encounter note")
+    row:GetScript("OnLeave")(row)
+    picker.search:SetText("")
+    picker.search:GetScript("OnTextChanged")(picker.search)
+
+    -- Staged only: a click changes the stage, nothing is written before Save.
+    local before = saved.Stratholme == true
+    local strat = find(picker.shown, function(r) return r.entry.key == "Stratholme" end)
+    strat:SetChecked(not before); strat:GetScript("OnClick")(strat)
+    H.eq(#writes, 0, "a tick writes nothing")
+    H.eq(B.Get("dampenInstances").Stratholme == true, before, "and the saved choice is unchanged")
+    picker.SetFilter("selected")
+    for _, r in ipairs(picker.shown) do H.eq(picker.stage[r.entry.key], true, "Selected shows ticked ones") end
+    picker.SetFilter("all")
+
+    -- Cancel discards.
+    picker.cancelButton:GetScript("OnClick")(picker.cancelButton)
+    H.eq(picker.frame:IsShown(), false, "Cancel closes")
+    H.eq(#writes, 0, "and writes nothing")
+    H.eq(picker.stage, nil, "the stage is gone")
+
+    -- Use recommended stages the class's recommendation, an explicit false included.
+    local rowsMade = #picker.rows
+    picker.Open(dampen)
+    H.eq(#picker.rows, rowsMade, "reopening reuses the pooled rows")
+    for _, e in ipairs(B.class.instances) do picker.stage[e.key] = not (e.dampen == true) end
+    picker.UseRecommended()
+    local wrong = {}
+    for _, e in ipairs(B.class.instances) do
+        if picker.stage[e.key] ~= (e.dampen == true) then wrong[#wrong + 1] = e.key end
+    end
+    H.eq(table.concat(wrong, ", "), "", "Use recommended stages each instance's recommendation")
+    -- Save writes only what differs from the saved choices, over the whole list.
+    for _, e in ipairs(B.class.instances) do B.SetInstance("dampen", e.key, e.dampen == true) end
+    writes = {}
+    picker.stage.Stratholme = not picker.stage.Stratholme
+    picker.SetFilter("Raids")   -- Stratholme is hidden by the filter, and still saved
+    picker.saveButton:GetScript("OnClick")(picker.saveButton)
+    H.eq(#writes, 1, "Save writes the one change, hidden by the filter or not")
+    H.eq(writes[1], "dampen:Stratholme=" .. tostring(not (find(B.class.instances, function(e)
+        return e.key == "Stratholme" end).dampen == true)), "the key, through SetInstance")
+    H.eq(picker.frame:IsShown(), false, "and closes")
+    H.check(card.summary:GetText():find("selected", 1, true) ~= nil, "the panel's summary follows")
+
+    -- Escape closes the picker only while it's open; the canvas hiding discards it.
+    H.eq(WoW.pressEscape(), nil, "Escape with the picker closed: not ours")
+    picker.Open(dampen)
+    H.eq(WoW.pressEscape(), 1, "Escape with it open: handled")
+    H.eq(picker.frame:IsShown(), false, "closed")
+    picker.Open(dampen)
+    writes = {}
+    picker.stage.Stratholme = not picker.stage.Stratholme
+    H.openSettings("Window")
+    H.eq(picker.frame:IsShown(), false, "another page closes it")
+    H.eq(picker.stage, nil, "discarding the stage")
+    H.eq(#writes, 0, "writing nothing")
+    H.openSettings("Buffs")
+    H.eq(picker.frame:IsShown(), false, "and coming back doesn't bring it back")
+    B.SetInstance = realSet
+end
+
+-- ─── The overview ───────────────────────────────────────────────────────────
+
+do
+    local B = H.load("PRIEST")
+    H.openSettings("Buffy")
+    local page = B.Options.pages.Buffy
+    H.check(page:IsVisible() and page.built, "the overview builds")
+    H.check(page.scopeText:GetText():find("shared by every", 1, true) ~= nil, "it says where settings are saved")
+    H.check(page.lookText:GetText():find("Buffy's own", 1, true) ~= nil, "and the look, not following Glass UI")
+    local show5, show8, off = page.testButtons[1], page.testButtons[2], page.testButtons[3]
+    H.eq(off:IsEnabled(), false, "nothing to end yet")
+    show5:GetScript("OnClick")(show5)
+    H.eq(B.previewActive, true, "Show 5 groups starts the test window")
+    H.eq(off:IsEnabled(), true, "which can be ended here")
+    off:GetScript("OnClick")(off)
+    H.eq(B.previewActive, nil, "and ends")
+    WoW.combat = true
+    WoW.dispatch("PLAYER_REGEN_DISABLED")
+    H.eq(show8:IsEnabled(), false, "in combat the test buttons are off")
+    show8:GetScript("OnClick")(show8)
+    H.eq(B.previewActive, nil, "and start nothing")
+    WoW.combat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    H.eq(show8:IsEnabled(), true, "back after combat")
+end
+
+-- ─── A standalone's host, on the same Family/ files ─────────────────────────
+-- What a standalone would load: the Family/ files in its own namespace, with Buffy's global
+-- gone while they load and build, so a read of Buffy fails.
+
+local function standalone(files, token, stores)
+    local ns = {}
+    for _, file in ipairs(files) do assert(loadfile(file))("Standalone", ns) end
+    local store, writes = {}, {}
+    for k, v in pairs(stores) do store[k] = v end
+    local host = {
+        Get = function(key) return store[key] end,
+        SetConfig = function(key, value) store[key] = value; writes[#writes + 1] = key end,
+        SetInstance = function(id, key, on)
+            store[id .. "Instances"][key] = on; writes[#writes + 1] = id .. "Instances/" .. key
+        end,
+        Stores = function(key) return store[key] ~= nil end,
+        IsBuffEnabled = function() return true end,
+        title = "Standalone",
+        scope = "Settings for this character.",
+    }
+    host.API = Buffy and Buffy.API
+    local C = ns.family.recipes[token](host)
+    local O = ns.family.Settings(host)
+    return { ns = ns, host = host, store = store, writes = writes, C = C, O = O }
+end
+
+local DRUID_FILES = { "Family/Family.lua", "Family/Druid.lua", "Family/Settings.lua", "Family/ClassSheet.lua" }
+local MAGE_FILES = { "Family/Family.lua", "Family/Instances.lua", "Family/Mage.lua", "Family/Settings.lua",
+    "Family/ClassSheet.lua", "Family/InstancePicker.lua" }
+
+do
+    local B = H.load("DRUID")
+    local api = B.API
+    local before = B.Get("thornsMode")
+    -- Wildly's keys (Codex F2): trackMark, thornsMode, trackPets. No restock, no reagents.
+    local saved = Buffy
+    Buffy = nil
+    local s = standalone(DRUID_FILES, "DRUID", { trackMark = true, thornsMode = "default", trackPets = true })
+    s.host.API = api
+    local page = s.O.NewPage("Druid", s.ns.family.ClassSheet(s.O, s.host, s.C), { noClass = true })
+    local cat = Settings.RegisterCanvasLayoutCategory(page, "Standalone")
+    SettingsPanel:Show()
+    local ok, err = pcall(SettingsPanel.SelectCategory, SettingsPanel, cat)
+    WoW.flushTimers()
+    Buffy = saved
+    H.check(ok, "the standalone's sheet builds without Buffy: " .. tostring(err))
+    H.check(page.built, "built")
+    H.eq(page.header.title:GetText(), "Standalone \226\128\147 Druid", "titled with the standalone's name")
+    H.eq(page.header.sub:GetText(), "Settings for this character.", "in its own words")
+    local c = s.O.controls
+    H.check(c.trackMark and c.thornsMode and c.trackPets, "the keys it stores have their controls")
+    H.eq(c.autoBuyGift, nil, "no restock: it doesn't store it")
+    H.eq(c.buffDuration, nil, "no Buffy-only rows")
+    H.check(B.Options.controls ~= c, "its controls aren't Buffy's")
+    H.check(H.pick(c.thornsMode, "Everyone"), "pick Everyone")
+    H.eq(s.store.thornsMode, "everyone", "written to the standalone's store")
+    H.eq(s.writes[#s.writes], "thornsMode", "through its SetConfig")
+    H.eq(B.Get("thornsMode"), before, "Buffy's profile untouched")
+    H.eq(page:GetName(), nil, "no global frame name")
+end
+
+-- Buffy and a Mage-shaped standalone in one client: two pickers, two Escape handlers, each
+-- answering for its own; no write crosses over (Codex F6).
+do
+    local B = H.load("MAGE")
+    local api = B.API
+    H.openSettings("Buffs")
+    local buffyPicker = B.Options.pages.Buffs.picker
+    local saved = Buffy
+    Buffy = nil
+    -- Magely's keys, less trackAmplify: a key the host doesn't store gets no control (Codex F3).
+    local stores = { trackIntellect = true, trackDampen = true,
+        amplifyMode = "instance", dampenMode = "instance", trackPets = true,
+        amplifyInstances = {}, dampenInstances = {} }
+    local s = standalone(MAGE_FILES, "MAGE", stores)
+    s.host.API = api
+    local page
+    page = s.O.NewPage("Mage", function(pg, content)
+        pg.picker = s.ns.family.InstancePicker(s.O, s.host, s.C, pg)
+        return s.ns.family.ClassSheet(s.O, s.host, s.C, { picker = pg.picker })(pg, content)
+    end, { noClass = true })
+    local cat = Settings.RegisterCanvasLayoutCategory(page, "Standalone")
+    SettingsPanel:SelectCategory(cat)
+    WoW.flushTimers()
+    Buffy = saved
+    local theirs = page.picker
+    H.check(theirs ~= nil and theirs ~= buffyPicker, "the standalone has its own picker")
+    H.eq(#WoW.escHandlers, 2, "two Escape handlers, one each")
+    local amp = page.sheet.cards.amplify
+    H.check(amp ~= nil and amp.row.check == nil, "no Track box for a key the host doesn't store")
+    H.check(page.sheet.cards.dampen.row.check ~= nil, "one for a key it does")
+    H.eq(s.O.controls.trackAmplify, nil, "and no control registered for it")
+    local dampen = find(s.C.defs, function(d) return d.id == "dampen" end)
+    theirs.Open(dampen)
+    H.eq(WoW.pressEscape(), 2, "Escape: Buffy's passes, the standalone's handles it")
+    H.eq(theirs.frame:IsShown(), false, "the standalone's picker closed")
+    theirs.Open(dampen)
+    theirs.stage.Stratholme = true
+    local buffyBefore = B.Get("dampenInstances").Stratholme
+    theirs.Save()
+    H.eq(s.store.dampenInstances.Stratholme, true, "its Save writes its store")
+    H.eq(B.Get("dampenInstances").Stratholme, buffyBefore, "and not Buffy's")
+    H.openSettings("Buffs")
+    H.eq(page:IsShown(), false, "Buffy's sheet shown, the standalone's hidden")
+    buffyPicker.Open(defOf(B, "dampen"))
+    H.eq(WoW.pressEscape(), 1, "Escape: Buffy's handles its own")
+    H.eq(buffyPicker.frame:IsShown(), false, "closed")
+    H.eq(WoW.pressEscape(), nil, "with both closed, Escape is the game's")
+end
+
+H.done("class sheet")

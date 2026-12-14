@@ -234,6 +234,8 @@ F.recipes.DRUID = function(host)
     C.icon = DRUID_ICON
     C.enabledKeys = { mark = "trackMark" }
     C.modeKeys = {}
+    -- The buffs hunter and warlock pets never take (MembersFor), for the settings sheet.
+    C.petFiltered = { mark = true }
     C.thornsModes = { unpack(THORNS_MODES) }
     C.effectiveMode, C.isTank = EffectiveMode, IsTank
     C.instances = {}

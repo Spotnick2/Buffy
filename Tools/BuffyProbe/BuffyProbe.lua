@@ -9,6 +9,8 @@
 --   /fp steps bf settings the settings pages, step 1 (#116): navigation keeps a pending Options
 --                         change, /buffy config lands on Buffs in place, the Window page's controls
 --   /fp steps bf look     the Window page's polished look (#117): panels, the picture, the lock
+--   /fp steps bf buffs    the settings pages, step 2 (#116): the overview, the class sheet, the
+--                         instance picker (Escape in and out of combat), the test window buttons
 --
 -- Read-only towards Buffy, apart from the /buffy commands a step runs on the owner's click
 -- (help, show, test 5|8|off): the same commands the owner would type. It never touches
@@ -560,6 +562,57 @@ Probe:Steps("look", {
       screenshot = "preview 8 look" },
     { text = "Open Buffy > Buffs. Does it still show its settings as before, scrolling when it's long?",
       ask = true },
+    { text = "Type /reload (or press Reload now) to save the results.", reload = true },
+})
+
+-- ─── #116 step 2: the overview, the class sheet and the instance picker ────
+-- The instance steps are for a Priest or a Mage; a Druid has no buff with instances and skips them.
+Probe:Steps("buffs", {
+    rev = 1,
+    title = "Buffy's settings pages, step 2 (#116)",
+    { text = "Out of combat. Open Esc > Options > Graphics and change one setting that waits for Apply "
+          .. "(any slider), without pressing Apply. Then press Next." },
+    { text = "In the same window, open AddOns > Buffy. Does it show the overview (\"Where settings are "
+          .. "saved\", \"Test window\", \"Commands and clicks\"), not a blank page?", ask = true,
+      screenshot = "overview" },
+    { text = "Under Buffy, is the next page named for your class (\"Priest buffs\", \"Mage buffs\", ...)? "
+          .. "Click it, then Window, then Buffy again: does each show its own page, never a blank one?",
+      ask = true },
+    { text = "With Options still open, press Run: it runs /buffy config.", button = "Run /buffy config",
+      run = function() local ok = buffyCmd("config"); return ok, (settingsPage()) end,
+      check = function()
+          local page, detail = settingsPage()
+          return page == "Buffs", "page " .. show(detail, true)
+      end },
+    { text = "Back on Graphics: is your change still pending (the value changed, Apply still lit)?",
+      ask = true },
+    { text = "Done with the pending change: set your graphics setting back (or press Close and discard "
+          .. "it), and reopen Esc > Options > AddOns > Buffy. Then press Next." },
+    { text = "On the Buffy page, press \"Show 5 groups\". Does the test window appear with 5 sample groups, "
+          .. "and can you see it (not hidden behind Options)?", ask = true, screenshot = "test window" },
+    { text = "Press \"End test window\". Does the window go back to your live group (or hide, solo)?",
+      ask = true },
+    { text = "Open your class's buffs page. Tracked buffs with their icons and Track boxes, a panel for "
+          .. "each buff that only matters sometimes (or Thorns' targets on a Druid), Targets, and More "
+          .. "settings at the bottom: all there and readable?", ask = true, screenshot = "class sheet" },
+    { text = "Priest or Mage (a Druid skips this): set a buff's \"Appears\" to \"In selected instances\". "
+          .. "Do \"N raids and M dungeons selected\" and an \"Edit instances\" button appear? Click it: "
+          .. "does a list open with the spell's name, a count, Raids and Dungeons side by side?",
+      ask = true, screenshot = "instance picker" },
+    { text = "In the list: type \"strat\" in the search box, then clear it; click Raids, Dungeons, "
+          .. "Selected, All. Does the list follow each time? Hover an instance: a note about it?",
+      ask = true },
+    { text = "Tick or untick one instance, then press Escape. Does only the list close (Options stays "
+          .. "open), with the raids and dungeons count unchanged?", ask = true },
+    { text = "Edit instances again, press \"Use recommended\", then Save. Does the count under the "
+          .. "buff change to the recommended choice?", ask = true },
+    { text = "Close Options and enter combat (a training dummy or a mob).", timeout = 600,
+      wait = function() if combatState() then return true end; return false, "not in combat yet" end },
+    { text = "In combat: open Esc > Options > AddOns > Buffy. Are the Show 5 / Show 8 buttons greyed? "
+          .. "Then (Priest or Mage) open your class's buffs page, Edit instances, and press Escape: "
+          .. "does only the list close, with no error?", ask = true },
+    { text = "Leave combat.", timeout = 600,
+      wait = function() if not combatState() then return true end; return false, "still in combat" end },
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },
 })
 

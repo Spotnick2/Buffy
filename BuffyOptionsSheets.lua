@@ -431,148 +431,44 @@ function O.BuildWindowPage()
 end
 
 ------------------------------------------------------------
--- The Buffs page, for now: "More settings", the earlier page's builders
+-- Buffy's own rows under the class sheet, until step 3 (#116)
 ------------------------------------------------------------
--- Fixed-width and positioned top-down, as the single page was. They go when the Buffs and
--- Casting & Reagents pages land (#116).
-local function MakeDesc(parent, y, text, indent)
-    local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", indent or 0, y.v)
-    fs:SetWidth(460)
-    fs:SetJustifyH("LEFT")
-    fs:SetText(text)
-    local height = fs:GetStringHeight()
-    y.v = y.v - math.max(28, type(height) == "number" and height or 28) - 6
-    return fs
-end
-local function Check(parent, y, label, get, set)
-    local cb = CreateFrame("CheckButton", nil, parent)
-    cb:SetSize(24, 24)
-    cb:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y.v)
-    cb:SetNormalTexture("Interface\\Buttons\\UI-CheckBox-Up")
-    cb:SetPushedTexture("Interface\\Buttons\\UI-CheckBox-Down")
-    cb:SetHighlightTexture("Interface\\Buttons\\UI-CheckBox-Highlight")
-    cb:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
-    local fs = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    fs:SetPoint("LEFT", cb, "RIGHT", 4, 0)
-    fs:SetText(label)
-    cb:SetScript("OnClick", function(self) set(self:GetChecked() == true) end)
-    cb:SetScript("OnShow", function(self) self:SetChecked(get()) end)
-    cb:SetChecked(get())
-    y.v = y.v - 28
-    return cb
-end
-local function Choices(parent, y, label, key, choices)
-    MakeDesc(parent, y, label)
-    local controls = {}
-    for _, choice in ipairs(choices) do
-        local value = choice[1]
-        local cb = Check(parent, y, choice[2], function() return B.Get(key) == value end, function()
-            B.SetConfig(key, value)
-            for k, control in pairs(controls) do control:SetChecked(k == value) end
-        end)
-        controls[value] = cb
-    end
-end
--- A number: the shared stepper slider, placed at y.
-local function Number(parent, y, key, label, opt)
-    local col = O.Column(parent)
-    local s = O.Slider(col, key, label, opt)
-    col.frame:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, y.v)
-    col:Layout(460)
-    y.v = y.v - 38
-    return s
-end
+-- Casting and restock: Buffy's host settings, not class data, so they stay out of
+-- Family/ClassSheet.lua (Codex F5). Step 3 moves them to the Casting & Reagents page.
+local CASTING_TIP = "As in PallyPower. Off: a group buff row's left click always casts the group spell, "
+    .. "unless \"Group buffs\" says otherwise, so you can recast it at will, for a reagent each time. On: "
+    .. "only when someone is missing the buff or its group form has under 10 minutes left. Solo, the "
+    .. "left click casts the single spell either way, except Shadow Protection, whose 20-minute Prayer it "
+    .. "can still cast for a candle when \"Group buffs\" allows it."
+local MIN_TIP = "With \"Only when enough members need them\": below this many, the left click casts the "
+    .. "single buff instead, without a reagent. Only members in range of the group spell whose buffs can be "
+    .. "read count, when they are missing the buff, have under 10 minutes of it left (single or group), or, "
+    .. "for Shadow Protection, only have the shorter single."
 
-local function BuildMoreSettings(content)
-    local controls, numbers = O.controls, {}
-    local y = { v = -4 }
-    local col = O.Column(content)
+function O.MoreSettings(col, list)
+    local whole = function(v) return tostring(math.floor(v + 0.5)) end
     O.Section(col, "More settings")
-    col.frame:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
-    col:Layout(480)
-    y.v = y.v - 34
-    MakeDesc(content, y, "These move to the Buffs and Casting & Reagents pages in the next steps of the "
-        .. "settings redesign. The window's own settings are on the Window page.")
-    controls.trackPets = Check(content, y, "Track eligible pets",
-        function() return B.Get("trackPets") end, function(v) B.SetConfig("trackPets", v) end)
-    controls.buffDuration = Check(content, y, "Buff Duration: group buffs only when needed",
-        function() return B.Get("buffDuration") == true end, function(v) B.SetConfig("buffDuration", v) end)
-    MakeDesc(content, y, "As in PallyPower. Off: a group buff row's left click always casts the group spell, unless the group buffs setting below says otherwise, so you can recast it at will, for a reagent each time. On: only when someone is missing the buff or its group form has under 10 minutes left. Solo, the left click casts the single spell either way, except Shadow Protection, whose 20-minute Prayer it can still cast for a candle when the group buffs setting allows it.")
-    Choices(content, y, "Group buffs (they cost a reagent)", "groupMode", {
+    local box = O.Group(col)
+    O.Desc(box, "These move to the Casting & Reagents page in the next step of the settings redesign.",
+        { separator = false })
+    list[#list + 1] = O.Check(box, "buffDuration", "Buff Duration: group buffs only when needed",
+        { tooltip = CASTING_TIP })
+    local function relayout() if O.pages.Buffs then O.pages.Buffs.Relayout() end end
+    list[#list + 1] = O.Dropdown(box, "groupMode", "Group buffs", {
         { "always", "Whenever the left click would cast them" },
         { "never", "Never: single buffs only" },
         { "min", "Only when enough members need them" },
-    })
-    MakeDesc(content, y, "In combat, a change to this or to Buff Duration reaches the buttons only after the fight: the game keeps the spell a button held when combat started.")
-    local whole = function(v) return tostring(math.floor(v + 0.5)) end
-    numbers[#numbers + 1] = Number(content, y, "groupMinCount", "Members who must need it",
-        { min = 1, max = 40, steps = 39, default = 3, format = whole })
-    MakeDesc(content, y, "With \"Only when enough members need them\": below this many, the left click casts the single buff instead, without a reagent. Only members in range of the group spell whose buffs can be read count, when they are missing the buff, have under 10 minutes of it left (single or group), or, for Shadow Protection, only have the shorter single.")
+    }, { width = 240, onChange = relayout,
+        tooltip = "They cost a reagent. In combat, a change to this or to Buff Duration reaches the "
+            .. "buttons only after the fight: the game keeps the spell a button held when combat started." })
+    list[#list + 1] = O.Slider(box, "groupMinCount", "Members who must need it",
+        { min = 1, max = 40, steps = 39, default = 3, format = whole,
+          shown = function() return B.Get("groupMode") == "min" end })
+    O.Desc(box, MIN_TIP, { shown = function() return B.Get("groupMode") == "min" end })
     local restock = B.class.restock
     if restock then
-        controls[restock.enabledKey] = Check(content, y, restock.label,
-            function() return B.Get(restock.enabledKey) == true end,
-            function(v) B.SetConfig(restock.enabledKey, v) end)
-        numbers[#numbers + 1] = Number(content, y, restock.targetKey, restock.targetLabel,
+        list[#list + 1] = O.Check(box, restock.enabledKey, restock.label)
+        list[#list + 1] = O.Slider(box, restock.targetKey, restock.targetLabel,
             { min = 1, max = 200, steps = 199, default = 80, format = whole })
     end
-    for _, def in ipairs(B.class.defs) do
-        local key = B.class.enabledKeys[def.id]
-        if key then
-            controls[key] = Check(content, y, "Track " .. def.sngl,
-                function() return B.Get(key) end, function(v) B.SetConfig(key, v) end)
-        end
-        local modeKey = B.class.modeKeys[def.id]
-        if modeKey then
-            Choices(content, y, def.sngl .. " appears", modeKey, {
-                { "always", "Always" }, { "detect", "When detected on a group member" }, { "instance", "In selected instances" },
-            })
-            if B.classToken == "PRIEST" and def.id == "shadow" then
-                controls.shadowInBG = Check(content, y, "Always show Shadow Protection in battlegrounds",
-                    function() return B.Get("shadowInBG") == true end,
-                    function(v) B.SetConfig("shadowInBG", v) end)
-            end
-        end
-    end
-    if B.class.thornsModes then
-        Choices(content, y, "Thorns targets", "thornsMode", {
-            { "default", "Automatic: tanks when assigned, otherwise yourself" },
-            { "tanks", "Tanks only" }, { "self", "Yourself" },
-            { "everyone", "Everyone (pets if Track eligible pets is on)" }, { "disabled", "Disabled" },
-        })
-    end
-    for _, def in ipairs(B.class.defs) do
-        if B.class.modeKeys[def.id] then
-            local id = def.id
-            MakeDesc(content, y, def.sngl .. " - selected instances")
-            for _, entry in ipairs(B.class.instances) do
-                -- The saved choice lives under entry.key; the label is display only (#87).
-                local key, label = entry.key, entry.label or entry.key
-                local cb = Check(content, y, label, function() return B.Get(id .. "Instances")[key] end,
-                    function(v) B.SetInstance(id, key, v) end)
-                cb.label = label
-                controls[id .. "Instances/" .. key] = cb
-                local tip = entry.tooltip
-                if tip then
-                    cb:SetScript("OnEnter", function(self)
-                        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                        GameTooltip:SetText(label)
-                        GameTooltip:AddLine(tip, 1, 1, 1, true)
-                        GameTooltip:Show()
-                    end)
-                    cb:SetScript("OnLeave", function() GameTooltip:Hide() end)
-                end
-            end
-        end
-    end
-    return -y.v + 20, numbers
-end
-
-function O.BuildBuffsPage()
-    return O.NewPage("Buffs", function(page, content)
-        local height, numbers = BuildMoreSettings(content)
-        function page.Refresh() O.RefreshControls(numbers) end
-        return function() return height end
-    end)
 end

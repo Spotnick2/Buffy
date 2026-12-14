@@ -29,32 +29,38 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     local O = B.Options
     local S = WoW.settings
 
-    -- Registration: "Buffy", then "Buffs" and "Window" under it; Buffy and Buffs share a canvas.
+    -- Registration: "Buffy" (the overview), then the class sheet and "Window" under it, each its
+    -- own canvas (#116 step 2: the overview no longer shows the Buffs content).
+    local sheetName = UnitClass("player") .. " buffs"
     H.eq(#S.categories, 3, class .. ": three categories")
     H.eq(S.categories[1].name, "Buffy", class .. ": the parent first")
-    H.eq(S.categories[2].name, "Buffs", class .. ": then Buffs")
+    H.eq(S.categories[2].name, sheetName, class .. ": then the class sheet, named for the class")
     H.eq(S.categories[3].name, "Window", class .. ": then Window")
-    H.eq(S.Buffs.parent, S.Buffy, class .. ": Buffs is Buffy's child")
+    H.eq(O.categories.Buffs, S.categories[2], class .. ": kept as Buffs inside Buffy")
+    H.eq(O.categories.Buffs.parent, S.Buffy, class .. ": the class sheet is Buffy's child")
     H.eq(S.Window.parent, S.Buffy, class .. ": Window is Buffy's child")
-    H.eq(S.Buffy.frame, S.Buffs.frame, class .. ": Buffy shows the Buffs canvas, no redirect")
-    H.eq(B.optionsPanel, O.pages.Buffs, class .. ": optionsPanel is the Buffs canvas")
-    -- Hidden at creation, so the first visit builds (no blank page).
-    H.eq(O.pages.Buffs:IsShown(), false, class .. ": Buffs hidden at creation")
-    H.eq(O.pages.Window:IsShown(), false, class .. ": Window hidden at creation")
-    H.eq(O.pages.Buffs.built, nil, class .. ": nothing built before a visit")
+    H.eq(S.Buffy.frame, O.pages.Buffy, class .. ": Buffy shows the overview")
+    H.check(S.Buffy.frame ~= O.categories.Buffs.frame, class .. ": not the class sheet's canvas")
+    H.eq(B.optionsPanel, O.pages.Buffs, class .. ": optionsPanel is the class sheet")
+    for _, key in ipairs({ "Buffy", "Buffs", "Window" }) do
+        H.eq(O.pages[key]:IsShown(), false, class .. ": " .. key .. " hidden at creation")
+        H.eq(O.pages[key].built, nil, class .. ": " .. key .. " not built before a visit")
+        H.eq(O.pages[key]:GetName(), nil, class .. ": " .. key .. "'s canvas has no global name")
+    end
 
-    -- Buffy, then Buffs: the same frame, built once, shown both times.
+    -- Each page shows its own canvas, built on its first visit, and a revisit creates nothing.
     H.openSettings("Buffy")
-    H.check(O.pages.Buffs:IsVisible() and O.pages.Buffs.built, class .. ": Buffy shows the Buffs page, built")
-    local made = frames()
+    H.check(O.pages.Buffy:IsVisible() and O.pages.Buffy.built, class .. ": Buffy shows the overview, built")
+    H.eq(O.pages.Buffs.built, nil, class .. ": the class sheet waits for its own visit")
     H.openSettings("Buffs")
-    H.check(O.pages.Buffs:IsVisible(), class .. ": Buffs shows it too")
-    H.eq(frames(), made, class .. ": switching Buffy to Buffs creates nothing")
+    H.check(O.pages.Buffs:IsVisible() and O.pages.Buffs.built, class .. ": the class sheet shown and built")
+    H.eq(O.pages.Buffy:IsVisible(), false, class .. ": the overview hidden")
     H.openSettings("Window")
     H.check(O.pages.Window:IsVisible() and O.pages.Window.built, class .. ": Window shown and built")
-    H.eq(O.pages.Buffs:IsVisible(), false, class .. ": Buffs hidden when Window shows")
-    made = frames()
+    H.eq(O.pages.Buffs:IsVisible(), false, class .. ": the class sheet hidden when Window shows")
+    local made = frames()
     H.closeSettings()
+    H.openSettings("Buffy")
     H.openSettings("Buffs")
     H.openSettings("Window")
     H.eq(frames(), made, class .. ": showing the pages again creates nothing")
@@ -64,13 +70,13 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     local selected = #S.selected
     B.OpenConfig()
     H.eq(S.wipes, 0, class .. ": /buffy config with Settings open keeps its pending changes")
-    H.eq(S.selected[#S.selected], S.Buffs, class .. ": it selects Buffs in place")
+    H.eq(S.selected[#S.selected], O.categories.Buffs, class .. ": it selects the class sheet in place")
     H.eq(#S.selected, selected + 1, class .. ": once")
     H.check(O.pages.Buffs:IsVisible(), class .. ": Buffs shown")
     H.closeSettings()
     B.OpenConfig()
     H.eq(S.wipes, 1, class .. ": with Settings closed it opens the panel")
-    H.eq(WoW.settingsOpenedTo, S.Buffs:GetID(), class .. ": on the Buffs page")
+    H.eq(WoW.settingsOpenedTo, O.categories.Buffs:GetID(), class .. ": on the class sheet")
     H.check(O.pages.Buffs:IsVisible(), class .. ": Buffs shown after opening")
     H.closeSettings()
 

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Changed: the left click on a group buff row (Prayer of Fortitude, Arcane Brilliance, Gift of the
+  Wild, ...) now always casts the group spell in a group, so you can recast it whenever you like,
+  as with PallyPower. Each cast spends a reagent. The new "Buff Duration" option, off by
+  default, goes back to casting only when someone is missing the buff or the group buff has under
+  10 minutes left. Solo, the left click now casts the single spell: on Forever both last an hour,
+  so the group spell only cost a reagent and twice the mana (LibGroupBuffs r44).
+- With "Buff Duration" on, the left click also offers Prayer of Shadow Protection (20 minutes) when
+  the group only has the single Shadow Protection (10 minutes). It's the only group buff that
+  outlasts its single; for the others, someone with the single counts as buffed.
 - Buffy's Mage rules, and when Amplify Magic, Dampen Magic and Shadow Protection show, are now code
   Buffy shares with Magely, which takes it in its next update. Nothing changes in game, and your
   settings are kept (Magely #92).

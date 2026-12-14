@@ -199,6 +199,28 @@ layout version 4). The owner ran the preview at both sizes on a minimizable wind
 ("it works"). Bugsy was not read: the game went down for maintenance before that session was
 saved. The client build wasn't recorded. The pin bump to r42 (#84) changes nothing else.
 
+## Group form rules and Buff Duration, LibGroupBuffs d4433ab = r44 (LibGroupBuffs #121, #123), 2026-12-13
+
+Run by the owner, on Buffy main 537bc5e with the library from the LibGroupBuffs session's PR
+builds (deployed by that session):
+- **22c7e0f (r43's PR, #122):** in a party of two holding only the single Power Word: Fortitude,
+  the Prayer row's left click cast Prayer of Fortitude (both at 59:52, candles from 16 to 15),
+  then read "nothing to buff".
+- **6e61a5a (r44's PR, #124):** solo, the left click cast Power Word: Fortitude; in a party, it
+  cast Prayer of Fortitude ("it works"). Bugsy had no problem from `AddOns/Buffy/` in either
+  account's last two sessions (SPOTNICK2 written 22:26, session 342; SPOTNICK3 21:49, session
+  816).
+
+That check also corrected #121's premise: on Forever, Power Word: Fortitude, Divine Spirit, Arcane
+Intellect and Mark of the Wild last an hour, as their group forms do (the owner's tooltips, and
+SpellDuration at 71346). Only Prayer of Shadow Protection outlasts its single, 20 minutes to 10,
+hence `grpDuration = 1200` on the Priest's shadow def.
+
+r44 is 094a6c1 (Codex's two fixes on 6e61a5a: solo is checked again at click time, and the refresh
+aims at the lowest group form) plus 1acf8ce (the upgrade aims at a single holder in range). Not
+re-checked in game: those two fixes, the Buff Duration option turned on, and the Shadow
+Protection upgrade.
+
 ## Instance IDs (#87), 2026-12-10
 
 "In selected instances" matches by map ID, the 8th value of `GetInstanceInfo()`, from

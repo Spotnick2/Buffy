@@ -155,6 +155,9 @@ local function BuildPanel()
         panel.controls[key] = Check(content, y, opt[2], function() return B.Get(key) end,
             function(v) B.SetConfig(key, v) end)
     end
+    panel.controls.buffDuration = Check(content, y, "Buff Duration: group buffs only when needed",
+        function() return B.Get("buffDuration") == true end, function(v) B.SetConfig("buffDuration", v) end)
+    MakeDesc(content, y, "As in PallyPower. Off: a group buff row's left click always casts the group spell, so you can recast it at will, for a reagent each time. On: only when someone is missing the buff or its group form has under 10 minutes left. Solo, the left click casts the single spell either way.")
     Choices(content, y, "Popover side", "popoverSide", { { "auto", "Automatic" }, { "left", "Left" }, { "right", "Right" } })
     Choices(content, y, "Window growth", "growDirection", {
         { "down", "Down (keep the header in place)" }, { "up", "Up (keep the footer in place)" },

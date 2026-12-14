@@ -12,8 +12,11 @@ LibGroupBuffs engine and LibGlass window.
 | Druid | Mark/Gift of the Wild; Thorns on tanks, yourself, everyone, automatically, or disabled |
 | Mage | Intellect/Brilliance; independent Amplify and Dampen modes and instance selections |
 
-Left-click a row to cast a group buff when learned, or a single buff otherwise. Right-click
-casts a single buff on the first eligible member missing it. Hover for individual member
+Left-click a row to cast a group buff when learned, or a single buff otherwise. In a group, the
+left click casts the group spell even when everyone has it, so you can recast it whenever you
+like, as with PallyPower (see *Buff Duration* below). Solo it casts the single spell, which lasts
+as long for less mana and no reagent. Right-click casts a single buff on the first eligible
+member missing it, else the one with the least time left. Hover for individual member
 buttons. Reagent counters appear for the spells you know. Secure window changes wait until
 combat ends. Unsupported classes create no buff window.
 
@@ -35,6 +38,10 @@ In `/buffy config`:
 
 - **Window growth:** down keeps the header in place as rows appear, up keeps the footer in place.
 - **Show reagent footer:** hide the reagent counters at the bottom of the window.
+- **Buff Duration** (off by default, as in PallyPower): when on, a group buff row's left click
+  casts only when someone is missing the buff or its group form has under 10 minutes left, and
+  for Shadow Protection also when the group only has the 10-minute single (Prayer of Shadow
+  Protection lasts 20). Off, every left click in a group casts the group spell, for a reagent.
 - **Priest:** *Always show Shadow Protection in battlegrounds*, whichever mode Shadow
   Protection otherwise uses.
 - **Vendor restocking** (off by default): the reagents for the group buffs you know and track.
@@ -101,9 +108,9 @@ This checkout needs the companion LibGroupBuffs implementation; see
 is not a game installation. Build a staged package using:
 
 ```powershell
-pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r42 -LibGlass .work/LibGlass-r13
-pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r42 -LibGlass .work/LibGlass-r13
-$env:LIBGROUPBUFFS = "$PWD/.work/LibGroupBuffs-r42"
+pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r44 -LibGlass .work/LibGlass-r13
+pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r44 -LibGlass .work/LibGlass-r13
+$env:LIBGROUPBUFFS = "$PWD/.work/LibGroupBuffs-r44"
 $env:LIBGLASS = "$PWD/.work/LibGlass-r13"
 python tests/check_package.py .work/package --version dev --lua "C:\Program Files (x86)\Lua\5.1\lua.exe"
 ```

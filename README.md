@@ -41,12 +41,15 @@ In `/buffy config`:
 - **Buff Duration** (off by default, as in PallyPower): when on, a group buff row's left click
   casts only when someone is missing the buff or its group form has under 10 minutes left, and
   for Shadow Protection also when the group only has the 10-minute single (Prayer of Shadow
-  Protection lasts 20). Off, every left click in a group casts the group spell, for a reagent.
+  Protection lasts 20). Off, every left click in a group casts the group spell, for a reagent,
+  unless *Group buffs* below says otherwise.
 - **Group buffs (they cost a reagent):** whenever the left click would cast them (the default),
   never (single buffs only, no reagent), or only when at least the number of members you set
-  (3 by default) need the buff. Below it, the left click casts the single buff. Someone needs it
-  when they are missing it, have under 10 minutes of the group buff left, or, for Shadow
-  Protection, only have the shorter single.
+  (3 by default) need the buff. Below it, the left click casts the single buff. Only members in
+  range of the group spell whose buffs can be read count, when they are missing the buff, have
+  under 10 minutes of it left (single or group), or, for Shadow Protection, only have the shorter
+  single. In combat, a change to this or to *Buff Duration* reaches the buttons only after the
+  fight: the game keeps the spell a button held when combat started.
 - **Priest:** *Always show Shadow Protection in battlegrounds*, whichever mode Shadow
   Protection otherwise uses.
 - **Vendor restocking** (off by default): the reagents for the group buffs you know and track.

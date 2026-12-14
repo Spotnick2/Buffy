@@ -141,14 +141,52 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     cb:GetScript("OnClick")(cb)
     H.check(p.footerIcon:IsShown(), class .. ": the footer back")
     H.eq(protectedUnder(page), false, class .. ": the Window page holds no secure frame")
-    -- Narrow: the picture goes under the controls, scaled to fit.
+    -- Every frame on the page with a single anchor has a height: one with no height can't be
+    -- placed, and the picture anchored to such a holder was never drawn in game (#117's run).
+    -- The template frames are sized by their XML, the stub's aren't: left out.
+    local function unplaceable()
+        local bad = {}
+        for _, w in ipairs(WoW.frames) do
+            local q, under = w, false
+            while q do if q == page then under = true break end; q = q._parent end
+            if under and w ~= page and not w._template and w._points and #w._points == 1
+                and not (w._parent and w._parent._template) and w:IsShown()
+                and not ((w._height or 0) > 0) then
+                bad[#bad + 1] = (w._type or "?") .. "@" .. tostring(w._points[1][1])
+            end
+        end
+        return table.concat(bad, ", ")
+    end
+    H.eq(unplaceable(), "", class .. ": no frame on the Window page lacks a height")
+    H.check(p.frame:GetParent():GetHeight() > 1, class .. ": the picture's holder has the picture's height")
+    -- The dropdowns keep the template's hover handlers, with the tooltip after them.
+    local dd = c.popoverSide
+    dd:GetScript("OnEnter")(dd)
+    H.eq(dd.over, true, class .. ": the dropdown's own hover state still runs")
+    H.check(GameTooltip:IsShown(), class .. ": and the tooltip shows")
+    dd:GetScript("OnLeave")(dd)
+    H.eq(dd.over, false, class .. ": and clears")
+    -- Narrow: the picture goes under the controls, scaled to fit, and each control row puts its
+    -- control under the label, narrowed to the column (Codex on #117).
     local wide = page.content:GetHeight()
     page:SetWidth(200)
     page.Relayout()
+    local inner = page.content:GetWidth()
     H.check(page.content:GetHeight() > wide, class .. ": a narrow page stacks its columns")
     H.check(p.frame:GetScale() < 1, class .. ": and scales the picture to fit")
+    for _, key in ipairs({ "frameScale", "frameAlpha" }) do
+        local s = c[key]
+        H.check(s:GetParent().stacked, class .. ": " .. key .. " goes under its label")
+        H.check(s:GetWidth() + 52 <= inner, class .. ": " .. key .. " and its value fit the column")
+        H.eq(s._points[1][1], "TOPLEFT", class .. ": " .. key .. " starts at the column's left")
+    end
+    for _, key in ipairs({ "popoverSide", "growDirection" }) do
+        H.check(c[key]:GetParent().stacked and c[key]:GetWidth() <= inner, class .. ": " .. key .. " fits the column")
+    end
+    H.eq(unplaceable(), "", class .. ": narrow, no frame lacks a height")
     page:SetWidth(nil)
     page.Relayout()
+    H.eq(c.frameScale:GetParent().stacked, false, class .. ": wide again, the row is one line")
     H.closeSettings()
 
     -- The Buffs page keeps every control not moved yet, under "More settings".
@@ -216,6 +254,26 @@ do
     H.slide(alpha, 0.9)
     H.near(B.Get("frameAlpha"), 0.2, "and writes nothing")
     H.near(look.body[4], 0.62, "the picture keeps the suite's opacity")
+end
+
+-- A resize while a page is still being built (in game, a checkbox's SetNormalTexture fired the
+-- page's OnSizeChanged mid-build: "attempt to call a nil value", #117's run) lays nothing out
+-- until the build returns, then the page lays out as usual.
+do
+    local B = H.load("DRUID")
+    local resized
+    local page = B.Options.NewPage("Resize test", function(pg, content)
+        resized = pcall(pg:GetScript("OnSizeChanged"), pg)
+        local col = B.Options.Column(content)
+        B.Options.Check(col, "showSolo", "Show while solo")
+        return function(w) return col:Layout(w) end
+    end)
+    page:SetParent(UIParent)
+    page:Show()
+    H.eq(resized, true, "a resize during the build doesn't error")
+    H.check(page.content:GetHeight() > 16, "the page lays out once built")
+    WoW.flushTimers()
+    H.check(page.content:GetHeight() > 16, "and again on the next frame")
 end
 
 H.done("options")

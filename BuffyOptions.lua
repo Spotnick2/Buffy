@@ -66,16 +66,18 @@ O.TextHeight = TextHeight
 ------------------------------------------------------------
 -- Widgets
 ------------------------------------------------------------
--- A control's tooltip: its label, then the explanation, wrapped.
+-- A control's tooltip: its label, then the explanation, wrapped. Hooked, never set: a template's
+-- own handlers stay (WowStyle1DropdownTemplate's OnEnter / OnLeave drive its arrow's hover
+-- state through ButtonStateBehaviorMixin; Codex on #117).
 local function Tooltip(owner, title, text)
     if not text then return end
-    owner:SetScript("OnEnter", function(self)
+    owner:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(title)
         GameTooltip:AddLine(text, 1, 1, 1, true)
         GameTooltip:Show()
     end)
-    owner:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    owner:HookScript("OnLeave", function() GameTooltip:Hide() end)
 end
 O.Tooltip = Tooltip
 
@@ -157,6 +159,40 @@ function O.Check(col, key, label, opts)
     return cb
 end
 
+-- A labelled control's row for a width: the label on the left and the control (and its value
+-- text, `tail` wide with its gap) on the right when they fit, else the control under the label,
+-- narrowed to the width (Codex on #117: at 200 wide the slider ran past the page). Returns the
+-- row's height, which the row frame takes (a frame with no height can't be laid out).
+local LABEL_ROOM = 110
+local function Row(holder, label, control, value, w, width, tail)
+    local fits = w >= LABEL_ROOM + width + tail
+    local cw = fits and width or math.max(60, math.min(width, w - tail))
+    control:SetWidth(cw)
+    control:ClearAllPoints()
+    if value then value:ClearAllPoints() end
+    label:ClearAllPoints()
+    local h
+    if fits then
+        label:SetPoint("LEFT", holder, "LEFT", 0, 0)
+        if value then
+            value:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
+            control:SetPoint("RIGHT", value, "LEFT", -6, 0)
+        else
+            control:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
+        end
+        h = 32
+    else
+        label:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -2)
+        control:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -20)
+        if value then value:SetPoint("LEFT", control, "RIGHT", 6, 0) end
+        h = 52
+    end
+    holder:SetHeight(h)
+    holder.stacked = not fits
+    return h
+end
+O.Row = Row
+
 -- A labelled dropdown (Blizzard's WowStyle1DropdownTemplate) of { value, text } choices for a key.
 -- A saved value that isn't a choice reads as the first, which InitConfig would have repaired to.
 function O.Dropdown(col, key, label, choices, opts)
@@ -167,8 +203,7 @@ function O.Dropdown(col, key, label, choices, opts)
     fs:SetPoint("LEFT", holder, "LEFT", 0, 0)
     fs:SetText(label)
     local dd = CreateFrame("DropdownButton", nil, holder, "WowStyle1DropdownTemplate")
-    dd:SetWidth(opts.width or 160)
-    dd:SetPoint("RIGHT", holder, "RIGHT", 0, 0)
+    local width = opts.width or 160
     local function current()
         local v = B.Get(key)
         for _, c in ipairs(choices) do if c[1] == v then return v end end
@@ -186,7 +221,9 @@ function O.Dropdown(col, key, label, choices, opts)
     function dd.Refresh() dd:GenerateMenu() end
     dd.label = label
     O.controls[key] = dd
-    col:Add(holder, 32, { gap = 4, shown = opts.shown })
+    col:Add(holder, function(w)
+        return Row(holder, fs, dd, nil, w, width, 0)
+    end, { gap = 4, shown = opts.shown })
     return dd
 end
 
@@ -206,8 +243,8 @@ function O.Slider(col, key, label, opt)
     value:SetWidth(46)
     value:SetJustifyH("RIGHT")
     local s = CreateFrame("Frame", nil, holder, "MinimalSliderWithSteppersTemplate")
-    s:SetSize(opt.width or 150, 20)
-    s:SetPoint("RIGHT", value, "LEFT", -6, 0)
+    s:SetHeight(20)
+    local width = opt.width or 150
     local function saved()
         local v = B.Get(key)
         return type(v) == "number" and v or opt.default
@@ -236,7 +273,9 @@ function O.Slider(col, key, label, opt)
     end
     s.label = label
     O.controls[key] = s
-    col:Add(holder, 32, { gap = 4, shown = opt.shown })
+    col:Add(holder, function(w)
+        return Row(holder, fs, s, value, w, width, 52)
+    end, { gap = 4, shown = opt.shown })
     return s
 end
 
@@ -254,6 +293,9 @@ function O.NewPage(name, build)
     page:Hide()
     local layout
     local function Relayout()
+        -- A child's texture can resize the page while it's being built (SetNormalTexture fired
+        -- OnSizeChanged mid-build in game, 71346): nothing to lay out until build returns.
+        if not layout then return end
         local w = page:GetWidth()
         if type(w) ~= "number" or w < 100 then w = 640 end
         local inner = w - 16 - 36
@@ -275,6 +317,9 @@ function O.NewPage(name, build)
         end
         if self.Refresh then self:Refresh() end
         Relayout()
+        -- Again once the page is laid out: on its first show the canvas and the text don't have
+        -- their sizes yet (GlassHouse's options page, #29).
+        C_Timer.After(0, Relayout)
     end)
     page:SetScript("OnSizeChanged", function(self) if self.built then Relayout() end end)
     function page.Relayout() if page.built then Relayout() end end

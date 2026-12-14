@@ -106,6 +106,10 @@ local function installSettings()
         rawset(w, "SetValue", function(self, v) self.Slider:SetValue(v) end)
     end
     WoW.templates.WowStyle1DropdownTemplate = function(w)
+        -- The template's own hover handlers (ButtonStateBehaviorMixin's OnEnter / OnLeave set and
+        -- clear `over`, which drives the arrow's atlas), so a test sees whether they're kept.
+        w:SetScript("OnEnter", function(self) self.over = true end)
+        w:SetScript("OnLeave", function(self) self.over = false end)
         rawset(w, "SetupMenu", function(self, gen)
             self.menuGenerator = gen
             if self:IsShown() then self:GenerateMenu() end

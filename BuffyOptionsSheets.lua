@@ -184,7 +184,9 @@ function O.BuildWindowPage()
         }) do
             list[#list + 1] = O.Check(left, c[1], c[2], { tooltip = c[3], onChange = Repaint })
         end
-        left:Add(CreateFrame("Frame", nil, left.frame), 8, { gap = 0 })
+        local spacer = CreateFrame("Frame", nil, left.frame)
+        spacer:SetHeight(8)
+        left:Add(spacer, 8, { gap = 0 })
         O.Section(left, "Layout")
         list[#list + 1] = O.Dropdown(left, "popoverSide", "Member list", {
             { "auto", "Automatic" }, { "left", "Left" }, { "right", "Right" },
@@ -236,6 +238,10 @@ function O.BuildWindowPage()
             preview.frame:SetScale(scale)
             preview.frame:ClearAllPoints()
             preview.frame:SetPoint("TOP", holder, "TOP", 0, 0)
+            -- The holder needs a height: with one anchor and none, the client can't place it,
+            -- and the picture anchored to it was never drawn (#117's in-game run; GlassHouse's
+            -- preview holder sets one too).
+            holder:SetHeight(math.max(1, h * scale))
             return h * scale
         end, { gap = 8 })
         O.Desc(right, "A picture of the window: it never casts. Live data: /buffy test 5 or /buffy test 8.",

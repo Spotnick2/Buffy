@@ -490,7 +490,7 @@ local function settingsPage()
 end
 
 Probe:Steps("settings", {
-    rev = 1,
+    rev = 2,                                   -- 2: the UI scale is applied (it waits for Apply too)
     title = "Buffy's settings pages, step 1 (#116)",
     { text = "Out of combat. Open Esc > Options > Graphics and change one setting that waits for Apply "
           .. "(any slider), without pressing Apply. Then press Next." },
@@ -509,6 +509,8 @@ Probe:Steps("settings", {
     { text = "Optional, skip without Glass UI: open AddOns > Glass UI and click Buffy's Settings button. "
           .. "Buffy's Buffs page shows, and the graphics change is still pending?", ask = true,
       screenshot = "glass ui button" },
+    { text = "Done with the pending change: set your graphics setting back (or press Close and discard "
+          .. "it), and reopen Esc > Options. Then press Next." },
     { text = "Open Buffy > Window. Open the Member list dropdown, pick Left, then Automatic again. "
           .. "Same with Window growth. Do they open, show the choices and keep the pick?", ask = true },
     { text = "Click the Scale arrows: 5% a click? The Opacity arrows: 1% a click, and the picture's "
@@ -516,11 +518,14 @@ Probe:Steps("settings", {
       ask = true, screenshot = "sliders" },
     { text = "Click 8 groups under Window preview. Does the picture show 8 groups, in your window's "
           .. "colours, with the reagent footer?", ask = true, screenshot = "preview 8 groups" },
-    { text = "Optional: set a large UI scale (Graphics > UI Scale), open Buffy > Window again. Does the "
-          .. "page still fit (two columns, or the picture under the controls)? Set the scale back after.",
-      ask = true, screenshot = "large ui scale" },
-    { text = "Set your graphics change back (or press Cancel/Close and discard it), and close Options. "
-          .. "Then enter combat (a training dummy or a mob).", timeout = 600,
+    { text = "Optional: in Graphics, turn on Use UI Scale if it's off, move UI Scale well up and press "
+          .. "Apply (UI Scale waits for Apply, like any graphics setting). Note the old value first.",
+      ask = true },
+    { text = "Is the larger scale applied (the whole UI bigger)? Then open Buffy > Window: does the page "
+          .. "fit (two columns, or the picture under the controls, nothing past the edges)?", ask = true,
+      screenshot = "large ui scale" },
+    { text = "Set UI Scale back to its old value and press Apply. Then close Options and enter combat "
+          .. "(a training dummy or a mob).", timeout = 600,
       wait = function() if combatState() then return true end; return false, "not in combat yet" end },
     { text = "In combat: open Esc > Options > AddOns > Buffy > Window. Does it open normally?", ask = true },
     { text = "Leave combat.", timeout = 600,

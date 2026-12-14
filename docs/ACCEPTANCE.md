@@ -223,7 +223,21 @@ Protection upgrade.
 
 ## Settings pages, step 1: navigation and the Window page (#116)
 
-Not checked in game yet. To check, through a guided BuffyProbe procedure with screenshots:
+First run, 43f89eb (BuffyProbe `settings` rev 1, run #736, 2026-12-14, a Priest following Glass UI):
+- **Passed:** Buffy and Buffs show the same page with no blank visit; `/buffy config` with Options
+  open landed on Buffs (the probe's check); a pending graphics change survived Buffy, Buffs,
+  Window, `/buffy config` and Glass UI's Buffy button; the dropdowns open and keep the pick; Scale
+  moves 5% a click (Opacity greyed, following Glass UI); the page opens in combat.
+- **Failed:** the picture of the window was never drawn, for 5 or 8 groups. Its holder frame had
+  one anchor and no height, so the client couldn't place it. The fix gives it the picture's
+  height, and a test now requires a height on every one-anchor frame on the page.
+- **Bugsy:** one error, `BuffyOptions.lua:261: attempt to call a nil value`. A checkbox's
+  `SetNormalTexture` fired the page's `OnSizeChanged` while the Buffs page was still building,
+  before its layout existed. The fix guards it and tests a resize mid-build.
+- **Not valid:** the large-UI-scale step, because UI Scale waits for Apply and rev 1 didn't ask
+  for it (Codex on #117). Rev 2 asks.
+
+To check again on the fix, through the same procedure (rev 2):
 - **G1.** Clicking Buffy or Buffs shows the Buffs page, with no blank first visit, and a pending
   graphics change (waiting for Apply) survives clicking Buffy, Buffs and Window, and Glass UI's
   Buffy "Settings" button. `/buffy config` lands on Buffs, in place when Options is open. No taint

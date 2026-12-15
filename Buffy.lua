@@ -165,8 +165,6 @@ local function StartPreview(groups)
     B.ui:Update()
     B.Say("Test mode: " .. groups .. " groups. Use /buffy test off to return to live data.")
 end
--- The settings overview's test window buttons use these, as /buffy test does.
-B.StartPreview, B.EndPreview = StartPreview, EndPreview
 
 function B.RestockReagents()
     local restock = B.class and B.class.restock

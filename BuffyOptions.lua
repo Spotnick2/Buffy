@@ -66,40 +66,15 @@ function O.BuildOverviewPage()
             return "Look: Buffy's own colours, set on the Window page."
         end, { font = "GameFontHighlight" })
 
-        -- The test window: Buffy's test mode, as /buffy test 5 / 8 / off. It stays until it's
-        -- ended (Codex F7), so ending it sits beside the buttons. Out of combat only, as the
-        -- command is: the buttons follow combat while the page is open.
+        -- The test window is the command's alone for now: LibGroupBuffs draws its window LOW on
+        -- every rebuild and Options is HIGH, so a button here would open it behind this panel
+        -- (Codex P2 on #118). Buttons come back when the library can show a preview above it.
         O.Section(col, "Test window")
         local test = O.Group(col)
-        O.Desc(test, "Shows the window with sample groups, to see its look and size. No spell is cast. "
-            .. "It stays until you end it here or with /buffy test off.", { separator = false })
-        page.testButtons = {}
-        for _, spec in ipairs({ { "5", "Show 5 groups" }, { "8", "Show 8 groups" }, { "off", "End test window" } }) do
-            local b = O.Button(test, spec[2], function()
-                if spec[1] == "off" then
-                    if B.EndPreview then B.EndPreview() end
-                elseif B.StartPreview then
-                    B.StartPreview(tonumber(spec[1]))
-                end
-                if page.UpdateTest then page.UpdateTest() end
-            end, { separator = false, groupGap = 2 })
-            b.mode = spec[1]
-            page.testButtons[#page.testButtons + 1] = b
-        end
-        function page.UpdateTest()
-            local combat = InCombatLockdown()
-            for _, b in ipairs(page.testButtons) do
-                if b.mode == "off" then
-                    b:SetEnabled(B.previewActive == true)
-                else
-                    b:SetEnabled(not combat)
-                end
-            end
-        end
-        local events = CreateFrame("Frame", nil, page)
-        B.RegisterEvents(events, "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED")
-        events:SetScript("OnEvent", function() if page:IsVisible() then page.UpdateTest() end end)
-        page.testEvents = events
+        O.Desc(test, "/buffy test 5 or /buffy test 8 shows the window with sample groups, to see its "
+            .. "look and size; no spell is cast. Close Options first: the window shows under it. "
+            .. "/buffy test off ends it. The Window page has a picture of it, for 5 or 8 groups.",
+            { separator = false })
 
         O.Section(col, "Commands and clicks")
         local help = O.Group(col)
@@ -115,7 +90,6 @@ function O.BuildOverviewPage()
 
         page.Refresh = function()
             O.RefreshControls(list)
-            page.UpdateTest()
         end
         return function(width) return col:Layout(width) end
     end, { title = "Buffy", sub = SCOPE .. " Window position and visibility are per character." })

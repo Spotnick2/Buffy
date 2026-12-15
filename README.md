@@ -39,8 +39,8 @@ minimized window, which minimizes again when the preview ends.
 The settings are in **Esc > Options > AddOns > Buffy** (`/buffy config` opens them on your class's
 buffs page, in place if Options is already open). They're being split into pages (#116):
 
-- **Buffy:** where your settings are saved, whether Buffy follows Glass UI, buttons to show the
-  test window with 5 or 8 groups (and end it), and the commands and clicks.
+- **Buffy:** where your settings are saved, whether Buffy follows Glass UI, how to show the
+  test window, and the commands and clicks.
 - **<Class> buffs** ("Priest buffs" on a Priest): the buffs Buffy tracks; for a buff that only
   matters sometimes (Shadow Protection, Amplify and Dampen Magic), when it appears, and the
   instances it's tracked in, picked in a list you can search and filter, with the

@@ -158,6 +158,15 @@ function F.InstancePicker(O, host, C, canvas)
         return row
     end
 
+    -- A pooled row the tooltip belongs to, rebound to another instance or put away: the note
+    -- it shows is the old instance's (Codex P3 on #118). Hidden, then shown again for the new
+    -- one while the row is still under the pointer.
+    local function Retip(row, old)
+        if row.entry == old or GameTooltip:GetOwner() ~= row then return end
+        GameTooltip:Hide()
+        if row.entry and row:IsShown() then row:GetScript("OnEnter")(row) end
+    end
+
     -- Bottom: "Use recommended" on the left, Cancel and Save on the right.
     local rec = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     rec:SetSize(150, 24)
@@ -221,6 +230,7 @@ function F.InstancePicker(O, host, C, canvas)
             for _, entry in ipairs(entries) do
                 used = used + 1
                 local row = Row(used)
+                local old = row.entry
                 row.entry = entry
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT", content, "TOPLEFT", x, y)
@@ -228,14 +238,18 @@ function F.InstancePicker(O, host, C, canvas)
                 row.text:SetText(entry.label or entry.key)
                 row:SetChecked(picker.stage[entry.key] == true)
                 row:Show()
+                Retip(row, old)
                 picker.shown[#picker.shown + 1] = row
                 y = y - ROW_H
             end
             deepest = math.max(deepest, -y)
         end
         for i = used + 1, #picker.rows do
-            picker.rows[i].entry = nil
-            picker.rows[i]:Hide()
+            local row = picker.rows[i]
+            local old = row.entry
+            row.entry = nil
+            row:Hide()
+            Retip(row, old)
         end
         content:SetHeight(math.max(10, deepest))
         picker.UpdateCount()

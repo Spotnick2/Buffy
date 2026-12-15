@@ -1,6 +1,7 @@
 -- BuffyProbe: the in-game check of a library pin, as a ForeverProbe module.
 --
 --   /fp bf state          versions: client, Buffy, the running LibGroupBuffs and LibGlass copies
+--   /fp bf auras          one sample of why a buff reads MISS: secrecy, restrictions, raw reads, the engine
 --   /fp bf spells         Buffy's spell report: every buff name, where it came from, the counts
 --   /fp steps bf pin      the guided check of a library pin (Buffy #35: LibGroupBuffs r34)
 --   /fp bf talents        your talents through the traits system (#52)
@@ -10,7 +11,7 @@
 --                         change, /buffy config lands on Buffs in place, the Window page's controls
 --   /fp steps bf look     the Window page's polished look (#117): panels, the picture, the lock
 --   /fp steps bf buffs    the settings pages, step 2 (#116): the overview, the class sheet, the
---                         instance picker (Escape in and out of combat), the test window buttons
+--                         instance picker (Save, Escape in and out of combat)
 --
 -- Read-only towards Buffy, apart from the /buffy commands a step runs on the owner's click
 -- (help, show, test 5|8|off): the same commands the owner would type. It never touches
@@ -346,6 +347,78 @@ Probe:Command("spells", function() spells() end, "Buffy's spell report and its c
 Probe:Command("talents", function() ownTraits() end, "your talents through the traits system (#52)")
 Probe:Command("clear", function() Probe:ClearLog(); say("log cleared") end, "empty the saved log")
 
+-- ─── auras: why a buff the player can see reads MISS (2026-12-14, BRS screenshot) ───
+-- One sample, every party member: the client's secrecy and restriction states, then for each
+-- Buffy buff the raw reads (index walk, by name, range by the group spell) beside the engine's
+-- own answer and where it came from (live / remembered / expired). Every touch of client data
+-- is inside a pcall, and a secret is reported as such, never compared.
+local function plain(ok, v)
+    if not ok then return "THREW" end
+    if isSecret(v) then return "<secret>" end
+    return show(v)
+end
+
+local function walkFor(unit, names)
+    local C = rawget(_G, "C_UnitAuras")
+    local get = C and (C.GetAuraDataByIndex or C.GetBuffDataByIndex)
+    if not get then return "no index API" end
+    local ok, res = pcall(function()
+        local n, hit = 0, nil
+        for i = 1, 40 do
+            local a = get(unit, i, "HELPFUL")
+            if not a then break end
+            n = n + 1
+            for _, nm in ipairs(names) do
+                if nm and a.name == nm then hit = nm .. " " .. math.floor((a.expirationTime or 0) - GetTime()) .. "s" end
+            end
+        end
+        return n .. " auras" .. (hit and (", " .. hit) or ", none of ours")
+    end)
+    return ok and res or "THREW"
+end
+
+local function auraSample()
+    local B = buffy()
+    if not (B and B.engine and B.class) then say("auras: no Buffy engine"); return end
+    local Cs, Cr = rawget(_G, "C_Secrets"), rawget(_G, "C_RestrictedActions")
+    local parts = { "combat=" .. show(combatState()) }
+    if Cs then
+        parts[#parts + 1] = "aurasSecret=" .. plain(pcall(Cs.ShouldAurasBeSecret))
+        parts[#parts + 1] = "restrictions=" .. plain(pcall(Cs.HasSecretRestrictions))
+    end
+    local E = rawget(_G, "Enum")
+    if Cr and E and type(E.AddOnRestrictionType) == "table" then
+        for name, value in pairs(E.AddOnRestrictionType) do
+            local ok, active = pcall(Cr.IsAddOnRestrictionActive, value)
+            if not ok or active ~= false then parts[#parts + 1] = name .. "=" .. plain(ok, active) end
+        end
+    end
+    local okI, iname, itype, _, _, _, _, _, instID = pcall(GetInstanceInfo)
+    parts[#parts + 1] = "instance=" .. (okI and (show(iname) .. "/" .. show(itype) .. "/" .. show(instID)) or "THREW")
+    say("AURAS " .. table.concat(parts, " "))
+    local units = { "player" }
+    for i = 1, math.min(GetNumGroupMembers() - 1, 4) do units[#units + 1] = "party" .. i end
+    for _, unit in ipairs(units) do
+        local okN, uname = pcall(UnitName, unit)
+        for _, def in ipairs(B.engine.defs or {}) do
+            local names = def.names or { def.sngl, def.grp }
+            local C = rawget(_G, "C_UnitAuras")
+            local byName = "-"
+            if C and C.GetAuraDataBySpellName and def.grp then
+                local ok, a = pcall(C.GetAuraDataBySpellName, unit, def.grp, "HELPFUL")
+                byName = not ok and "THREW" or isSecret(a) and "<secret>" or (a and "found" or "nil")
+            end
+            local range = def.grp and plain(pcall(C_Spell.IsSpellInRange, def.grp, unit)) or "-"
+            local okB, rem, _, st, spell, basis = pcall(B.engine.BuffRem, B.engine, unit, def)
+            say("  " .. unit .. " " .. plain(okN, uname) .. " " .. def.id .. ": walk " .. walkFor(unit, names)
+                .. "; byName(grp) " .. byName .. "; range(grp) " .. range .. "; engine "
+                .. (okB and (show(st) .. "/" .. show(basis) .. " " .. math.floor(rem or 0) .. "s " .. show(spell)) or "THREW")
+                .. "; names " .. show(names[1]) .. " | " .. show(names[2]))
+        end
+    end
+end
+Probe:Command("auras", auraSample, "why a buff reads MISS: secrecy, restrictions, raw reads and the engine's answer, per member")
+
 -- ─── the procedure ──────────────────────────────────────────────────────────
 
 Probe:Steps("pin", {
@@ -568,7 +641,7 @@ Probe:Steps("look", {
 -- ─── #116 step 2: the overview, the class sheet and the instance picker ────
 -- The instance steps are for a Priest or a Mage; a Druid has no buff with instances and skips them.
 Probe:Steps("buffs", {
-    rev = 1,
+    rev = 2,                                   -- 2: no test buttons; Save checked with a real change (Codex on #118)
     title = "Buffy's settings pages, step 2 (#116)",
     { text = "Out of combat. Open Esc > Options > Graphics and change one setting that waits for Apply "
           .. "(any slider), without pressing Apply. Then press Next." },
@@ -588,10 +661,6 @@ Probe:Steps("buffs", {
       ask = true },
     { text = "Done with the pending change: set your graphics setting back (or press Close and discard "
           .. "it), and reopen Esc > Options > AddOns > Buffy. Then press Next." },
-    { text = "On the Buffy page, press \"Show 5 groups\". Does the test window appear with 5 sample groups, "
-          .. "and can you see it (not hidden behind Options)?", ask = true, screenshot = "test window" },
-    { text = "Press \"End test window\". Does the window go back to your live group (or hide, solo)?",
-      ask = true },
     { text = "Open your class's buffs page. Tracked buffs with their icons and Track boxes, a panel for "
           .. "each buff that only matters sometimes (or Thorns' targets on a Druid), Targets, and More "
           .. "settings at the bottom: all there and readable?", ask = true, screenshot = "class sheet" },
@@ -604,13 +673,16 @@ Probe:Steps("buffs", {
       ask = true },
     { text = "Tick or untick one instance, then press Escape. Does only the list close (Options stays "
           .. "open), with the raids and dungeons count unchanged?", ask = true },
-    { text = "Edit instances again, press \"Use recommended\", then Save. Does the count under the "
-          .. "buff change to the recommended choice?", ask = true },
+    { text = "Note the raids and dungeons count under the buff. Edit instances again, tick or untick one "
+          .. "instance, and press Save. Does the count under the buff change by one?", ask = true },
+    { text = "Edit instances again: is your change still there (the instance ticked or unticked as you "
+          .. "left it)? Then press \"Use recommended\" and Save. Does the count go back to the "
+          .. "recommended choice?", ask = true, screenshot = "picker after save" },
     { text = "Close Options and enter combat (a training dummy or a mob).", timeout = 600,
       wait = function() if combatState() then return true end; return false, "not in combat yet" end },
-    { text = "In combat: open Esc > Options > AddOns > Buffy. Are the Show 5 / Show 8 buttons greyed? "
-          .. "Then (Priest or Mage) open your class's buffs page, Edit instances, and press Escape: "
-          .. "does only the list close, with no error?", ask = true },
+    { text = "In combat: open Esc > Options > AddOns > Buffy. Does the overview open normally? Then "
+          .. "(Priest or Mage) open your class's buffs page, Edit instances, and press Escape: does only "
+          .. "the list close, with no error?", ask = true },
     { text = "Leave combat.", timeout = 600,
       wait = function() if not combatState() then return true end; return false, "still in combat" end },
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },
@@ -630,7 +702,7 @@ boot:SetScript("OnEvent", function(_, _, name)
     say("loaded (" .. BuffyProbeDB.loads .. " loads). /fp bf for the commands; /fp steps bf pin")
 end)
 
-NS._test = { Probe = Probe, state = state, stateOK = stateOK, spells = spells, spellsOK = spellsOK,
+NS._test = { Probe = Probe, state = state, stateOK = stateOK, spells = spells, spellsOK = spellsOK, auras = auraSample,
              casts = function() return casts, lastCast end, walkTraits = walkTraits, ownTraits = ownTraits,
              castSince = castSince, requestInspect = requestInspect,
              inspectState = function() return inspectWant, inspectGot end, settingsPage = settingsPage }

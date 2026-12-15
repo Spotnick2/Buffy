@@ -186,6 +186,31 @@ do
     H.eq(picker.frame:IsShown(), false, "and closes")
     H.check(card.summary:GetText():find("selected", 1, true) ~= nil, "the panel's summary follows")
 
+    -- The note follows a pooled row rebound under the pointer (Codex P3 on #118): under
+    -- Selected, unticking the hovered row moves the next instance onto it.
+    picker.Open(dampen)
+    local raidsWithNotes = {}
+    for _, e in ipairs(B.class.instances) do
+        picker.stage[e.key] = false
+        if e.category == "Raids" and e.tooltip and #raidsWithNotes < 2 then
+            raidsWithNotes[#raidsWithNotes + 1] = e
+            picker.stage[e.key] = true
+        end
+    end
+    picker.SetFilter("selected")
+    local first = picker.shown[1]
+    H.eq(first.entry, raidsWithNotes[1], "Selected: the first raid on the first row")
+    first:GetScript("OnEnter")(first)
+    H.eq(GameTooltip._lines[1], raidsWithNotes[1].label or raidsWithNotes[1].key, "its note shown")
+    first:SetChecked(false); first:GetScript("OnClick")(first)
+    H.eq(first.entry, raidsWithNotes[2], "unticked: the next raid moves onto that row")
+    H.check(GameTooltip:IsShown() and GameTooltip:GetOwner() == first, "the note stays on the row under the pointer")
+    H.eq(GameTooltip._lines[1], raidsWithNotes[2].label or raidsWithNotes[2].key, "now the new instance's note")
+    first:SetChecked(false); first:GetScript("OnClick")(first)
+    H.eq(first.entry, nil, "the last one unticked: the row is put away")
+    H.eq(GameTooltip:IsShown(), false, "and its note hidden")
+    picker.Close()
+
     -- Escape closes the picker only while it's open; the canvas hiding discards it.
     H.eq(WoW.pressEscape(), nil, "Escape with the picker closed: not ours")
     picker.Open(dampen)
@@ -212,21 +237,20 @@ do
     H.check(page:IsVisible() and page.built, "the overview builds")
     H.check(page.scopeText:GetText():find("shared by every", 1, true) ~= nil, "it says where settings are saved")
     H.check(page.lookText:GetText():find("Buffy's own", 1, true) ~= nil, "and the look, not following Glass UI")
-    local show5, show8, off = page.testButtons[1], page.testButtons[2], page.testButtons[3]
-    H.eq(off:IsEnabled(), false, "nothing to end yet")
-    show5:GetScript("OnClick")(show5)
-    H.eq(B.previewActive, true, "Show 5 groups starts the test window")
-    H.eq(off:IsEnabled(), true, "which can be ended here")
-    off:GetScript("OnClick")(off)
-    H.eq(B.previewActive, nil, "and ends")
-    WoW.combat = true
-    WoW.dispatch("PLAYER_REGEN_DISABLED")
-    H.eq(show8:IsEnabled(), false, "in combat the test buttons are off")
-    show8:GetScript("OnClick")(show8)
-    H.eq(B.previewActive, nil, "and start nothing")
-    WoW.combat = false
-    WoW.dispatch("PLAYER_REGEN_ENABLED")
-    H.eq(show8:IsEnabled(), true, "back after combat")
+    -- No button opens the test window here: it would open under Options (Codex P2 on #118).
+    H.eq(page.testButtons, nil, "no test window buttons")
+    local said = false
+    local function walk(w)
+        for _, r in ipairs(w._regions or {}) do
+            local t = r._type == "FontString" and r:GetText()
+            if type(t) == "string" and t:find("/buffy test 5", 1, true) and t:find("Close Options first", 1, true) then
+                said = true
+            end
+        end
+        for _, c in ipairs(w._children or {}) do walk(c) end
+    end
+    walk(page)
+    H.check(said, "the overview gives the command, and says to close Options first")
 end
 
 -- ─── A standalone's host, on the same Family/ files ─────────────────────────

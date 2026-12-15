@@ -60,6 +60,19 @@ local logged = table.concat(BuffyProbeDB.log, "\n")
 H.check(logged:find("LibGroupBuffs minor", 1, true) ~= nil, "state is in the saved log")
 H.check(logged:find("spells PRIEST", 1, true) ~= nil, "the report is in the saved log")
 
+-- /fp bf auras: one line of client state, then a line per member and buff, the engine's
+-- answer beside the raw reads; nothing to chat, no error with the reads plain or blocked.
+WoW.SetUnit("party1", { name = "Party Tank", class = "WARRIOR", role = "TANK" })
+WoW.groupMembers = 2
+local okA, errA = pcall(T.auras)
+H.check(okA, "the aura sample runs: " .. tostring(errA))
+local alog = table.concat(BuffyProbeDB.log, "\n")
+H.check(alog:find("AURAS combat=", 1, true) ~= nil, "the state line is logged")
+H.check(alog:find("party1 \"Party\" shadow: walk", 1, true) ~= nil, "a line per member and buff")
+H.check(alog:find("engine ", 1, true) ~= nil and alog:find("range(grp)", 1, true) ~= nil, "the engine's answer and the raw reads")
+H.eq(#WoW.messages, before, "the sample stays out of chat")
+WoW.groupMembers = nil
+
 -- The procedure is registered under the module.
 H.check(ForeverProbe.procedures["BuffyProbe/pin"] ~= nil, "the pin procedure is defined")
 

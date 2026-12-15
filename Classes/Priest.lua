@@ -161,6 +161,10 @@ C.refresh = function() GetPrayerRank() end
 C.icon = PRIEST_ICON
 C.enabledKeys = { fort = "trackFort", spirit = "trackSpirit" }
 C.modeKeys = { shadow = "shadowMode" }
+-- The settings sheet's data (Family/ClassSheet.lua): the buffs hunter and warlock pets never
+-- take, and the buff whose "always in battlegrounds" setting the host may store.
+C.petFiltered = PET_FILTERED
+C.bgKeys = { shadow = "shadowInBG" }
 C.reopenForAura = true
 local RECOMMEND = {
     ["The Barrow Deeps"] = { default = false,

@@ -60,6 +60,37 @@ local logged = table.concat(BuffyProbeDB.log, "\n")
 H.check(logged:find("LibGroupBuffs minor", 1, true) ~= nil, "state is in the saved log")
 H.check(logged:find("spells PRIEST", 1, true) ~= nil, "the report is in the saved log")
 
+-- /fp bf auras: one line of client state, then a line per member and buff, the engine's
+-- answer beside the raw reads; nothing to chat, no error with the reads plain or blocked.
+WoW.SetUnit("party1", { name = "Party Tank", class = "WARRIOR", role = "TANK" })
+WoW.groupMembers = 2
+-- Read-only (Codex P3 on #118): a remembered "missing" stays as it was even though party1
+-- now visibly has the buff, and no duration is learned from the read.
+local shadowDef
+for _, d in ipairs(Buffy.engine.defs) do if d.id == "shadow" then shadowDef = d end end
+WoW.SetAura("party1", shadowDef.grp, 1200, 1100, shadowDef.grpID)
+local key = Buffy.API.UnitKey("party1")
+Buffy.engine.cache[key] = { shadow = { missing = true, stamp = GetTime() - 90 } }
+local learned = 0
+local realLearn = Buffy.engine.learnDuration
+Buffy.engine.learnDuration = function() learned = learned + 1 end
+local okA, errA = pcall(T.auras)
+Buffy.engine.learnDuration = realLearn
+H.eq(Buffy.engine.cache[key].shadow.missing, true, "the sample leaves the remembered record alone")
+H.eq(learned, 0, "and learns no duration")
+H.check(okA, "the aura sample runs: " .. tostring(errA))
+local alog = table.concat(BuffyProbeDB.log, "\n")
+H.check(alog:find("AURAS combat=", 1, true) ~= nil, "the state line is logged")
+H.check(alog:find("party1 \"Party\" shadow: walk", 1, true) ~= nil, "a line per member and buff")
+H.check(alog:find("cached ", 1, true) ~= nil and alog:find("lib.ReadBuff", 1, true) ~= nil
+    and alog:find("range(grp)", 1, true) ~= nil, "the cached record beside the raw reads")
+H.check(alog:find("party1 \"Party\" shadow: walk 1 auras, Prayer of Shadow Protection", 1, true) ~= nil,
+    "the raw walk sees the buff")
+H.check(alog:find("lib.ReadBuff \"HAS\"", 1, true) ~= nil and alog:find("cached missing (90s old)", 1, true) ~= nil,
+    "beside the remembered missing, with its age")
+H.eq(#WoW.messages, before, "the sample stays out of chat")
+WoW.groupMembers = nil
+
 -- The procedure is registered under the module.
 H.check(ForeverProbe.procedures["BuffyProbe/pin"] ~= nil, "the pin procedure is defined")
 
@@ -181,6 +212,7 @@ WoW.inCombat = false
 -- no GetCurrentCategory (SettingsPanelMixin, Blizzard_SettingsPanel.lua:971): given one here.
 H.check(ForeverProbe.procedures["BuffyProbe/settings"] ~= nil, "the settings procedure is defined")
 H.check(ForeverProbe.procedures["BuffyProbe/look"] ~= nil, "the look procedure is defined")
+H.check(ForeverProbe.procedures["BuffyProbe/buffs"] ~= nil, "the step 2 procedure is defined")
 H.eq((T.settingsPage()), nil, "Options closed: no page")
 rawset(SettingsPanel, "GetCurrentCategory", function() return WoW.settings.current end)
 SlashCmdList.BUFFY("config")

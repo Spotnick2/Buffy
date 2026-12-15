@@ -83,6 +83,22 @@ local function installSettings()
         S.selected[#S.selected + 1] = cat
         display(cat)
     end)
+    -- The game menu's Escape handlers (Blizzard_GameMenuEsc.lua:76-107): kept in priority, then
+    -- registration order; WoW.pressEscape runs them until one returns true, as the client does.
+    WoW.escHandlers = {}
+    GameMenuEscPriority = { FrameworkPre = 5, Framework = 6 }
+    RegisterGameMenuEscHandler = function(priority, fn)
+        assert(type(priority) == "number" and type(fn) == "function", "RegisterGameMenuEscHandler")
+        table.insert(WoW.escHandlers, { priority = priority, fn = fn, order = #WoW.escHandlers })
+        table.sort(WoW.escHandlers, function(a, b)
+            if a.priority == b.priority then return a.order < b.order end
+            return a.priority < b.priority
+        end)
+    end
+    function WoW.pressEscape()
+        for i, h in ipairs(WoW.escHandlers) do if h.fn() then return i end end
+        return nil
+    end
     MinimalSliderWithSteppersMixin = { Event = { OnValueChanged = "OnValueChanged" } }
     WoW.templates.MinimalSliderWithSteppersTemplate = function(w)
         w.Slider = CreateFrame("Slider", nil, w, "MinimalSliderTemplate")
@@ -127,10 +143,13 @@ local function installSettings()
     end
 end
 
--- The Settings page a name names, shown as the panel shows it (another one hides).
+-- The Settings page a name names, shown as the panel shows it (another one hides). The name is
+-- Buffy's own key for the page ("Buffy", "Buffs", "Window"), else a category's display name: the
+-- class sheet is shown as "<Class> buffs" (#116, step 2).
 function H.openSettings(name)
     SettingsPanel:Show()
-    SettingsPanel:SelectCategory(WoW.settings[name])
+    local cats = Buffy and Buffy.Options and Buffy.Options.categories
+    SettingsPanel:SelectCategory(cats and cats[name] or WoW.settings[name])
     WoW.flushTimers()
 end
 function H.closeSettings() SettingsPanel:Hide() end

@@ -58,10 +58,32 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     for _, page in ipairs({ "Buffy", "Buffs", "Window" }) do
         local ok, err = pcall(H.openSettings, page)
         H.check(ok, class .. ": settings page " .. page .. ": " .. tostring(err))
-        H.check(B.Options.pages[page == "Buffy" and "Buffs" or page]:IsVisible(), class .. ": " .. page .. " shown")
+        H.check(B.Options.pages[page]:IsVisible(), class .. ": " .. page .. " shown")
         poke()
     end
-    H.check(B.Options.pages.Window.built and B.Options.pages.Buffs.built, class .. ": both pages exercised")
+    H.check(B.Options.pages.Buffy.built and B.Options.pages.Window.built and B.Options.pages.Buffs.built,
+        class .. ": every page exercised")
+    -- The instance picker, open for each buff it serves: its rows, filters and buttons.
+    local picker = B.Options.pages.Buffs.picker
+    if picker then
+        H.openSettings("Buffs")
+        for _, def in ipairs(B.class.defs) do
+            if B.class.modeKeys[def.id] then
+                picker.Open(def)
+                for _, filter in ipairs({ "Raids", "Dungeons", "selected", "all" }) do picker.SetFilter(filter) end
+                picker.search:SetText("de")
+                picker.UseRecommended()
+                for _, row in ipairs(picker.shown) do
+                    for _, script in ipairs({ "OnEnter", "OnLeave", "OnClick" }) do
+                        local ok, err = pcall(row:GetScript(script), row)
+                        H.check(ok, class .. ": picker row " .. script .. ": " .. tostring(err))
+                    end
+                end
+                picker.Save()
+            end
+        end
+        H.check(#picker.rows > 0, class .. ": the picker's rows exercised")
+    end
     H.closeSettings()
 
     -- Combat in and out, with a roster change in between.

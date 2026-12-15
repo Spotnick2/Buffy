@@ -217,15 +217,19 @@ H.eq(savedDampen["Onyxia's Lair (renamed)"], nil, "relabelled: nothing seeded un
 WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Onyxia's Lair", "raid", 249
 B.SetInstance("dampen", onyxia.key, true)
 H.eq(B.IsVisible(dampen, groups, ord), true, "relabelled: a choice written by key is the one read")
--- The options checkbox shows the label and writes the key.
+-- The instance picker's row shows the label, and Save writes the key.
 H.openSettings("Buffs")
-local cb = B.optionsPanel.controls["dampenInstances/Onyxia's Lair"]
-H.check(cb ~= nil, "relabelled: the checkbox is found by its key")
-H.eq(cb and cb.label, "Onyxia's Lair (renamed)", "relabelled: the checkbox shows the label")
+local picker = B.optionsPanel.picker
+picker.Open(dampen)
+local cb
+for _, row in ipairs(picker.shown) do if row.entry.key == "Onyxia's Lair" then cb = row end end
+H.check(cb ~= nil, "relabelled: the picker's row is bound to the key")
+H.eq(cb and cb.text:GetText(), "Onyxia's Lair (renamed)", "relabelled: the row shows the label")
 if cb then
     cb:SetChecked(false)
     cb:GetScript("OnClick")(cb)
 end
+picker.Save()
 H.eq(B.Get("dampenInstances")["Onyxia's Lair"], false, "relabelled: the checkbox writes the key")
 H.eq(B.Get("dampenInstances")["Onyxia's Lair (renamed)"], nil, "relabelled: the checkbox writes nothing under the label")
 H.done("classes")

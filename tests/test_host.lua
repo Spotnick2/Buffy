@@ -52,7 +52,7 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE", "WARRIOR" }) do
         B.SetConfig("showReagents", true)
         WoW.flushTimers()
         H.check(#B.ui.host.footerItems() > 0, "footer restored")
-        H.openSettings("Buffy")
+        H.openSettings("Buffs")
         H.check(B.optionsPanel.built, "options build")
         H.openSettings("Window")
         H.check(B.optionsPanel.controls.frameScale ~= nil, "scale on every class")

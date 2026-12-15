@@ -377,6 +377,19 @@ local function walkFor(unit, names)
     return ok and res or "THREW"
 end
 
+-- The engine's cache record for a unit and buff, read without touching it: "none", "missing",
+-- or the time left on the remembered aura, with its spell and the record's age.
+local function cachedFor(B, unit, id)
+    local okK, key = pcall(B.API.UnitKey, unit)
+    if not okK or key == nil or isSecret(key) then return "no key" end
+    local rec = B.engine.cache and B.engine.cache[key] and B.engine.cache[key][id]
+    if not rec then return "none" end
+    local age = rec.stamp and (math.floor(GetTime() - rec.stamp) .. "s old") or "age ?"
+    if rec.missing then return "missing (" .. age .. ")" end
+    local left = (rec.exp or 0) == 0 and "permanent" or (math.floor(rec.exp - GetTime()) .. "s left")
+    return show(rec.spell) .. " " .. left .. " (" .. age .. ")"
+end
+
 local function auraSample()
     local B = buffy()
     if not (B and B.engine and B.class) then say("auras: no Buffy engine"); return end
@@ -409,10 +422,14 @@ local function auraSample()
                 byName = not ok and "THREW" or isSecret(a) and "<secret>" or (a and "found" or "nil")
             end
             local range = def.grp and plain(pcall(C_Spell.IsSpellInRange, def.grp, unit)) or "-"
-            local okB, rem, _, st, spell, basis = pcall(B.engine.BuffRem, B.engine, unit, def)
+            -- Read-only (Codex P3 on #118): the engine's remembered record as it stands, and the
+            -- library's raw read (API.ReadBuff, no pass: no cache write, no duration learned).
+            -- Never BuffRem, which would overwrite the record under investigation.
+            local okR, rst, rrem = pcall(B.API.ReadBuff, unit, names)
+            local read = okR and (show(rst) .. (rst == "HAS" and (" " .. math.floor(rrem or 0) .. "s") or "")) or "THREW"
             say("  " .. unit .. " " .. plain(okN, uname) .. " " .. def.id .. ": walk " .. walkFor(unit, names)
-                .. "; byName(grp) " .. byName .. "; range(grp) " .. range .. "; engine "
-                .. (okB and (show(st) .. "/" .. show(basis) .. " " .. math.floor(rem or 0) .. "s " .. show(spell)) or "THREW")
+                .. "; byName(grp) " .. byName .. "; range(grp) " .. range .. "; lib.ReadBuff " .. read
+                .. "; cached " .. cachedFor(B, unit, def.id)
                 .. "; names " .. show(names[1]) .. " | " .. show(names[2]))
         end
     end

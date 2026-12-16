@@ -206,6 +206,49 @@ H.check(not T.castSince(true), "the first poll arms the wait")   -- as the step'
 WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", spellID)
 local okWait, waitID = T.castSince(true)
 H.check(okWait and waitID == spellID, "a plain in-combat cast completes the combat wait")
+
+-- LibGroupBuffs #130: the SENT before a cast, paired by a plain castGUID, names its target. Only
+-- the player's SENT counts; a secret is kept as secret and never compared or named.
+H.check(ForeverProbe.procedures["BuffyProbe/landed"] ~= nil, "the landed procedure is defined")
+WoW.fire("UNIT_SPELLCAST_SENT", "party1", "Party Priest", "Cast-X", spellID)
+H.eq(T.sent(), nil, "another unit's SENT is ignored")
+local logAt = #BuffyProbeDB.log
+WoW.fire("UNIT_SPELLCAST_SENT", "player", "Party Tank", "Cast-4", spellID)
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-4", spellID)
+local _, pc = T.casts()
+H.check(pc.paired == true and pc.target == "Party Tank" and pc.secretTarget == false,
+    "a SENT with the same castGUID pairs with the cast and names its target")
+H.check((T.evidenceOK(true)), "plain id, castGUID and target in combat: the evidence check passes")
+H.check(not T.evidenceOK(false), "the same cast doesn't pass the out-of-combat step")
+local castLog = table.concat(BuffyProbeDB.log, "\n", logAt + 1)
+H.check(castLog:find("sent: target \"Party Tank\", castGUID plain", 1, true) ~= nil, "the SENT is logged")
+H.check(castLog:find("SENT paired, target \"Party Tank\"", 1, true) ~= nil, "the pairing is logged with the cast")
+WoW.fire("UNIT_SPELLCAST_SENT", "player", WoW.Secret("name"), "Cast-5", spellID)
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-5", spellID)
+_, pc = T.casts()
+H.check(pc.paired == true and pc.secretTarget == true and pc.target == nil, "a secret target is kept as secret")
+H.check(not T.evidenceOK(true), "a secret target fails the evidence check")
+WoW.fire("UNIT_SPELLCAST_SENT", "player", "Party Tank", WoW.Secret("guid"), spellID)
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-6", spellID)
+_, pc = T.casts()
+H.eq(pc.paired, nil, "a secret SENT castGUID leaves the cast unpaired")
+H.check(not T.evidenceOK(true), "an unpaired cast fails the evidence check")
+WoW.fire("UNIT_SPELLCAST_SENT", "player", "Party Tank", "Cast-7", spellID)
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", WoW.Secret("guid"), spellID)
+_, pc = T.casts()
+H.eq(pc.paired, nil, "a secret SUCCEEDED castGUID is never compared")
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-8", spellID)
+_, pc = T.casts()
+H.eq(pc.paired, false, "the last SENT was another cast: not paired")
+H.check(not T.evidenceOK(true), "another cast's SENT fails the evidence check")
+-- The procedure's in-combat sample is the read-only aura sample, taken in combat.
+local landed = ForeverProbe.procedures["BuffyProbe/landed"].steps
+logAt = #BuffyProbeDB.log
+WoW.groupMembers = 2
+H.eq(landed[7].run(), true, "the in-combat sample step runs in combat")
+WoW.groupMembers = nil
+H.check(table.concat(BuffyProbeDB.log, "\n", logAt + 1):find("AURAS combat=true", 1, true) ~= nil,
+    "the sample is logged in combat")
 WoW.inCombat = false
 
 -- #116's procedure, and its check of which page /buffy config lands on. The harness's panel has

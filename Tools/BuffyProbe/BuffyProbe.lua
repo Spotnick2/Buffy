@@ -130,15 +130,19 @@ local function buffyCmd(arg)
     return ok, visible, B and B.previewActive or false, grow
 end
 
--- The player's successful casts, counted (spell ids only).
-local casts, lastCast, armedAt = 0, nil, nil
+-- The player's successful casts, counted (spell ids only). UNIT_SPELLCAST_SENT comes before
+-- each one and names its target (LibGroupBuffs #130): kept by its castGUID, so a SUCCEEDED
+-- with the same plain castGUID can say whose cast it was.
+local casts, lastCast, armedAt, lastSent = 0, nil, nil, nil
 local castWatch = CreateFrame("Frame")
 -- RegisterUnitEvent returns registered:bool (70959 dump); anything but true falls
 -- back to the plain event, filtered on the unit below.
-local okUnit, registered = Probe:Try("UNIT_SPELLCAST_SUCCEEDED (player)", castWatch.RegisterUnitEvent, castWatch,
-    "UNIT_SPELLCAST_SUCCEEDED", "player")
-if not (okUnit and registered == true) then
-    Probe:RegisterEvents(castWatch, { "UNIT_SPELLCAST_SUCCEEDED" })
+for _, event in ipairs({ "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_SENT" }) do
+    local okUnit, registered = Probe:Try(event .. " (player)", castWatch.RegisterUnitEvent, castWatch,
+        event, "player")
+    if not (okUnit and registered == true) then
+        Probe:RegisterEvents(castWatch, { event })
+    end
 end
 local function combatState()
     local f = rawget(_G, "InCombatLockdown")
@@ -151,12 +155,31 @@ local function isSecret(v)
     return type(f) == "function" and f(v) and true or false
 end
 
-castWatch:SetScript("OnEvent", function(_, _, unit, castGUID, spellID)
+-- UNIT_SPELLCAST_SENT(unit, target, castGUID, spellID). A secret is kept as "secret", never
+-- truth-tested: `not secret and v or nil` reads v only when it is plain.
+local function onSent(target, castGUID, spellID)
+    local secretTarget, secretGUID, secretID = isSecret(target), isSecret(castGUID), isSecret(spellID)
+    local combat = combatState()
+    lastSent = { guid = not secretGUID and castGUID or nil, target = not secretTarget and target or nil,
+                 secretTarget = secretTarget, secretGUID = secretGUID, secretID = secretID, combat = combat }
+    say("sent: target " .. (secretTarget and "<secret>" or show(target)) .. ", castGUID "
+        .. (secretGUID and "<secret>" or "plain") .. ", spellID " .. (secretID and "<secret>" or show(spellID))
+        .. ", combat " .. show(combat))
+end
+
+castWatch:SetScript("OnEvent", function(_, event, unit, a2, a3, a4)
     if unit ~= "player" then return end
+    if event == "UNIT_SPELLCAST_SENT" then return onSent(a2, a3, a4) end
+    local castGUID, spellID = a2, a3
     casts = casts + 1
     -- #52: whether our own cast's spell id stays readable, in and out of combat. A secret is
     -- never compared or named: SpellName is asked only for a plain id.
     local secretID, secretGUID, combat = isSecret(spellID), isSecret(castGUID), combatState()
+    -- LibGroupBuffs #130: the SENT before it, paired by a plain castGUID on both sides. nil when
+    -- either side is secret or no SENT came; false when the last SENT was another cast.
+    local paired
+    if not secretGUID and lastSent and lastSent.guid ~= nil then paired = (lastSent.guid == castGUID) end
+    local sent = paired and lastSent or nil
     local name
     if not secretID then
         -- The global GetSpellInfo is gone on Forever; Buffy's adapter (LibGroupBuffs'
@@ -167,10 +190,29 @@ castWatch:SetScript("OnEvent", function(_, _, unit, castGUID, spellID)
         name = ok and n or nil
     end
     lastCast = { id = not secretID and spellID or nil, name = name, secretID = secretID,
-                 secretGUID = secretGUID, combat = combat, n = casts }
+                 secretGUID = secretGUID, combat = combat, n = casts, paired = paired,
+                 target = sent and sent.target or nil, secretTarget = sent and sent.secretTarget or false }
+    local pairing = paired == nil and "unpaired"
+        or not paired and "another cast"
+        or ("paired, target " .. (sent.secretTarget and "<secret>" or show(sent.target)))
     say("cast #" .. casts .. ": spellID " .. (secretID and "<secret>" or show(spellID)) .. " ("
-        .. show(name) .. "), castGUID " .. (secretGUID and "<secret>" or "plain") .. ", combat " .. show(combat))
+        .. show(name) .. "), castGUID " .. (secretGUID and "<secret>" or "plain") .. ", combat " .. show(combat)
+        .. ", SENT " .. pairing)
 end)
+
+-- LibGroupBuffs #130: can our own cast be read as evidence it landed, and on whom? It passes
+-- when the spell id, the castGUID and the SENT target are all plain and the SENT pairs with it.
+local function evidenceOK(wantCombat)
+    local c = lastCast
+    if not c then return false, "no cast" end
+    local ok = c.combat == wantCombat and not c.secretID and not c.secretGUID and c.paired == true
+        and not c.secretTarget
+    return ok, show(c.name) .. ": spellID " .. (c.secretID and "secret" or "plain") .. ", castGUID "
+        .. (c.secretGUID and "secret" or "plain") .. ", SENT "
+        .. (c.paired == true and ("paired, target " .. (c.secretTarget and "secret" or "plain"))
+            or c.paired == false and "another cast" or "unpaired")
+        .. ", combat " .. show(c.combat)
+end
 
 -- A cast after the step's Arm (or after the step was first polled), optionally in combat.
 local function castSince(wantCombat)
@@ -567,6 +609,48 @@ Probe:Steps("cd", {
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },
 })
 
+-- ─── LibGroupBuffs #130: our own cast as evidence it landed ─────────────────
+-- In Blackrock Spire, Prayer of Shadow Protection cast through Buffy in combat stayed MISS on the
+-- whole party, during the fight and after it. The library's fix would count our own successful
+-- cast, if the cast events read plain in combat (only out-of-combat readings exist). Each cast
+-- logs the SENT target and the SUCCEEDED spell id and castGUID, and the aura sample (`/fp bf
+-- auras`) runs after the cast in combat and again after the fight.
+local function inParty()
+    local f = rawget(_G, "IsInGroup")
+    if type(f) == "function" and f() then return true end
+    return false, "not in a party yet"
+end
+
+Probe:Steps("landed", {
+    rev = 1,
+    title = "Our own cast as evidence it landed (LibGroupBuffs #130)",
+    { text = "Join a party (a dungeon is best), on a character with a group buff in Buffy's window: a "
+          .. "Priest's Prayer of Shadow Protection reproduces the report.", timeout = 900,
+      wait = inParty },
+    { text = "Out of combat: press Arm, then cast the group buff from Buffy's window, on a party member "
+          .. "(its row's popover).", button = "Arm",
+      run = function() armedAt = casts; return casts end },
+    { text = "Cast it now, out of combat.", timeout = 300, wait = function() return castSince(false) end,
+      check = function() return evidenceOK(false) end },
+    { text = "Find a fight with the party (any mob). The next step waits for combat.", timeout = 900,
+      wait = function() if combatState() then return true end; return false, "not in combat yet" end },
+    { text = "Press Arm, then cast the same group buff from Buffy's window, in combat.", button = "Arm",
+      run = function() armedAt = casts; return casts end },
+    { text = "Cast it now, in combat.", timeout = 300, wait = function() return castSince(true) end,
+      check = function() return evidenceOK(true) end },
+    { text = "Still in combat: reading every member's auras.", auto = true,
+      run = function() auraSample(); return combatState() end },
+    { text = "Does Buffy's window show that buff as missing on anyone you just buffed?", ask = true,
+      screenshot = "in combat after the cast" },
+    { text = "Finish the fight. The next step waits for combat to end.", timeout = 900,
+      wait = function() if not combatState() then return true end; return false, "still in combat" end },
+    { text = "Out of combat again: reading every member's auras.", auto = true,
+      run = function() auraSample(); return combatState() end },
+    { text = "Does Buffy's window still show that buff as missing on anyone who has it?", ask = true,
+      screenshot = "after the fight" },
+    { text = "Type /reload (or press Reload now) to save the results.", reload = true },
+})
+
 -- ─── #116: the settings pages, step 1 (navigation and the Window page) ─────
 -- Which Settings page is shown, by Buffy's own category names (nil when it isn't Buffy's).
 local function settingsPage()
@@ -721,5 +805,6 @@ end)
 
 NS._test = { Probe = Probe, state = state, stateOK = stateOK, spells = spells, spellsOK = spellsOK, auras = auraSample,
              casts = function() return casts, lastCast end, walkTraits = walkTraits, ownTraits = ownTraits,
-             castSince = castSince, requestInspect = requestInspect,
+             castSince = castSince, evidenceOK = evidenceOK, sent = function() return lastSent end,
+             requestInspect = requestInspect,
              inspectState = function() return inspectWant, inspectGot end, settingsPage = settingsPage }

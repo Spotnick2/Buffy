@@ -156,15 +156,53 @@ local function isSecret(v)
 end
 
 -- UNIT_SPELLCAST_SENT(unit, target, castGUID, spellID). A secret is kept as "secret", never
--- truth-tested: `not secret and v or nil` reads v only when it is plain.
+-- truth-tested: `not secret and v or nil` reads v only when it is plain. Each SENT with a plain
+-- castGUID waits in `pendingSent` until its SUCCEEDED takes it (Codex P3 on #119: a second SENT
+-- must not hide the first). A failed or interrupted cast never takes its entry, so the set keeps
+-- the newest PENDING_MAX.
+local PENDING_MAX = 8
+local pendingSent, pendingOrder = {}, {}
 local function onSent(target, castGUID, spellID)
     local secretTarget, secretGUID, secretID = isSecret(target), isSecret(castGUID), isSecret(spellID)
     local combat = combatState()
     lastSent = { guid = not secretGUID and castGUID or nil, target = not secretTarget and target or nil,
                  secretTarget = secretTarget, secretGUID = secretGUID, secretID = secretID, combat = combat }
+    if not secretGUID and castGUID ~= nil then
+        if pendingSent[castGUID] == nil then
+            pendingOrder[#pendingOrder + 1] = castGUID
+            if #pendingOrder > PENDING_MAX then pendingSent[table.remove(pendingOrder, 1)] = nil end
+        end
+        pendingSent[castGUID] = lastSent
+    end
     say("sent: target " .. (secretTarget and "<secret>" or show(target)) .. ", castGUID "
         .. (secretGUID and "<secret>" or "plain") .. ", spellID " .. (secretID and "<secret>" or show(spellID))
         .. ", combat " .. show(combat))
+end
+
+-- LibGroupBuffs #130's trial: the one group buff the `landed` procedure tests, chosen before
+-- any cast (Codex P2 on #119). A watch, armed by a step, keeps the FIRST cast after Arm that
+-- fits it, so a later cast can't replace the result before the step's next poll:
+--   trial = true   a cast of the trial buff, by its plain name (either form);
+--   trial = false  a cast of anything else (the out-of-combat control).
+-- A cast whose spell id is secret can't be told apart: it fills the watch as unidentified,
+-- and the procedure asks the owner whether it was the trial buff.
+local trial
+local watches = {}
+
+local function isTrial(name)
+    return trial ~= nil and name ~= nil and (name == trial.grp or name == trial.sngl)
+end
+
+local function noteCast(c)
+    for _, w in pairs(watches) do
+        if not w.got and c.combat == w.combat then
+            if c.secretID then
+                w.got, w.unidentified = c, true
+            elseif isTrial(c.name) == w.trial then
+                w.got = c
+            end
+        end
+    end
 end
 
 castWatch:SetScript("OnEvent", function(_, event, unit, a2, a3, a4)
@@ -175,11 +213,20 @@ castWatch:SetScript("OnEvent", function(_, event, unit, a2, a3, a4)
     -- #52: whether our own cast's spell id stays readable, in and out of combat. A secret is
     -- never compared or named: SpellName is asked only for a plain id.
     local secretID, secretGUID, combat = isSecret(spellID), isSecret(castGUID), combatState()
-    -- LibGroupBuffs #130: the SENT before it, paired by a plain castGUID on both sides. nil when
-    -- either side is secret or no SENT came; false when the last SENT was another cast.
-    local paired
-    if not secretGUID and lastSent and lastSent.guid ~= nil then paired = (lastSent.guid == castGUID) end
-    local sent = paired and lastSent or nil
+    -- LibGroupBuffs #130: its SENT, found by a plain castGUID and taken. nil when the castGUID
+    -- is secret or no SENT is waiting; false when the waiting ones are other casts'.
+    local paired, sent
+    if not secretGUID and castGUID ~= nil then
+        sent = pendingSent[castGUID]
+        if sent then
+            paired, pendingSent[castGUID] = true, nil
+            for i, g in ipairs(pendingOrder) do
+                if g == castGUID then table.remove(pendingOrder, i); break end
+            end
+        elseif next(pendingSent) ~= nil then
+            paired = false
+        end
+    end
     local name
     if not secretID then
         -- The global GetSpellInfo is gone on Forever; Buffy's adapter (LibGroupBuffs'
@@ -198,12 +245,12 @@ castWatch:SetScript("OnEvent", function(_, event, unit, a2, a3, a4)
     say("cast #" .. casts .. ": spellID " .. (secretID and "<secret>" or show(spellID)) .. " ("
         .. show(name) .. "), castGUID " .. (secretGUID and "<secret>" or "plain") .. ", combat " .. show(combat)
         .. ", SENT " .. pairing)
+    noteCast(lastCast)
 end)
 
 -- LibGroupBuffs #130: can our own cast be read as evidence it landed, and on whom? It passes
 -- when the spell id, the castGUID and the SENT target are all plain and the SENT pairs with it.
-local function evidenceOK(wantCombat)
-    local c = lastCast
+local function evidenceOK(c, wantCombat)
     if not c then return false, "no cast" end
     local ok = c.combat == wantCombat and not c.secretID and not c.secretGUID and c.paired == true
         and not c.secretTarget
@@ -212,6 +259,26 @@ local function evidenceOK(wantCombat)
         .. (c.paired == true and ("paired, target " .. (c.secretTarget and "secret" or "plain"))
             or c.paired == false and "another cast" or "unpaired")
         .. ", combat " .. show(c.combat)
+end
+
+local function armWatch(phase, combat, wantTrial)
+    watches[phase] = { combat = combat, trial = wantTrial }
+    return casts
+end
+
+-- A watch's wait: done once it holds a cast. Its detail names the cast, or says it couldn't.
+local function watchWait(phase)
+    local w = watches[phase]
+    if not w then return false, "press Arm first" end
+    if not w.got then
+        return false, w.trial and ("no " .. show(trial and trial.grp) .. " cast yet") or "no other spell cast yet"
+    end
+    return true, show(w.got.name), w.unidentified and "unidentified: spell id secret" or "identified by name"
+end
+
+local function watchOK(phase)
+    local w = watches[phase]
+    return evidenceOK(w and w.got, w and w.combat)
 end
 
 -- A cast after the step's Arm (or after the step was first polled), optionally in combat.
@@ -615,42 +682,101 @@ Probe:Steps("cd", {
 -- cast, if the cast events read plain in combat (only out-of-combat readings exist). Each cast
 -- logs the SENT target and the SUCCEEDED spell id and castGUID, and the aura sample (`/fp bf
 -- auras`) runs after the cast in combat and again after the fight.
+--
+-- The trial reproduces the report only from a remembered MISS (Codex P2 on #119): the control
+-- cast out of combat is another spell, and before the pull a party member must read without the
+-- trial buff, live, with the engine's record saying missing. A HAS remembered from an earlier
+-- cast would make "no MISS" mean nothing.
 local function inParty()
     local f = rawget(_G, "IsInGroup")
     if type(f) == "function" and f() then return true end
     return false, "not in a party yet"
 end
 
+-- Prayer of Shadow Protection when the class has it, else the first buff with a group form.
+local function chooseTrial()
+    local B = buffy()
+    local defs = B and B.engine and B.engine.defs or {}
+    local pick
+    for _, d in ipairs(defs) do
+        if d.id == "shadow" and d.grp then pick = d end
+    end
+    if not pick then
+        for _, d in ipairs(defs) do
+            if d.grp then pick = d; break end
+        end
+    end
+    trial = pick and { id = pick.id, grp = pick.grp, sngl = pick.sngl, names = pick.names or { pick.sngl, pick.grp } }
+        or nil
+    say("landed: trial buff " .. (trial and (show(trial.grp) .. " / " .. show(trial.sngl) .. " (" .. trial.id .. ")")
+        or "none: Buffy has no group buff for this class"))
+    return trial and trial.grp or nil
+end
+
+-- The baseline before the pull: the party members who read without the trial buff, live, and
+-- whom the engine remembers as missing it.
+local baseline
+local function trialMissing()
+    local B = buffy()
+    if not (B and B.engine and trial) then return false, "no trial buff chosen" end
+    if combatState() then return false, "in combat: the baseline is read out of combat" end
+    local missing = {}
+    for i = 1, math.min((GetNumGroupMembers() or 0) - 1, 4) do
+        local unit = "party" .. i
+        local okR, st = pcall(B.API.ReadBuff, unit, trial.names)
+        local okK, key = pcall(B.API.UnitKey, unit)
+        local rec = okK and key ~= nil and not isSecret(key) and B.engine.cache and B.engine.cache[key]
+            and B.engine.cache[key][trial.id]
+        if okR and st == "NONE" and rec and rec.missing then missing[#missing + 1] = unit end
+    end
+    if #missing == 0 then
+        return false, "nobody in the party reads without " .. show(trial.grp) .. " with Buffy remembering it"
+    end
+    baseline = missing
+    return true, #missing, table.concat(missing, " ")
+end
+
 Probe:Steps("landed", {
-    rev = 1,
+    rev = 2,                                   -- 2: the trial buff chosen first, another spell as the
+                                               -- control, a missing baseline before the pull (Codex on #119)
     title = "Our own cast as evidence it landed (LibGroupBuffs #130)",
     { text = "Join a party (a dungeon is best), on a character with a group buff in Buffy's window: a "
           .. "Priest's Prayer of Shadow Protection reproduces the report.", timeout = 900,
       wait = inParty },
-    { text = "Out of combat: press Arm, then cast the group buff from Buffy's window, on a party member "
-          .. "(its row's popover).", button = "Arm",
-      run = function() armedAt = casts; return casts end },
-    { text = "Cast it now, out of combat.", timeout = 300, wait = function() return castSince(false) end,
-      check = function() return evidenceOK(false) end },
+    { text = "Choosing the trial buff: Prayer of Shadow Protection on a Priest, otherwise your class's first "
+          .. "group buff. The probe's log names it.", auto = true,
+      run = chooseTrial,
+      check = function() return trial ~= nil, "trial " .. show(trial and trial.grp) end },
+    { text = "The control, out of combat: press Arm, then cast any other instant spell on a party member "
+          .. "(another buff is fine). NOT the trial buff.", button = "Arm",
+      run = function() return armWatch("control", false, false) end },
+    { text = "Cast it now, out of combat.", timeout = 300, wait = function() return watchWait("control") end,
+      check = function() return watchOK("control") end },
+    { text = "Out of combat, make sure at least one party member lacks the trial buff (let it run out, or "
+          .. "ask them to right-click it off). Buffy's window must show them missing it.", timeout = 1800,
+      wait = trialMissing },
+    { text = "Reading every member's auras before the pull.", auto = true,
+      run = function() auraSample(); return baseline and #baseline or 0 end },
     { text = "Find a fight with the party (any mob). The next step waits for combat.", timeout = 900,
       wait = function() if combatState() then return true end; return false, "not in combat yet" end },
-    { text = "Press Arm, then cast the same group buff from Buffy's window, in combat.", button = "Arm",
-      run = function() armedAt = casts; return casts end },
-    { text = "Cast it now, in combat.", timeout = 300, wait = function() return castSince(true) end,
-      check = function() return evidenceOK(true) end },
+    { text = "Press Arm, then cast the trial buff from Buffy's window, in combat. If only one member "
+          .. "lacks it, Buffy may cast the single form: that counts.", button = "Arm",
+      run = function() return armWatch("trial", true, true) end },
+    { text = "Cast it now, in combat.", timeout = 300, wait = function() return watchWait("trial") end,
+      check = function() return watchOK("trial") end },
     { text = "Still in combat: reading every member's auras.", auto = true,
       run = function() auraSample(); return combatState() end },
-    { text = "Does Buffy's window show that buff as missing on anyone you just buffed?", ask = true,
+    { text = "Was your first spell after Arm the trial buff, cast from Buffy's window?", ask = true },
+    { text = "Does Buffy's window show the trial buff as missing on anyone you just buffed?", ask = true,
       screenshot = "in combat after the cast" },
     { text = "Finish the fight. The next step waits for combat to end.", timeout = 900,
       wait = function() if not combatState() then return true end; return false, "still in combat" end },
     { text = "Out of combat again: reading every member's auras.", auto = true,
       run = function() auraSample(); return combatState() end },
-    { text = "Does Buffy's window still show that buff as missing on anyone who has it?", ask = true,
+    { text = "Does Buffy's window still show the trial buff as missing on anyone who has it?", ask = true,
       screenshot = "after the fight" },
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },
 })
-
 -- ─── #116: the settings pages, step 1 (navigation and the Window page) ─────
 -- Which Settings page is shown, by Buffy's own category names (nil when it isn't Buffy's).
 local function settingsPage()
@@ -806,5 +932,7 @@ end)
 NS._test = { Probe = Probe, state = state, stateOK = stateOK, spells = spells, spellsOK = spellsOK, auras = auraSample,
              casts = function() return casts, lastCast end, walkTraits = walkTraits, ownTraits = ownTraits,
              castSince = castSince, evidenceOK = evidenceOK, sent = function() return lastSent end,
+             chooseTrial = chooseTrial, trial = function() return trial end, armWatch = armWatch,
+             watchWait = watchWait, watchOK = watchOK, trialMissing = trialMissing,
              requestInspect = requestInspect,
              inspectState = function() return inspectWant, inspectGot end, settingsPage = settingsPage }

@@ -693,26 +693,39 @@ local function inParty()
     return false, "not in a party yet"
 end
 
--- Prayer of Shadow Protection when the class has it, else the first buff with a group form.
-local function chooseTrial()
-    local B = buffy()
-    local defs = B and B.engine and B.engine.defs or {}
-    local pick
-    for _, d in ipairs(defs) do
-        if d.id == "shadow" and d.grp then pick = d end
-    end
-    if not pick then
-        for _, d in ipairs(defs) do
-            if d.grp then pick = d; break end
+-- The trial is a group buff the player can cast from Buffy right now (Codex P2 on #119): its
+-- group form learned (the engine's hasGroup) and its row shown in the live window, not a
+-- preview. A row hidden by its mode (Shadow Protection's Detect, with nobody buffed) never
+-- fills the engine's cache, so the baseline would wait forever. Prayer of Shadow Protection
+-- when its row is shown, else the first such row. A wait: it polls until one is shown, and
+-- logs the choice only when it changes.
+local function shownGroupBuffs(B)
+    local shown, ui = {}, B and B.ui
+    if not (ui and ui.rows) then return shown end
+    if (ui.IsPreview and ui:IsPreview()) or not (ui.IsVisible and ui:IsVisible()) then return shown end
+    for _, r in ipairs(ui.rows) do
+        local d = r._active and r._def
+        if d and d.grp and d.hasGroup == true and not shown[d.id] then
+            shown[d.id] = d
+            shown[#shown + 1] = d
         end
     end
-    trial = pick and { id = pick.id, grp = pick.grp, sngl = pick.sngl, names = pick.names or { pick.sngl, pick.grp } }
-        or nil
-    say("landed: trial buff " .. (trial and (show(trial.grp) .. " / " .. show(trial.sngl) .. " (" .. trial.id .. ")")
-        or "none: Buffy has no group buff for this class"))
-    return trial and trial.grp or nil
+    return shown
 end
 
+local function chooseTrial()
+    local shown = shownGroupBuffs(buffy())
+    local pick = shown.shadow or shown[1]
+    local was = trial and trial.id
+    trial = pick and { id = pick.id, grp = pick.grp, sngl = pick.sngl, names = pick.names or { pick.sngl, pick.grp } }
+        or nil
+    if (trial and trial.id) ~= was then
+        say("landed: trial buff " .. (trial and (show(trial.grp) .. " / " .. show(trial.sngl) .. " (" .. trial.id .. ")")
+            or "none: no learned group buff has a row in Buffy's window"))
+    end
+    if not trial then return false, "no learned group buff has a row in Buffy's window" end
+    return true, trial.grp
+end
 -- The baseline before the pull: the party members who read without the trial buff, live, and
 -- whom the engine remembers as missing it.
 local baseline
@@ -737,15 +750,19 @@ local function trialMissing()
 end
 
 Probe:Steps("landed", {
-    rev = 2,                                   -- 2: the trial buff chosen first, another spell as the
+    rev = 3,                                   -- 2: the trial buff chosen first, another spell as the
                                                -- control, a missing baseline before the pull (Codex on #119)
+                                               -- 3: the trial is a learned group buff with a shown row; the
+                                               -- confirmation only for an unidentified cast (Codex on #119)
     title = "Our own cast as evidence it landed (LibGroupBuffs #130)",
     { text = "Join a party (a dungeon is best), on a character with a group buff in Buffy's window: a "
           .. "Priest's Prayer of Shadow Protection reproduces the report.", timeout = 900,
       wait = inParty },
-    { text = "Choosing the trial buff: Prayer of Shadow Protection on a Priest, otherwise your class's first "
-          .. "group buff. The probe's log names it.", auto = true,
-      run = chooseTrial,
+    { text = "Open Buffy's window. The trial buff is a group buff you know whose row the window shows: "
+          .. "Prayer of Shadow Protection when its row is there, otherwise the first one. To reproduce the "
+          .. "report, set Shadow Protection to show always (Buffy's buffs page) first: by default its row "
+          .. "hides while nobody has it.", timeout = 900,
+      wait = chooseTrial,
       check = function() return trial ~= nil, "trial " .. show(trial and trial.grp) end },
     { text = "The control, out of combat: press Arm, then cast any other instant spell on a party member "
           .. "(another buff is fine). NOT the trial buff.", button = "Arm",
@@ -766,7 +783,12 @@ Probe:Steps("landed", {
       check = function() return watchOK("trial") end },
     { text = "Still in combat: reading every member's auras.", auto = true,
       run = function() auraSample(); return combatState() end },
-    { text = "Was your first spell after Arm the trial buff, cast from Buffy's window?", ask = true },
+    { text = "The probe couldn't read that cast's spell id. Since you pressed Arm, was the trial buff the "
+          .. "only spell you cast?", ask = true,
+      when = function()
+          local w = watches.trial
+          return w ~= nil and w.unidentified == true, "the cast was identified by name"
+      end },
     { text = "Does Buffy's window show the trial buff as missing on anyone you just buffed?", ask = true,
       screenshot = "in combat after the cast" },
     { text = "Finish the fight. The next step waits for combat to end.", timeout = 900,

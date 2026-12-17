@@ -261,9 +261,41 @@ WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Stale-9", spellID)
 _, pc = T.casts()
 H.check(pc.paired == true and pc.target == "Target 9", "the newest still pairs")
 
--- The trial (Codex P2 on #119): chosen before any cast; each watch keeps the first cast that
--- fits it, so another spell can't complete the step or replace its result.
-H.eq(T.chooseTrial(), shadowDef.grp, "a Priest's trial buff is Prayer of Shadow Protection")
+-- The trial (Codex P2 on #119, twice): a group buff the player can cast from Buffy now, its group
+-- form learned and its row shown in the live window. Prayer of Shadow Protection when it is.
+local landedSteps = ForeverProbe.procedures["BuffyProbe/landed"].steps
+local ui = Buffy.ui
+local ownVisible, ownPreview = rawget(ui, "IsVisible"), rawget(ui, "IsPreview")
+local savedRows = {}
+for i, row in ipairs(ui.rows) do savedRows[i] = { row._active, row._def }; row._active = false end
+local fortDef = Buffy.class.defs[1]
+local hadFort, hadShadow = fortDef.hasGroup, shadowDef.hasGroup
+fortDef.hasGroup, shadowDef.hasGroup = true, false
+rawset(ui, "IsVisible", function() return true end)
+H.check(not T.chooseTrial(), "no row shown: no trial yet")
+ui.rows[1]._active, ui.rows[1]._def = true, fortDef
+ui.rows[2]._active, ui.rows[2]._def = true, shadowDef
+local okC, nameC = T.chooseTrial()
+H.check(okC and nameC == fortDef.grp, "an unlearned Prayer of Shadow Protection isn't the trial: the first learned row is")
+shadowDef.hasGroup = true
+okC, nameC = T.chooseTrial()
+H.check(okC and nameC == shadowDef.grp, "Prayer of Shadow Protection when it's learned and its row is shown")
+ui.rows[2]._active = false
+H.eq(select(2, T.chooseTrial()), fortDef.grp, "its row hidden by its mode: not the trial")
+rawset(ui, "IsPreview", function() return true end)
+H.check(not T.chooseTrial(), "a preview's rows don't count")
+rawset(ui, "IsPreview", ownPreview)
+rawset(ui, "IsVisible", function() return false end)
+H.check(not T.chooseTrial(), "a hidden window gives no trial")
+rawset(ui, "IsVisible", function() return true end)
+ui.rows[2]._active = true
+H.eq(select(2, T.chooseTrial()), shadowDef.grp, "the trial for the rest: Prayer of Shadow Protection")
+rawset(ui, "IsVisible", ownVisible)
+for i, s in ipairs(savedRows) do ui.rows[i]._active, ui.rows[i]._def = s[1], s[2] end
+fortDef.hasGroup, shadowDef.hasGroup = hadFort, hadShadow
+
+-- Each watch keeps the first cast that fits it, so another spell can't complete the step or
+-- replace its result.
 local function castAs(id, guid, target)
     WoW.fire("UNIT_SPELLCAST_SENT", "player", target or "Party Tank", guid, id)
     WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", guid, id)
@@ -294,6 +326,12 @@ WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Tr-4", WoW.Secret("id"))
 local okU, _, howU = T.watchWait("trial")
 H.check(okU and howU == "unidentified: spell id secret", "a secret spell id fills the trial as unidentified")
 H.check(not T.watchOK("trial"), "and fails the evidence check")
+-- The confirmation (Codex P3 on #119) is asked only about an unidentified cast.
+local confirm = landedSteps[11]
+H.check(confirm.ask and (confirm.when()), "an unidentified trial cast asks for confirmation")
+T.armWatch("trial", true, true)
+castAs(shadowDef.grpID, "Tr-5")
+H.check(not confirm.when(), "a cast identified by name isn't asked about")
 
 -- The baseline before the pull: a party member reads without the trial buff, and the engine
 -- remembers them missing it. party1 still has the aura from the sample test above.

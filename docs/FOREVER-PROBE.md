@@ -66,14 +66,17 @@ instances since 2026-11-04. So `cd` measures the two things left:
 In Blackrock Spire, Prayer of Shadow Protection cast through Buffy in combat showed MISS on the
 whole party, during the fight and after it. The buff bar showed it on the player with 18 minutes
 left. LibGroupBuffs r45 never counts the host's own successful cast. The fix agreed on #130 would,
-but only out-of-combat readings of the cast events exist so far. `landed` (rev 2, after Codex on
-#119) measures them in a party:
+but only out-of-combat readings of the cast events exist so far. `landed` (rev 3, after two Codex
+reviews of #119) measures them in a party:
 
-- **The trial buff** is chosen first: Prayer of Shadow Protection on a Priest, otherwise the class's
-  first group buff. A step counts only the first cast after its Arm that fits it, by the spell's
-  plain name (either form), so another spell can't complete the step or replace its result. A cast
-  whose spell id is secret can't be told apart: it's recorded as unidentified, and a question asks
-  whether it was the trial buff.
+- **The trial buff** is chosen first: a group buff whose group form is learned and whose row the
+  live window shows. Prayer of Shadow Protection when its row is there, otherwise the first such row.
+  Shadow Protection's default mode (Detect) hides its row while nobody has it, so the step says to
+  set it to show always to reproduce the report. A hidden row never fills the engine's cache.
+- **The cast that counts:** a step counts only the first cast after its Arm that fits it, by the
+  spell's plain name (either form), so another spell can't complete the step or replace its result.
+  A cast whose spell id is secret can't be told apart: it's recorded as unidentified, and only then
+  a question asks whether the trial buff was the only spell cast since Arm.
 - **The control**, out of combat, is another spell, so it leaves no remembered HAS behind.
 - **The baseline** before the pull: at least one party member reads without the trial buff, live,
   and the engine's record says missing. Only then does the trial reproduce the report's remembered

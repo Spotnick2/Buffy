@@ -284,7 +284,7 @@ the one before.
 
 ## Settings step 2 and the test window buttons on r46 (#116, LibGroupBuffs #131), 2026-12-18
 
-BuffyProbe `buffs` rev 3, run #1188, a level 57 Mage following Glass UI, Buffy from PR #120
+BuffyProbe `buffs` rev 3, run #1188, client 1.60.1 build 71542, a level 57 Mage following Glass UI, Buffy from PR #120
 (546d118) with LibGroupBuffs r46 (093b409). Bugsy has no problem for Buffy, its libraries or
 the probe in that session.
 - **The test window over Options, passed.** Show 8 groups showed "Buffy [Test]" with 8 sample

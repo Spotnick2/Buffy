@@ -75,7 +75,7 @@
       "visibility-rule": { "state": "n/a", "reason": "The Druid recipe has no detect or instance mode." },
       "instance-registry": { "state": "n/a", "reason": "A Druid has no instance list." },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/96", "commit": "69e017406d95cee2dcf939e3f792f8d2e44eda90" },
-      "aura-routing": { "state": "planned", "issue": "https://github.com/Spotnick2/Wildly/issues/104", "pr": "https://github.com/Spotnick2/Wildly/pull/105", "note": "Only the refresh applies: no Druid buff has a detect mode, so nothing reopens or latches." },
+      "aura-routing": { "state": "planned", "issue": "https://github.com/Spotnick2/Wildly/issues/104", "pr": "https://github.com/Spotnick2/Wildly/pull/103", "note": "Only the refresh applies: no Druid buff has a detect mode, so nothing reopens or latches. Wildly #105 was folded into #103." },
       "restock": { "state": "planned", "issue": "https://github.com/Spotnick2/Wildly/issues/50", "pr": "https://github.com/Spotnick2/Wildly/pull/103" }
     }
   },

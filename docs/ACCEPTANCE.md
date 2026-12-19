@@ -406,7 +406,12 @@ stock was unlimited.
   - Measured on one vendor and reagent (Sacred Candles, maximum 20); the rule is the client's, and
     other vendors are assumed to follow it.
 - A call up to the maximum delivers in full within a second, with one item push.
-- Not measured: several calls of up to the maximum in one visit (for 41: 20, 20, 1).
+- **Several calls of up to the maximum, in one visit, deliver in full.** BuffyProbe `restock`
+  rev 2, run #895, the same Priest and vendor: three calls in the same frame, for 20, 20 and 1.
+  - All 41 arrived within 2.01 s. The first `BAG_UPDATE_DELAYED` came at 0.38 s, 2 in all, with 3
+    item pushes and 3 merchant updates.
+  - 33210 copper was spent (41 × 810), and there was no UI error; the owner saw none either.
+  - So the fix is to split a request into calls of at most `GetMerchantItemMaxStack`.
 - The probe's last step recorded a FAIL ("the start wasn't noted"). That was Codex's third P2 on
   #136, fixed after this run. The setting was put back (restocking off, target 40), as
   BuffyAccountDB shows.

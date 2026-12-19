@@ -363,6 +363,18 @@ WoW.inCombat = false
 H.check(ForeverProbe.procedures["BuffyProbe/settings"] ~= nil, "the settings procedure is defined")
 H.check(ForeverProbe.procedures["BuffyProbe/look"] ~= nil, "the look procedure is defined")
 H.check(ForeverProbe.procedures["BuffyProbe/buffs"] ~= nil, "the step 2 procedure is defined")
+-- #121: the game's Escape after Buffy's settings. No step of either procedure asks for a bare
+-- Escape to close the picker alone: that was the registration that tainted the game's Escape.
+local escapeSteps = ForeverProbe.procedures["BuffyProbe/escape"]
+H.check(escapeSteps ~= nil, "the Escape procedure is defined")
+for _, name in ipairs({ "buffs", "escape" }) do
+    local proc = ForeverProbe.procedures["BuffyProbe/" .. name] or {}
+    for i, st in ipairs(proc.steps or proc) do
+        local t = type(st) == "table" and type(st.text) == "string" and st.text or ""
+        H.check(not t:find("then press Escape. Does only the list close", 1, true),
+            name .. " step " .. i .. ": no bare Escape closing the picker alone")
+    end
+end
 H.eq((T.settingsPage()), nil, "Options closed: no page")
 rawset(SettingsPanel, "GetCurrentCategory", function() return WoW.settings.current end)
 SlashCmdList.BUFFY("config")

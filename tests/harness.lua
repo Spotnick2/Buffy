@@ -83,21 +83,14 @@ local function installSettings()
         S.selected[#S.selected + 1] = cat
         display(cat)
     end)
-    -- The game menu's Escape handlers (Blizzard_GameMenuEsc.lua:76-107): kept in priority, then
-    -- registration order; WoW.pressEscape runs them until one returns true, as the client does.
-    WoW.escHandlers = {}
-    GameMenuEscPriority = { FrameworkPre = 5, Framework = 6 }
-    RegisterGameMenuEscHandler = function(priority, fn)
-        assert(type(priority) == "number" and type(fn) == "function", "RegisterGameMenuEscHandler")
-        table.insert(WoW.escHandlers, { priority = priority, fn = fn, order = #WoW.escHandlers })
-        table.sort(WoW.escHandlers, function(a, b)
-            if a.priority == b.priority then return a.order < b.order end
-            return a.priority < b.priority
-        end)
-    end
-    function WoW.pressEscape()
-        for i, h in ipairs(WoW.escHandlers) do if h.fn() then return i end end
-        return nil
+    -- The game menu's Escape registry (Blizzard_GameMenuEsc.lua:76-107) is present, as in the
+    -- client, and refuses: an addon that registers there taints every Escape after it
+    -- (SpellStopCasting, SpellStopTargeting and ClearTarget forbidden, #121). Kept, not removed,
+    -- so a registration behind a rawget guard still fails a test instead of being skipped.
+    GameMenuEscPriority = { Dialog = 1, Menu = 2, Casting = 4, FrameworkPre = 5, Framework = 6,
+        FrameworkPost = 7, AddOn = 8, AddOnPost = 9, AddOnPost2 = 10, World = 11 }
+    RegisterGameMenuEscHandler = function()
+        error("Buffy must not register a game-menu Escape handler (#121)", 2)
     end
     MinimalSliderWithSteppersMixin = { Event = { OnValueChanged = "OnValueChanged" } }
     WoW.templates.MinimalSliderWithSteppersTemplate = function(w)

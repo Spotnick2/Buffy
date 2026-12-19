@@ -12,6 +12,8 @@
 --   /fp steps bf look     the Window page's polished look (#117): panels, the picture, the lock
 --   /fp steps bf buffs    the settings pages, step 2 (#116): the overview, the class sheet, the
 --                         instance picker (Save, Escape in and out of combat)
+--   /fp steps bf escape   the game's Escape after Buffy's settings (#121): a cast and a target
+--                         still cancel after both ways out of Options, the picker's own Escape
 --
 -- Read-only towards Buffy, apart from the /buffy commands a step runs on the owner's click
 -- (help, show, test 5|8|off): the same commands the owner would type. It never touches
@@ -920,8 +922,9 @@ Probe:Steps("buffs", {
     { text = "In the list: type \"strat\" in the search box, then clear it; click Raids, Dungeons, "
           .. "Selected, All. Does the list follow each time? Hover an instance: a note about it?",
       ask = true },
-    { text = "Tick or untick one instance, then press Escape. Does only the list close (Options stays "
-          .. "open), with the raids and dungeons count unchanged?", ask = true },
+    { text = "Tick or untick one instance, then click in the list's search box and press Escape. Does "
+          .. "only the list close (Options stays open), with the raids and dungeons count unchanged?",
+      ask = true },
     { text = "Note the raids and dungeons count under the buff. Edit instances again, tick or untick one "
           .. "instance, and press Save. Does the count under the buff change by one?", ask = true },
     { text = "Edit instances again: is your change still there (the instance ticked or unticked as you "
@@ -930,8 +933,53 @@ Probe:Steps("buffs", {
     { text = "Close Options and enter combat (a training dummy or a mob).", timeout = 600,
       wait = function() if combatState() then return true end; return false, "not in combat yet" end },
     { text = "In combat: open Esc > Options > AddOns > Buffy. Does the overview open normally? Then "
-          .. "(Priest or Mage) open your class's buffs page, Edit instances, and press Escape: does only "
-          .. "the list close, with no error?", ask = true },
+          .. "(Priest or Mage) open your class's buffs page, Edit instances, and press its Cancel: does "
+          .. "only the list close, with no error?", ask = true },
+    { text = "Leave combat.", timeout = 600,
+      wait = function() if not combatState() then return true end; return false, "still in combat" end },
+    { text = "Type /reload (or press Reload now) to save the results.", reload = true },
+})
+
+-- ─── #121: the game's Escape after Buffy's settings ─────────────────────────
+-- The picker no longer registers with the game menu's Escape: a registration tainted every
+-- Escape after it (SpellStopCasting, SpellStopTargeting, ClearTarget forbidden). Checked on a
+-- Priest or a Mage, the classes with an instance picker. Bugsy is read after the run: no
+-- Buffy-named forbidden or blocked action is part of the pass.
+Probe:Steps("escape", {
+    rev = 1,
+    title = "Escape after Buffy's settings (#121)",
+    { text = "A Priest or a Mage, out of combat. This run starts from a fresh session: press Reload now.",
+      reload = true },
+    { text = "Open Esc > Options > AddOns > Buffy, then your class's buffs page (don't open Edit "
+          .. "instances). Close Options with its Close button. Then press Next." },
+    { text = "Start a spell with a cast time (a heal, Frostbolt, ...) and press Escape during the cast. "
+          .. "Did the cast stop?", ask = true },
+    { text = "Target someone (yourself is fine), close every window, then press Escape. Did your target "
+          .. "clear?", ask = true },
+    { text = "Open your class's buffs page again. Note a buff's \"Appears\" setting, then set it to "
+          .. "\"In selected instances\" and press Edit instances. Tick or untick one instance, click in "
+          .. "the list's search box and press Escape. Did only the list close, with Options still "
+          .. "open?", ask = true },
+    { text = "Edit instances again: is your tick gone (the instance as it was before)? Tick or untick one "
+          .. "instance again, click an empty spot of the list (not the search box), and press Escape. "
+          .. "Did Options close (or ask about a pending change)?", ask = true },
+    { text = "Reopen Options on your class's buffs page and Edit instances: is the instance as it was "
+          .. "before (that tick discarded)? Tick or untick one instance, press Save, then close Options "
+          .. "with its Close button. Then press Next." },
+    { text = "Start a spell with a cast time and press Escape during the cast. Did the cast stop?",
+      ask = true, screenshot = "after both exits" },
+    { text = "Open your class's buffs page: does the buff show your saved change (the instance count "
+          .. "moved by one)? Then put it back: Edit instances, Use recommended, Save, and set "
+          .. "\"Appears\" back to what you noted. Close Options.", ask = true },
+    { text = "Now a session where the page is first built in combat: press Reload now.", reload = true },
+    { text = "Without opening Options, enter combat (a training dummy or a mob).", timeout = 600,
+      wait = function() if combatState() then return true end; return false, "not in combat yet" end },
+    { text = "In combat: open Esc > Options > AddOns > Buffy and your class's buffs page. Does it show "
+          .. "normally? If a buff shows Edit instances, open it and press Cancel; open it again, click "
+          .. "in its search box and press Escape. Does the list close each time, with no error?",
+      ask = true },
+    { text = "Still in combat if you can: close Options, then start a cast and press Escape. Did the "
+          .. "cast stop?", ask = true },
     { text = "Leave combat.", timeout = 600,
       wait = function() if not combatState() then return true end; return false, "still in combat" end },
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },

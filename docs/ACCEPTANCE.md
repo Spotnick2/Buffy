@@ -322,6 +322,31 @@ before the fix.
   instance of that buff: a tester's own choices for it were replaced. Rev 2 undoes only the
   one tick.
 
+## Settings step 3: the Casting & Reagents page (#116), 2026-12-18
+
+BuffyProbe `casting` rev 1, run #846, client 1.60.1 build 71542, a Priest in a group, Buffy from
+PR #125 (6abdf36) with LibGroupBuffs r47 (494c319) and LibGlass r13. **All 10 questions yes and
+the 3 checks passed**, and Bugsy has no problem since the run began.
+- **The page:** "Casting & Reagents" sits between "Priest buffs" and Window. Two columns at the
+  owner's Options width: the three choices naming the candle, then Skip and the combat note on
+  the left; Example clicks with the Prayer of Fortitude icon, the assumptions, the lines and the
+  candle note on the right; Vendor restocking under both. Readable, nothing cut off
+  (screenshots). The example lines wrap in the right column ("no / candle"), which reads fine.
+- **Each choice shown at once:** at a minimum the member count appeared and the examples read
+  "2 need it – Power Word: Fortitude, no candle" and "3 or more need it – Prayer of Fortitude,
+  1 candle"; they followed the count at 1 and 40. Single buffs only hid the count and Skip and
+  said "Always – Power Word: Fortitude, no candle", the combat note staying. Prefer the group
+  buff with Skip on added "When nobody needs it – nothing to cast". Both tooltips were there.
+- **Restocking:** the target appeared and went with the buy box; nothing was bought.
+- **Combat:** choosing Single buffs only in combat took the choice with no error (the probe's
+  check ran in combat). After the fight, the group buff row's left click cast the single buff,
+  with no candle spent.
+- **Put back:** the restore step matched every noted setting (groupMode always, count 3, Skip
+  off, buy box off, target 40) before it went on.
+- **Not run in game:** the narrow, stacked layout (offline only, as for Window), a Mage or a
+  Druid (their wording is tested offline), and rev 2's restore across a `/reload` (Codex on
+  #125, tested offline).
+
 ## Instance IDs (#87), 2026-12-10
 
 "In selected instances" matches by map ID, the 8th value of `GetInstanceInfo()`, from

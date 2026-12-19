@@ -19,7 +19,10 @@ H.eq(external["Libs/LibGlass-1.0"].ref, "r13", "glass immutable release pin")
 local pin = external["Libs/LibGroupBuffs-1.0"]
 H.eq(pin.kind, "tag", "library pinned to a release tag")
 H.eq(pin.ref, "r49", "library pinned to tested source (r49 = e08b6d5, merchant facts for restocking)")
-H.check(H.read("BuffyCompat.lua"):find("NEEDS_MINOR = 48", 1, true), "group-form reach API floor")
+-- The floor is the pin: restock calls r49's API.BagRoom and API.MerchantItemMaxStack, which an
+-- older active copy lacks (Codex P2 on #141).
+local floor = tonumber(H.read("BuffyCompat.lua"):match("local NEEDS_MINOR = (%d+)"))
+H.eq(floor, tonumber(pin.ref:match("^r(%d+)$")), "the library floor (NEEDS_MINOR) is the pinned tag's minor")
 local logo = assert(io.open("Media/Logo.tga", "rb"))
 local header = logo:read(18); logo:close()
 H.eq(header:byte(3), 2, "uncompressed TGA")

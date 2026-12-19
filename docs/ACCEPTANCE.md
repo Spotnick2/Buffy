@@ -422,15 +422,15 @@ stock was unlimited.
     Bugsy had nothing from Buffy or the probe.
 - **On LibGroupBuffs r49 and `F.PlanRestock` (#130 step 4, PR #141)** (BuffyProbe `restock`
   rev 4, run #907, the same Priest and vendor, Buffy a480003 with r49 e08b6d5).
-  - **r49's merchant facts agree with the client:**
+  - **r49's merchant facts, beside the client's:**
 
     | r49 | It gave | The client |
     |---|---|---|
-    | `API.BagRoom` | 6 in partial stacks + 13 empty slots × 20 = 266 | `ItemRoom` 266, with 154 candles in the bags (7 stacks and 14) |
-    | `API.MerchantItemMaxStack` | 20 | `GetMerchantItemMaxStack` 20 |
-    | `API.Money` | 2056037 | `GetMoney` 2056037: a plain number, not a secret |
+    | `API.MerchantItemMaxStack` | 20 | `GetMerchantItemMaxStack` 20: agrees |
+    | `API.Money` | 2056037 | `GetMoney` 2056037, a plain number: agrees |
+    | `API.BagRoom` | 6 in partial stacks + 13 empty slots × 20 | **not checked independently**: rev 4 compared its sum with r49's own `ItemRoom` (266), which is built from `BagRoom` (Codex P2 on #141). Rev 5 counts the bags itself |
 
-    The secret path (nil) isn't reachable on this character.
+    The secret path (`Money` nil) isn't reachable on this character.
   - **The purchase:** 120 candles left the bags between the reading and the arming (the room
     went from 266 to 386). With 34 in the bags and a target of 75, Buffy bought 41 in three
     calls of 20, 20 and 1, none over the maximum. All arrived within 1.01 s, for 33210 copper,

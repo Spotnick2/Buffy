@@ -954,9 +954,9 @@ Probe:Steps("buffs", {
 -- ─── #116 step 3: the Casting & Reagents page ──────────────────────────────
 -- The tester changes the casting settings on the page by hand; the probe only reads them. It
 -- notes them at the start and the last step waits until they're all back (Codex F5 on step 3:
--- an auto-buy left on would spend money at the next vendor).
+-- an auto-buy left on would spend money at the next vendor). The start is kept in BuffyProbeDB,
+-- so a /reload mid-procedure (the procedure resumes) doesn't lose it (Codex on #125).
 local CASTING_KEYS = { "groupMode", "groupMinCount", "buffDuration" }
-local castingStart
 
 local function castingKeys(B)
     local keys = { unpack(CASTING_KEYS) }
@@ -968,19 +968,25 @@ end
 local function noteCastingStart()
     local B = buffy()
     if not (B and type(B.Get) == "function") then return false, "no Buffy" end
-    castingStart = {}
+    if type(BuffyProbeDB) ~= "table" then return false, "no BuffyProbeDB" end
+    local start = {}
     local out = {}
     for _, key in ipairs(castingKeys(B)) do
-        castingStart[key] = B.Get(key)
-        out[#out + 1] = key .. "=" .. tostring(castingStart[key])
+        start[key] = B.Get(key)
+        out[#out + 1] = key .. "=" .. tostring(start[key])
     end
+    BuffyProbeDB.castingStart = start
     return true, table.concat(out, " ")
 end
 
--- What still differs from the start; true once nothing does.
+-- What still differs from the start; true once nothing does. Without a noted start it never
+-- passes: the step then ends as a FAIL (its timeout, or Done through its check).
 local function castingRestored()
     local B = buffy()
-    if not castingStart then return true, "start not noted (resumed after a reload): check by hand" end
+    local castingStart = type(BuffyProbeDB) == "table" and BuffyProbeDB.castingStart
+    if type(castingStart) ~= "table" then
+        return false, "the start wasn't noted: put them back by hand; this step records a FAIL"
+    end
     local differ = {}
     for _, key in ipairs(castingKeys(B)) do
         local now, was = B.Get(key), castingStart[key]
@@ -991,7 +997,7 @@ local function castingRestored()
 end
 
 Probe:Steps("casting", {
-    rev = 1,
+    rev = 2,                                   -- 2: the start kept across /reload; Done checks it (Codex on #125)
     title = "Buffy's settings pages, step 3: Casting & Reagents (#116)",
     { text = "Out of combat, on a Priest, Mage or Druid. Open Esc > Options > AddOns > Buffy. Is there a "
           .. "page \"Casting & Reagents\" between your class's buffs page and Window? Click it.",
@@ -1033,7 +1039,8 @@ Probe:Steps("casting", {
           .. "single buff, with no reagent spent?", ask = true },
     { text = "Put every setting on this page back as it was at the start: the choice, the member count, "
           .. "Skip, the buy box and the target. This step goes on once they all match what the probe "
-          .. "noted; until then it lists what still differs.", timeout = 600, wait = castingRestored },
+          .. "noted; until then it lists what still differs.", timeout = 600, wait = castingRestored,
+      check = castingRestored },
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },
 })
 

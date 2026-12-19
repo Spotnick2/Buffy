@@ -458,10 +458,13 @@ do
     end
     B.Get = function(key) return values[key] end
     B.SetConfig = function(key, value) values[key] = value end
+    BuffyProbeDB = BuffyProbeDB or {}
+    BuffyProbeDB.castingStart = nil
     local ok, detail = T.castingRestored()
-    H.eq(ok, true, "nothing noted yet: the restore step lets the tester check by hand")
-    H.check(detail:find("by hand", 1, true) ~= nil, "and says so")
+    H.eq(ok, false, "nothing noted: the restore step never passes (Codex on #125)")
+    H.check(detail:find("FAIL", 1, true) ~= nil, "and says it records a FAIL")
     H.eq((T.noteCastingStart()), true, "the start is noted")
+    H.eq(type(BuffyProbeDB.castingStart), "table", "in the saved variables, so a /reload keeps it")
     H.eq((T.castingRestored()), true, "unchanged: restored")
     B.SetConfig("groupMode", "never")
     B.SetConfig(enabledKey, true)
@@ -471,8 +474,18 @@ do
     H.check(detail:find(B.class.restock.enabledKey .. " is true, was false", 1, true) ~= nil, "and the buy box")
     B.SetConfig("groupMode", "always")
     H.eq((T.castingRestored()), false, "the buy box still on: not yet")
+    -- A /reload mid-procedure: the module's locals are new, the saved start isn't.
+    local saved = BuffyProbeDB.castingStart
+    H.eq((T.castingRestored()), false, "after a reload, still not back")
     B.SetConfig(enabledKey, false)
     H.eq((T.castingRestored()), true, "all back")
+    H.eq(BuffyProbeDB.castingStart, saved, "the start is the one noted")
+    local proc = ForeverProbe.procedures["BuffyProbe/casting"]
+    local last
+    for _, st in ipairs(proc.steps or proc) do
+        if type(st) == "table" and st.wait == T.castingRestored then last = st end
+    end
+    H.check(last ~= nil and last.check == T.castingRestored, "the restore step's Done is checked too")
     B.Get, B.SetConfig = get, set
 end
 

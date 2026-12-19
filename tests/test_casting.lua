@@ -51,6 +51,13 @@ for _, class in ipairs({ "PRIEST", "MAGE", "DRUID" }) do
     H.eq(shown(c.groupMinCount), false, class .. ": no member count unless at a minimum")
     H.eq(shown(c.buffDuration), true, class .. ": Skip shows")
     H.eq(c.buffDuration.label, "Skip unnecessary group recasts", class .. ": Skip's new name")
+    -- Skip only governs a click that already chose the group form: below a minimum the single
+    -- comes first (LibGroupBuffs r47 LeftForm; Codex on #125).
+    c.buffDuration:GetScript("OnEnter")(c.buffDuration)
+    local tip = table.concat(GameTooltip._lines or {}, "\n")
+    H.check(tip:find("Below the minimum the click casts a single buff whatever this says", 1, true) ~= nil,
+        class .. ": Skip's tooltip says the minimum comes first")
+    c.buffDuration:GetScript("OnLeave")(c.buffDuration)
     H.check(has(page, "In a group \226\128\147 " .. group .. ", 1 " .. r), class .. ": always: " .. text(page))
     H.check(not has(page, "nothing to cast"), class .. ": Skip off: no 'nothing to cast'")
     H.check(has(page, "Right-click: always a single buff."), class .. ": the right-click line")

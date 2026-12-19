@@ -19,7 +19,9 @@
 - New: choose when the group buffs that cost a reagent are used (a player's request), on the
   Casting & Reagents page: Prefer the group buff (the default), Single buffs only, or Group buff
   at a set minimum, when at least a number of members you set (3 by default) need the buff;
-  below that the left click casts the single buff, without a reagent (LibGroupBuffs r45, #126). Buffy now needs LibGroupBuffs r45.
+  below that the left click casts the single buff, without a reagent (LibGroupBuffs r45, #126).
+  Members count when they're within the single buff's range: on Forever a group spell has no
+  range to a target (LibGroupBuffs r48, #138). Buffy now needs LibGroupBuffs r48.
 - Changed: the left click on a group buff row (Prayer of Fortitude, Arcane Brilliance, Gift of the
   Wild, ...) now always casts the group spell in a group, so you can recast it whenever you like,
   as with PallyPower. Each cast spends a reagent. The new "Skip unnecessary group recasts" option (PallyPower's "Buff Duration"), off by

@@ -58,7 +58,7 @@ Among them:
 - **Left-click in a group** (group buffs cost a reagent): *Prefer the group buff* (the default),
   *Group buff at a set minimum* (the number of members you set, 3 by default, must need the
   buff; below it the left click casts the single buff), or *Single buffs only* (no reagent). Only
-  members in range of the group spell whose buffs can be read count, when they are missing the
+  members within range of the single buff (30 yards) whose buffs can be read count, when they are missing the
   buff, have under 10 minutes of it left (single or group), or, for Shadow Protection, only have
   the shorter single. In combat, a change here reaches the buttons only after the fight: the
   game keeps the spell a button held when combat started.
@@ -133,9 +133,9 @@ This checkout needs the companion LibGroupBuffs implementation; see
 is not a game installation. Build a staged package using:
 
 ```powershell
-pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r47 -LibGlass .work/LibGlass-r13
-pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r47 -LibGlass .work/LibGlass-r13
-$env:LIBGROUPBUFFS = "$PWD/.work/LibGroupBuffs-r47"
+pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r48 -LibGlass .work/LibGlass-r13
+pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r48 -LibGlass .work/LibGlass-r13
+$env:LIBGROUPBUFFS = "$PWD/.work/LibGroupBuffs-r48"
 $env:LIBGLASS = "$PWD/.work/LibGlass-r13"
 python tests/check_package.py .work/package --version dev --lua "C:\Program Files (x86)\Lua\5.1\lua.exe"
 ```

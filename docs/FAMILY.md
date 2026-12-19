@@ -221,7 +221,7 @@ checks them like the recipe:
 
 A re-export without `--settings` removes them, like any file the export doesn't name.
 
-**A standalone adopting the settings** (in its own r47 adoption PR: Wildly #93, Magely #107,
+**A standalone adopting the settings** (in its own r48 adoption PR: Wildly #93, Magely #107,
 priestly #162):
 1. Export with `--settings` from a Buffy commit on main, and list the files in its TOC in the
    order the exporter prints (`Family/Family.lua` first).
@@ -311,8 +311,8 @@ pet filters), apart from how they reach their settings. The exceptions:
 
 ### Loading them together today
 
-- LibStub runs one LibGroupBuffs: the newest loaded. With Buffy installed (r47), the three
-  standalones run r47 code, not their own pins. Shared library tables such as
+- LibStub runs one LibGroupBuffs: the newest loaded. With Buffy installed (r48), the three
+  standalones run r48 code, not their own pins. Shared library tables such as
   `API.rankUnreadable` are keyed by spell name, so Buffy and Priestly both write Prayer of
   Fortitude there. That's the library's to keep correct (LibGroupBuffs #107's coexistence tests).
 - No global names collide. Each standalone defines `X_*` functions; Buffy defines none.

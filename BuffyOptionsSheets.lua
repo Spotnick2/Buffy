@@ -436,8 +436,10 @@ end
 -- buffDuration: the window's inputs, Buffy.lua), and the class's vendor restock. The class's
 -- reagent wording comes from its recipe (C.groupReagent). The examples are text: they read no
 -- roster and no aura, and the page casts nothing and buys nothing.
+-- The single buff's range: on Forever a group spell reads no range to a unit, so LibGroupBuffs
+-- r48 reads its reach from the single form (#138; Wildly's tooltip, PR #96).
 local MIN_TIP = "Below this many, the left click casts the single buff instead, without a reagent. "
-    .. "Only members in range of the group spell whose buffs can be read count: those missing the "
+    .. "Only members within range of the single buff (30 yards) whose buffs can be read count: those missing the "
     .. "buff, those with under 10 minutes of it left (single or group), and, for Shadow Protection, "
     .. "those who only have the shorter single."
 -- Skip governs only a click that has already chosen the group form: at a minimum, a click below it

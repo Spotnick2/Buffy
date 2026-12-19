@@ -206,6 +206,156 @@ H.check(not T.castSince(true), "the first poll arms the wait")   -- as the step'
 WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-3", spellID)
 local okWait, waitID = T.castSince(true)
 H.check(okWait and waitID == spellID, "a plain in-combat cast completes the combat wait")
+
+-- LibGroupBuffs #130: each SENT waits by its plain castGUID until its SUCCEEDED takes it, and names
+-- its target. Only the player's SENT counts; a secret is kept as secret and never compared.
+H.check(ForeverProbe.procedures["BuffyProbe/landed"] ~= nil, "the landed procedure is defined")
+WoW.fire("UNIT_SPELLCAST_SENT", "party1", "Party Priest", "Cast-X", spellID)
+H.eq(T.sent(), nil, "another unit's SENT is ignored")
+local logAt = #BuffyProbeDB.log
+WoW.fire("UNIT_SPELLCAST_SENT", "player", "Party Tank", "Cast-4", spellID)
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-4", spellID)
+local _, pc = T.casts()
+H.check(pc.paired == true and pc.target == "Party Tank" and pc.secretTarget == false,
+    "a SENT with the same castGUID pairs with the cast and names its target")
+H.check((T.evidenceOK(pc, true)), "plain id, castGUID and target in combat: the evidence check passes")
+H.check(not T.evidenceOK(pc, false), "the same cast doesn't pass an out-of-combat check")
+H.check(not T.evidenceOK(nil, true), "no cast fails the evidence check")
+local castLog = table.concat(BuffyProbeDB.log, "\n", logAt + 1)
+H.check(castLog:find("sent: target \"Party Tank\", castGUID plain", 1, true) ~= nil, "the SENT is logged")
+H.check(castLog:find("SENT paired, target \"Party Tank\"", 1, true) ~= nil, "the pairing is logged with the cast")
+-- Two SENTs before their SUCCEEDEDs (Codex P3 on #119): each cast takes its own.
+WoW.fire("UNIT_SPELLCAST_SENT", "player", "Party Tank", "Cast-A", spellID)
+WoW.fire("UNIT_SPELLCAST_SENT", "player", "Party Healer", "Cast-B", spellID)
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-A", spellID)
+_, pc = T.casts()
+H.check(pc.paired == true and pc.target == "Party Tank", "a second SENT doesn't hide the first")
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-B", spellID)
+_, pc = T.casts()
+H.check(pc.paired == true and pc.target == "Party Healer", "and the second pairs with its own cast")
+WoW.fire("UNIT_SPELLCAST_SENT", "player", WoW.Secret("name"), "Cast-5", spellID)
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-5", spellID)
+_, pc = T.casts()
+H.check(pc.paired == true and pc.secretTarget == true and pc.target == nil, "a secret target is kept as secret")
+H.check(not T.evidenceOK(pc, true), "a secret target fails the evidence check")
+WoW.fire("UNIT_SPELLCAST_SENT", "player", "Party Tank", WoW.Secret("guid"), spellID)
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-6", spellID)
+_, pc = T.casts()
+H.eq(pc.paired, nil, "a secret SENT castGUID leaves the cast unpaired")
+H.check(not T.evidenceOK(pc, true), "an unpaired cast fails the evidence check")
+WoW.fire("UNIT_SPELLCAST_SENT", "player", "Party Tank", "Cast-7", spellID)
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", WoW.Secret("guid"), spellID)
+_, pc = T.casts()
+H.eq(pc.paired, nil, "a secret SUCCEEDED castGUID is never compared")
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-8", spellID)
+_, pc = T.casts()
+H.eq(pc.paired, false, "only other casts' SENTs wait: not paired")
+H.check(not T.evidenceOK(pc, true), "another cast's SENT fails the evidence check")
+-- SENTs whose cast never succeeds are bounded: with Cast-7 and nine more waiting, the two
+-- oldest are dropped.
+for i = 1, 9 do WoW.fire("UNIT_SPELLCAST_SENT", "player", "Target " .. i, "Stale-" .. i, spellID) end
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Stale-1", spellID)
+_, pc = T.casts()
+H.eq(pc.paired, false, "the oldest waiting SENT is dropped")
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Stale-9", spellID)
+_, pc = T.casts()
+H.check(pc.paired == true and pc.target == "Target 9", "the newest still pairs")
+
+-- The trial (Codex P2 on #119, twice): a group buff the player can cast from Buffy now, its group
+-- form learned and its row shown in the live window. Prayer of Shadow Protection when it is.
+local landedSteps = ForeverProbe.procedures["BuffyProbe/landed"].steps
+local ui = Buffy.ui
+local ownVisible, ownPreview = rawget(ui, "IsVisible"), rawget(ui, "IsPreview")
+local savedRows = {}
+for i, row in ipairs(ui.rows) do savedRows[i] = { row._active, row._def }; row._active = false end
+local fortDef = Buffy.class.defs[1]
+local hadFort, hadShadow = fortDef.hasGroup, shadowDef.hasGroup
+fortDef.hasGroup, shadowDef.hasGroup = true, false
+rawset(ui, "IsVisible", function() return true end)
+H.check(not T.chooseTrial(), "no row shown: no trial yet")
+ui.rows[1]._active, ui.rows[1]._def = true, fortDef
+ui.rows[2]._active, ui.rows[2]._def = true, shadowDef
+local okC, nameC = T.chooseTrial()
+H.check(okC and nameC == fortDef.grp, "an unlearned Prayer of Shadow Protection isn't the trial: the first learned row is")
+shadowDef.hasGroup = true
+okC, nameC = T.chooseTrial()
+H.check(okC and nameC == shadowDef.grp, "Prayer of Shadow Protection when it's learned and its row is shown")
+ui.rows[2]._active = false
+H.eq(select(2, T.chooseTrial()), fortDef.grp, "its row hidden by its mode: not the trial")
+rawset(ui, "IsPreview", function() return true end)
+H.check(not T.chooseTrial(), "a preview's rows don't count")
+rawset(ui, "IsPreview", ownPreview)
+rawset(ui, "IsVisible", function() return false end)
+H.check(not T.chooseTrial(), "a hidden window gives no trial")
+rawset(ui, "IsVisible", function() return true end)
+ui.rows[2]._active = true
+H.eq(select(2, T.chooseTrial()), shadowDef.grp, "the trial for the rest: Prayer of Shadow Protection")
+rawset(ui, "IsVisible", ownVisible)
+for i, s in ipairs(savedRows) do ui.rows[i]._active, ui.rows[i]._def = s[1], s[2] end
+fortDef.hasGroup, shadowDef.hasGroup = hadFort, hadShadow
+
+-- Each watch keeps the first cast that fits it, so another spell can't complete the step or
+-- replace its result.
+local function castAs(id, guid, target)
+    WoW.fire("UNIT_SPELLCAST_SENT", "player", target or "Party Tank", guid, id)
+    WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", guid, id)
+end
+WoW.inCombat = false
+T.armWatch("control", false, false)
+H.check(not T.watchWait("control"), "no cast yet: the control waits")
+castAs(shadowDef.grpID, "Ctl-1")
+H.check(not T.watchWait("control"), "the trial buff doesn't count as the control")
+castAs(spellID, "Ctl-2")
+H.check((T.watchWait("control")), "another spell out of combat fills the control")
+H.check((T.watchOK("control")), "its plain readings pass out of combat")
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Ctl-3", spellID)        -- unpaired: would fail
+H.check((T.watchOK("control")), "a later cast doesn't replace the kept one")
+WoW.inCombat = true
+T.armWatch("trial", true, true)
+castAs(spellID, "Tr-1")
+H.check(not T.watchWait("trial"), "another spell in combat doesn't fill the trial")
+castAs(shadowDef.grpID, "Tr-2")
+local okT, nameT, howT = T.watchWait("trial")
+H.check(okT and nameT == "\"" .. shadowDef.grp .. "\"" and howT == "identified by name",
+    "the trial buff in combat fills the trial, identified by name")
+H.check((T.watchOK("trial")), "its plain readings pass in combat")
+castAs(spellID, "Tr-3")
+H.check((T.watchOK("trial")), "a later spell doesn't replace the trial cast")
+T.armWatch("trial", true, true)
+WoW.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "Tr-4", WoW.Secret("id"))
+local okU, _, howU = T.watchWait("trial")
+H.check(okU and howU == "unidentified: spell id secret", "a secret spell id fills the trial as unidentified")
+H.check(not T.watchOK("trial"), "and fails the evidence check")
+-- The confirmation (Codex P3 on #119) is asked only about an unidentified cast.
+local confirm = landedSteps[11]
+H.check(confirm.ask and (confirm.when()), "an unidentified trial cast asks for confirmation")
+T.armWatch("trial", true, true)
+castAs(shadowDef.grpID, "Tr-5")
+H.check(not confirm.when(), "a cast identified by name isn't asked about")
+
+-- The baseline before the pull: a party member reads without the trial buff, and the engine
+-- remembers them missing it. party1 still has the aura from the sample test above.
+WoW.groupMembers = 2
+WoW.inCombat = false
+H.check(not T.trialMissing(), "party1 has the buff: no baseline")
+WoW.ClearAuras("party1")
+Buffy.engine.cache[key] = { shadow = { exp = GetTime() + 600, dur = 1200, spell = shadowDef.grp, stamp = GetTime() } }
+H.check(not T.trialMissing(), "the engine remembers a HAS: no baseline")
+Buffy.engine.cache[key] = { shadow = { missing = true, stamp = GetTime() } }
+WoW.inCombat = true
+H.check(not T.trialMissing(), "in combat: no baseline, even when one would hold")
+WoW.inCombat = false
+local okB, nB, unitsB = T.trialMissing()
+H.check(okB and nB == 1 and unitsB == "party1", "a live NONE remembered as missing is the baseline")
+
+-- The procedure's in-combat sample is the read-only aura sample, taken in combat.
+local landed = ForeverProbe.procedures["BuffyProbe/landed"].steps
+WoW.inCombat = true
+logAt = #BuffyProbeDB.log
+H.eq(landed[10].run(), true, "the in-combat sample step runs in combat")
+WoW.groupMembers = nil
+H.check(table.concat(BuffyProbeDB.log, "\n", logAt + 1):find("AURAS combat=true", 1, true) ~= nil,
+    "the sample is logged in combat")
 WoW.inCombat = false
 
 -- #116's procedure, and its check of which page /buffy config lands on. The harness's panel has

@@ -61,6 +61,39 @@ instances since 2026-11-04. So `cd` measures the two things left:
 
 `/fp bf talents` runs the tree walk on its own.
 
+## `landed`: our own cast as evidence it landed (LibGroupBuffs #130)
+
+In Blackrock Spire, Prayer of Shadow Protection cast through Buffy in combat showed MISS on the
+whole party, during the fight and after it. The buff bar showed it on the player with 18 minutes
+left. LibGroupBuffs r45 never counts the host's own successful cast. The fix agreed on #130 would,
+but only out-of-combat readings of the cast events exist so far. `landed` (rev 3, after two Codex
+reviews of #119) measures them in a party:
+
+- **The trial buff** is chosen first: a group buff whose group form is learned and whose row the
+  live window shows. Prayer of Shadow Protection when its row is there, otherwise the first such row.
+  Shadow Protection's default mode (Detect) hides its row while nobody has it, so the step says to
+  set it to show always to reproduce the report. A hidden row never fills the engine's cache.
+- **The cast that counts:** a step counts only the first cast after its Arm that fits it, by the
+  spell's plain name (either form), so another spell can't complete the step or replace its result.
+  A cast whose spell id is secret can't be told apart: it's recorded as unidentified, and only then
+  a question asks whether the trial buff was the only spell cast since Arm.
+- **The control**, out of combat, is another spell, so it leaves no remembered HAS behind.
+- **The baseline** before the pull: at least one party member reads without the trial buff, live,
+  and the engine's record says missing. Only then does the trial reproduce the report's remembered
+  MISS.
+- **`UNIT_SPELLCAST_SENT`** (target, castGUID, spellID): is the target name plain? Each SENT with a
+  plain castGUID waits until its SUCCEEDED takes it (the newest 8, since a failed cast never does).
+- **`UNIT_SPELLCAST_SUCCEEDED`**: are its spellID and castGUID plain, and does a waiting SENT have the
+  same castGUID? The pairing is only compared when both sides are plain. The check passes when the
+  id, the castGUID and the target are plain and the two events pair.
+- **The aura sample** (`/fp bf auras`), right after the in-combat cast and again after the fight.
+  It's read-only: the client's secrecy and restriction state, then per member and buff the aura walk,
+  the read by name, the range check, `ReadBuff`'s status and the engine's cached record with its age.
+  It decides whether the reads were blocked or answered a live NONE, and whether the walk under
+  secrecy sees one buff but not another. Two questions with screenshots ask what the window showed.
+
+`/fp bf auras` also runs on its own, for the next time a visible buff reads MISS out of combat.
+
 ## Results
 
 ### `pin` rev 1: LibGroupBuffs r34 + LibGlass r13 (#35), 2026-11-18

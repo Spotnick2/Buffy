@@ -70,6 +70,14 @@ for _, class in ipairs({ "PRIEST", "MAGE", "DRUID" }) do
     H.eq(B.Get("buffDuration"), true, class .. ": Skip written")
     H.check(has(page, "When nobody needs it \226\128\147 nothing to cast"), class .. ": Skip on shows at once")
 
+    -- The minimum's tooltip says who counts: members in reach of the single buff, since a group
+    -- spell reads no range on Forever (LibGroupBuffs r48, #138; Wildly's wording, PR #96).
+    radios[2]:GetScript("OnEnter")(radios[2])
+    local minTip = table.concat(GameTooltip._lines or {}, "\n")
+    H.check(minTip:find("within range of the single buff (30 yards)", 1, true) ~= nil,
+        class .. ": the minimum's tooltip names the single buff's range")
+    H.check(minTip:find("range of the group spell", 1, true) == nil, class .. ": not the group spell's")
+    radios[2]:GetScript("OnLeave")(radios[2])
     -- At a minimum: the count shows at once, and the examples follow it.
     radios[2]:GetScript("OnClick")(radios[2])
     H.eq(B.Get("groupMode"), "min", class .. ": min written")

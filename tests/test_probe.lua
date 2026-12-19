@@ -499,4 +499,118 @@ do
     B.Get, B.SetConfig = get, set
 end
 
+-- #130 step 2: the restock procedure. The start of Buffy's restocking is noted once and put
+-- back; each purchase is watched until all of it arrives or the timeout; Buffy's own restock
+-- is measured through its BuyMerchantItem calls and its "Bought" message.
+do
+    local B = Buffy
+    local r = B.class.restock
+    local get, set, values = B.Get, B.SetConfig, {}
+    for _, key in ipairs({ r.enabledKey, r.targetKey, "trackFort", "trackSpirit", "trackShadow" }) do
+        values[key] = get(key)
+    end
+    values[r.enabledKey], values[r.targetKey] = true, 80
+    B.Get = function(key) if values[key] ~= nil then return values[key] end return get(key) end
+    B.SetConfig = function(key, value) values[key] = value end
+    WoW.allowGlobal("GetMerchantItemMaxStack")
+    GetMerchantItemMaxStack = function() return 20 end
+    WoW.groupMembers = 0                   -- solo (an earlier block leaves it nil)
+    WoW.Know(21562, "Prayer of Fortitude", "Rank 2")
+    WoW.dispatch("SPELLS_CHANGED")
+    H.eq(r.items()[1], 17029, "restock: rank 2 wants Sacred Candles")
+    BuffyProbeDB.restockStart, BuffyProbeDB.restockTrials = nil, nil
+
+    H.eq((T.restockOff()), true, "restock: the start is noted and restocking turned off")
+    H.eq(values[r.enabledKey], false, "restock: off for the probe's purchases")
+    H.eq(BuffyProbeDB.restockStart.enabled, true, "restock: the start was on")
+    T.restockOff()
+    H.eq(BuffyProbeDB.restockStart.enabled, true, "restock: a second note keeps the first start, not the probe's off")
+
+    WoW.merchantItems = { { itemID = 17056, price = 10, numAvailable = -1, stackCount = 1, isPurchasable = true },
+        { itemID = 17029, price = 100, numAvailable = -1, stackCount = 1, isPurchasable = true } }
+    WoW.money, WoW.purchases, WoW.itemCounts[17029] = 100000, {}, 10
+    local ok, detail = T.readVendor()
+    H.eq(ok, false, "restock: no reading before the vendor opens")
+    H.check(tostring(detail):find("isn't open", 1, true) ~= nil, "restock: and says so")
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(#WoW.purchases, 0, "restock: Buffy buys nothing with restocking off")
+    ok = T.readVendor()
+    H.eq(ok, true, "restock: the vendor's reagent is read")
+    local f = BuffyProbeDB.restockFacts
+    H.eq(f.index, 2, "restock: found at its index")
+    H.eq(f.maxStack, 20, "restock: the vendor's maximum")
+    H.eq(f.count, 10, "restock: the count in bags")
+
+    WoW.now = 100
+    H.eq((T.buyTrial("one pack", function(x) return x.pack end)()), true, "restock: one pack bought")
+    H.eq(WoW.purchases[1].quantity, 1, "restock: a call for one")
+    H.eq((T.trialWait()), false, "restock: not arrived yet")
+    WoW.itemCounts[17029] = 11
+    WoW.now = 100.4
+    H.eq((T.trialWait()), false, "restock: arrived, settling a second for late events")
+    WoW.dispatch("BAG_UPDATE_DELAYED")
+    WoW.now = 101.5
+    local done, rec = T.trialWait()
+    H.eq(done, true, "restock: settled")
+    H.check(rec:find("asked 1, gained 1", 1, true) ~= nil and rec:find("1 bag updates", 1, true) ~= nil,
+        "restock: the record: " .. rec)
+
+    WoW.now = 200
+    T.buyTrial("one pack over", function(x) return x.maxStack + x.pack end)()
+    H.eq(WoW.purchases[2].quantity, 21, "restock: a call for 21")
+    WoW.itemCounts[17029] = 31
+    WoW.dispatch("UI_ERROR_MESSAGE", 1, "You can't carry any more of those items.")
+    WoW.now = 205
+    H.eq((T.trialWait()), false, "restock: 20 of 21: still waiting")
+    WoW.now = 208.5
+    done, rec = T.trialWait()
+    H.eq(done, true, "restock: settled at the timeout")
+    H.check(rec:find("asked 21, gained 20", 1, true) ~= nil and rec:find("never", 1, true) ~= nil,
+        "restock: what arrived, never all: " .. rec)
+    H.check(rec:find("You can't carry", 1, true) ~= nil, "restock: the UI error is kept")
+    H.eq(#BuffyProbeDB.restockTrials, 2, "restock: both records saved")
+    H.eq((T.trialWait()), false, "restock: nothing watched (a /reload): the wait doesn't pass")
+
+    -- Buffy's own restock, from its BuyMerchantItem calls.
+    WoW.dispatch("MERCHANT_CLOSED")
+    ok, detail = T.armBuffyRestock()
+    H.eq(ok, true, "restock: Buffy's restock armed: " .. tostring(detail))
+    H.eq(values[r.targetKey], 31 + 41, "restock: target = count + twice the maximum + a pack")
+    H.eq(values[r.enabledKey], true, "restock: on")
+    H.eq((T.buffyRestockWait()), false, "restock: Buffy hasn't bought yet")
+    WoW.now = 300
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(WoW.purchases[3] and WoW.purchases[3].quantity, 41, "restock: Buffy bought its shortfall in one call")
+    WoW.itemCounts[17029] = 51
+    WoW.dispatch("BAG_UPDATE_DELAYED")
+    WoW.now = 308.5
+    WoW.flushTimers()
+    local said
+    done, rec, said = T.buffyRestockWait()
+    H.eq(done, true, "restock: Buffy's purchase settled")
+    H.check(rec:find("asked 41, gained 20", 1, true) ~= nil, "restock: the record: " .. tostring(rec))
+    H.check(tostring(said):find("Bought 20 Sacred Candles", 1, true) ~= nil, "restock: Buffy's message: " .. tostring(said))
+
+    ok = T.putRestockBack()
+    H.eq(ok, true, "restock: put back")
+    H.eq(values[r.enabledKey], true, "restock: the box as at the start")
+    H.eq(values[r.targetKey], 80, "restock: the target as at the start")
+    H.eq(BuffyProbeDB.restockStart, nil, "restock: the start is cleared once back")
+    ok, detail = T.restockRestored()
+    H.check(not ok and detail:find("FAIL", 1, true) ~= nil, "restock: with no start, the check names a FAIL")
+
+    local proc = ForeverProbe.procedures["BuffyProbe/restock"] or {}
+    local n, last = 0, nil
+    for i, st in ipairs(proc.steps or proc) do
+        if type(st) == "table" then
+            n = n + 1; last = st
+            if st.ask then H.check(st.text:match("%?%s*$") ~= nil, "restock step " .. i .. " ends on its question") end
+        end
+    end
+    H.check(n > 10, "restock: the procedure is defined")
+    H.check(last and last.check == T.restockRestored, "restock: the last step checks the setting is back")
+    WoW.dispatch("MERCHANT_CLOSED")
+    B.Get, B.SetConfig = get, set
+end
+
 H.done("probe")

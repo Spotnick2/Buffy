@@ -186,7 +186,8 @@ B.StartPreview, B.EndPreview = StartPreview, EndPreview
 -- The most one BuyMerchantItem call may ask for: a call over the vendor's maximum buys nothing
 -- ("Internal Bag Error", run #892, #130), and several calls of up to it in one visit all
 -- deliver (run #895). Read from the client here until LibGroupBuffs offers it (#130 step 3);
--- unreadable, the item's own stack size, else one pack. In whole packs, at least one.
+-- unreadable, the item's own stack size, else one pack. In whole packs: 0 when not even one
+-- pack fits the vendor's maximum, and the item is then skipped (Codex P2 on #137).
 local function PerCall(index, itemID, pack)
     local limit
     local maxStack = rawget(_G, "GetMerchantItemMaxStack")
@@ -199,7 +200,7 @@ local function PerCall(index, itemID, pack)
         if ok and type(n) == "number" and n > 0 then limit = n end
     end
     limit = limit or pack
-    return math.max(pack, math.floor(limit / pack) * pack)
+    return math.floor(limit / pack) * pack
 end
 
 function B.RestockReagents()
@@ -225,9 +226,12 @@ function B.RestockReagents()
                 local quantity = math.min(need, room, affordable)
                 if stock >= 0 then quantity = math.min(quantity, stock) end
                 quantity = math.floor(quantity / pack) * pack
-                -- In calls of at most the vendor's maximum; a refused call ends the purchase.
+                -- In calls of at most the vendor's maximum. A call that raises a Lua error ends
+                -- the purchase. A refusal the client reports afterwards (a UI error such as
+                -- "Internal Bag Error", run #892) doesn't stop the later calls: the record then
+                -- settles on what arrives (Codex P3 on #137).
                 local per, bought = PerCall(index, itemID, pack), 0
-                while bought < quantity do
+                while per > 0 and bought < quantity do
                     local n = math.min(per, quantity - bought)
                     if not API.BuyMerchantItem(index, n) then break end
                     bought = bought + n

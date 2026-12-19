@@ -2,14 +2,15 @@
 
 ## Unreleased
 
-- Fixed: vendor restocking bought nothing when it needed more than a vendor sells in one purchase
-  (20 Sacred Candles, for example). With the default target of 80, that's whenever you had fewer
-  than 60. The game refused the purchase, and Buffy said nothing. Buffy now buys in purchases of
+- Fixed: vendor restocking bought nothing when it asked for more than a vendor sells in one
+  purchase (20 Sacred Candles, for example). Buffy asks for your shortfall, limited by bag room,
+  gold and the vendor's stock: with the default target of 80 and room and gold to spare, that's
+  whenever you had fewer than 60. The game refused the purchase, and Buffy said nothing. Buffy now buys in purchases of
   up to the vendor's limit, in one visit (#130).
 - Fixed: vendor restocking could buy the same reagent twice. If your bags changed for another
   reason before a purchase arrived, Buffy forgot it was waiting, so a second visit to the vendor
   bought again. The "Bought N" message could also go missing or count short. Each purchase now
-  waits until all of it has arrived, or 5 seconds, and reports what arrived (#130).
+  waits until all of it has arrived, or 10 seconds, and reports what arrived (#130).
 - Fixed: right after you cast a buff in combat, Buffy no longer shows the people you just buffed
   as missing it. Buffs can't be read in combat, so the row now shows "?" until they can be read
   again. A "missing" Buffy only remembers from before combat is drawn muted, and its tooltip says

@@ -216,7 +216,9 @@ do -- An older purchase's timer doesn't settle a newer one.
     WoW.messages, WoW.purchases = {}, {}
     WoW.dispatch("MERCHANT_SHOW")
     H.eq(Total(), 40, "#130: a second purchase 3 s later")
-    WoW.flushTimers(2.5)
+    -- To 10.5 s from the first purchase: its timer (10 s) has run, the second's (13 s) hasn't
+    -- (Codex P3 on #137).
+    WoW.flushTimers(7.5)
     WoW.dispatch("MERCHANT_SHOW")
     H.eq(Total(), 40, "#130: the first purchase's timer left the second's record")
     H.check(not Said("Bought"), "#130: and said nothing for it")
@@ -291,6 +293,14 @@ do -- Packs: a maximum that isn't a whole number of packs is rounded down to one
     H.eq(Calls(), "15,15,15", "#130: 47 short in packs of 5 (45), a maximum of 18 sends 15s")
 end
 
+do -- A maximum smaller than one pack: nothing fits it, so nothing is asked (Codex P2 on #137).
+    HolyShop()
+    shop(17028, 500, -1, 5)
+    vendorMax = 4
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(Calls(), "", "#130: a maximum of 4 with packs of 5: no call")
+end
+
 do -- No maximum from the vendor: the item's own stack size (20 here).
     HolyShop()
     vendorMax = nil
@@ -298,7 +308,9 @@ do -- No maximum from the vendor: the item's own stack size (20 here).
     H.eq(Calls(), "20,20,20", "#130: unreadable maximum, the stack size")
 end
 
-do -- A refused call ends the purchase; the record is for what was asked before it.
+do -- A call that raises a Lua error ends the purchase; the record is for what was asked before
+   -- it. (A refusal the client reports as a UI error after a call that returned doesn't stop
+   -- the later calls; the record settles on what arrives.)
     HolyShop()
     vendorMax = 20
     local real, n = BuyMerchantItem, 0
@@ -309,7 +321,7 @@ do -- A refused call ends the purchase; the record is for what was asked before 
     end
     WoW.dispatch("MERCHANT_SHOW")
     BuyMerchantItem = real
-    H.eq(Calls(), "20", "#130: no call after a refused one")
+    H.eq(Calls(), "20", "#130: no call after one that raised an error")
     WoW.itemCounts[17028] = 40
     WoW.dispatch("BAG_UPDATE_DELAYED")
     H.check(Said("Bought 20 Holy Candles"), "#130: the record is for the 20 asked")

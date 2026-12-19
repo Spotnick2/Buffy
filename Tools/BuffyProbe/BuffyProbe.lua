@@ -1217,8 +1217,14 @@ local function putRestockBack()
     if not (r and type(start) == "table") then return restockRestored() end
     B.SetConfig(r.enabledKey, start.enabled)
     B.SetConfig(r.targetKey, start.target)
+    return restockRestored()
+end
+
+-- The last step's check: the start is cleared only once the host has checked against it
+-- (Codex P2 on #136: clearing it in the run made every good restore a FAIL).
+local function finishRestore()
     local ok, detail = restockRestored()
-    if ok then BuffyProbeDB.restockStart = nil end
+    if ok and type(BuffyProbeDB) == "table" then BuffyProbeDB.restockStart = nil end
     return ok, detail
 end
 
@@ -1231,7 +1237,7 @@ local function restockOff()
 end
 
 -- The reagent Buffy would buy now, on the open vendor, and what the client says about it.
-local function readVendor()
+local function readVendorFacts()
     local B = buffy()
     local r = restockOf(B)
     if not r then return false, "this class has no restocking" end
@@ -1269,10 +1275,43 @@ local function readVendor()
     return false, "this vendor doesn't sell " .. tostring(r.names[itemID] or itemID)
 end
 
+-- A failed read leaves no facts behind: a previous run's index must never be bought from
+-- (Codex P2 on #136).
+local function readVendor()
+    local out = { readVendorFacts() }
+    if not out[1] and type(BuffyProbeDB) == "table" then BuffyProbeDB.restockFacts = nil end
+    return unpack(out, 1, table.maxn(out))
+end
+
+-- What stands in the way of buying n now: the item at the index, bag room, money, stock.
+-- Any of them would make a short purchase say nothing about the vendor's limit (Codex P2 on #136).
+local function buyBlockers(f, n)
+    local why = {}
+    local okI, id = Probe:Try("GetMerchantItemID", rawget(_G, "GetMerchantItemID"), f.index)
+    if not okI or id ~= f.itemID then
+        why[#why + 1] = "the vendor's item " .. f.index .. " isn't " .. f.name .. " now: go back to the reading"
+        return why
+    end
+    local M, B = rawget(_G, "C_MerchantFrame"), buffy()
+    local _, info = Probe:Try("C_MerchantFrame.GetItemInfo", M and M.GetItemInfo, f.index)
+    info = type(info) == "table" and info or {}
+    local price, pack, stock = plainNumber(info.price), plainNumber(info.stackCount) or 1, plainNumber(info.numAvailable)
+    local _, room = Probe:Try("ItemRoom", B and B.API and B.API.ItemRoom, f.itemID)
+    room = plainNumber(room)
+    local money = moneyNow()
+    local cost = price and math.ceil(price * n / pack)
+    if not room or room < n then why[#why + 1] = "bag room " .. tostring(room) .. " for " .. n end
+    if not (money and cost) or money < cost then
+        why[#why + 1] = "money " .. tostring(money) .. " for a cost of " .. tostring(cost)
+    end
+    if not stock or (stock >= 0 and stock < n) then why[#why + 1] = "stock " .. tostring(stock) .. " for " .. n end
+    return why, room, money, stock
+end
+
 local function trialSummary(t)
-    return ("%s: asked %s, gained %s, spent %s, all in at %s s, first bag update at %s s, %d bag updates, "
-        .. "%d pushes, %d merchant updates, calls %s, errors: %s"):format(t.label, tostring(t.requested),
-        tostring(t.gained), tostring(t.spent), t.full and ("%.2f"):format(t.full) or "never",
+    return ("%s: asked %s, gained %s, spent %s, room %s, stock %s, all in at %s s, first bag update at %s s, "
+        .. "%d bag updates, %d pushes, %d merchant updates, calls %s, errors: %s"):format(t.label, tostring(t.requested),
+        tostring(t.gained), tostring(t.spent), tostring(t.room), tostring(t.stock), t.full and ("%.2f"):format(t.full) or "never",
         t.firstBag and ("%.2f"):format(t.firstBag) or "none", t.bagUpdates, t.pushes, t.merchantUpdates,
         t.calls, #t.errors > 0 and table.concat(t.errors, "; ") or "none")
 end
@@ -1291,7 +1330,13 @@ local function buyTrial(label, quantity)
         if not merchantOpen then return false, "the vendor isn't open" end
         local n = quantity(f)
         if not n or n < 1 then return false, "no quantity to buy" end
+        local why, room, money, stock = buyBlockers(f, n)
+        if #why > 0 then
+            rtrial = nil
+            return false, "not bought: " .. table.concat(why, "; ")
+        end
         rtrial = newTrial(label, n)
+        rtrial.room, rtrial.stock = room, stock
         rtrial.t0 = GetTime()
         local ok, err = Probe:Try("BuyMerchantItem " .. n, rawget(_G, "BuyMerchantItem"), f.index, n)
         rtrial.callOK = ok
@@ -1333,10 +1378,12 @@ local function armBuffyRestock()
     if target - count <= f.maxStack then
         return false, "already " .. count .. ": a shortfall over the vendor's maximum doesn't fit under 200"
     end
+    local why, room, _, stock = buyBlockers(f, target - count)
+    if #why > 0 then return false, "not armed: " .. table.concat(why, "; ") end
     B.SetConfig(r.targetKey, target)
     B.SetConfig(r.enabledKey, true)
     rtrial = newTrial("Buffy's restock", 0)
-    rtrial.buffy = true
+    rtrial.buffy, rtrial.room, rtrial.stock = true, room, stock
     saidByBuffy = {}
     if not sayHooked and type(B.Say) == "function" then
         sayHooked = true
@@ -1353,10 +1400,15 @@ end
 local function buffyRestockWait()
     local t = rtrial
     if t and t.buffy and not t.t0 then return false, "Buffy hasn't bought anything yet" end
+    local requested = t and t.requested
     local ok, detail = trialWait()
     if ok then
         local said = #saidByBuffy > 0 and table.concat(saidByBuffy, " / ") or "nothing"
+        local f = BuffyProbeDB.restockFacts
         BuffyProbeDB.restockSaid = said
+        BuffyProbeDB.restockBuffyAsked = requested
+        BuffyProbeDB.restockBuffyOverMax = type(requested) == "number" and type(f) == "table"
+            and type(f.maxStack) == "number" and requested > f.maxStack
         return true, detail, "Buffy said: " .. said
     end
     return false, detail
@@ -1379,6 +1431,21 @@ restockWatch:SetScript("OnEvent", function(_, event, a1, a2)
         t.errors[#t.errors + 1] = (not isSecret(a2) and type(a2) == "string") and a2 or "(unreadable)"
     end
 end)
+
+-- Did Buffy's watched calls ask for more than the vendor's maximum? Otherwise its trial didn't
+-- test the limit (its room and money clamps; Codex P2 on #136).
+local function buffyOverMax()
+    local asked = type(BuffyProbeDB) == "table" and BuffyProbeDB.restockBuffyAsked
+    local f = type(BuffyProbeDB) == "table" and BuffyProbeDB.restockFacts
+    return BuffyProbeDB.restockBuffyOverMax == true,
+        "Buffy asked " .. tostring(asked) .. ", the vendor's maximum is " .. tostring(type(f) == "table" and f.maxStack)
+end
+local function watching(label)
+    return function()
+        if rtrial and (label == nil or rtrial.label == label) then return true end
+        return false, "no purchase was made"
+    end
+end
 
 -- Every BuyMerchantItem call while a purchase is watched: the probe's, and Buffy's own, whose
 -- requests are what the restock trial adds up.
@@ -1415,26 +1482,31 @@ Probe:Steps("restock", {
     { text = "Reading the reagent on this vendor: its price, pack, the vendor's maximum per purchase, your "
           .. "count and bag room. Check the cost in the panel before going on.", auto = true,
       run = readVendor, check = readVendor },
+    -- Each purchase checks first that the item at the index is still the reagent, and that bag
+    -- room, money and stock allow all of it; if not, it buys nothing and says why (Retry after
+    -- making room). Its wait is passed over when nothing was bought.
     { text = "Buy one pack.", button = "Buy one pack",
-      run = buyTrial("one pack", function(f) return f.pack end) },
-    { text = "Waiting for it to arrive.", timeout = 30, wait = trialWait },
+      run = buyTrial("one pack", function(f) return f.pack end), check = watching("one pack") },
+    { text = "Waiting for it to arrive.", timeout = 30, wait = trialWait, when = watching("one pack") },
     { text = "Buy exactly the vendor's maximum in one purchase.", button = "Buy the maximum",
-      run = buyTrial("the maximum", function(f) return f.maxStack end) },
-    { text = "Waiting for it to arrive.", timeout = 30, wait = trialWait },
+      run = buyTrial("the maximum", function(f) return f.maxStack end), check = watching("the maximum") },
+    { text = "Waiting for it to arrive.", timeout = 30, wait = trialWait, when = watching("the maximum") },
     { text = "Buy one pack more than the vendor's maximum in one purchase.", button = "Buy the maximum and a pack",
-      run = buyTrial("one pack over", function(f) return f.maxStack and f.maxStack + f.pack end) },
-    { text = "Waiting for it to arrive (or not).", timeout = 30, wait = trialWait, screenshot = "one pack over" },
+      run = buyTrial("one pack over", function(f) return f.maxStack and f.maxStack + f.pack end),
+      check = watching("one pack over") },
+    { text = "Waiting for it to arrive (or not).", timeout = 30, wait = trialWait, screenshot = "one pack over",
+      when = watching("one pack over") },
     { text = "Did the game show an error message (red text at the top of the screen) for that last purchase?",
       ask = true },
     { text = "Now Buffy's own restock. Close the vendor.", event = "MERCHANT_CLOSED" },
     { text = "Set Buffy's target above your count by more than the vendor's maximum, and turn restocking on.",
-      button = "Set the target", run = armBuffyRestock },
+      button = "Set the target", run = armBuffyRestock, check = watching("Buffy's restock") },
     { text = "Open the vendor again. Buffy buys as you open it.", event = "MERCHANT_SHOW" },
     { text = "Waiting for Buffy's purchase to arrive.", timeout = 60, wait = buffyRestockWait,
-      screenshot = "Buffy's restock" },
+      screenshot = "Buffy's restock", when = watching("Buffy's restock"), check = buffyOverMax },
     { text = "Did Buffy say \"Bought ...\" in chat exactly once?", ask = true },
     { text = "Put your restocking setting and target back as they were.", button = "Put them back",
-      run = putRestockBack, check = restockRestored },
+      run = putRestockBack, check = finishRestore },
 })
 
 local boot = CreateFrame("Frame")
@@ -1461,4 +1533,5 @@ NS._test = { Probe = Probe, state = state, stateOK = stateOK, spells = spells, s
              combatWatch = combatWatch, noteRestockStart = noteRestockStart,
              restockRestored = restockRestored, putRestockBack = putRestockBack, restockOff = restockOff,
              readVendor = readVendor, buyTrial = buyTrial, trialWait = trialWait,
-             armBuffyRestock = armBuffyRestock, buffyRestockWait = buffyRestockWait }
+             armBuffyRestock = armBuffyRestock, buffyRestockWait = buffyRestockWait,
+             finishRestore = finishRestore, buffyOverMax = buffyOverMax }

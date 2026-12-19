@@ -211,11 +211,30 @@ navigation, storage and wording stay each product's.
 
 Buffy registers only the current class's sheet: a sheet reads that character's spells.
 
-**Export:** unchanged until a standalone adopts the settings (Codex's simplification). Then
-the exporter gains one opt-in, independent of the recipe selection:
+**Export (#127):** one opt-in, `--settings`, independent of the recipe selection
+(`bash Tools/family/export.sh <standalone> <CLASS>... --settings`). The files come after the
+recipes, in Buffy's TOC order, and `family.pin`'s `files=` lists them, so `verify_family.sh`
+checks them like the recipe:
 - a Druid takes `Settings.lua` and `ClassSheet.lua`;
 - a Mage or a Priest also takes `InstancePicker.lua`, besides `Instances.lua` under its
   existing rule.
+
+A re-export without `--settings` removes them, like any file the export doesn't name.
+
+**A standalone adopting the settings** (in its own r47 adoption PR: Wildly #93, Magely #107,
+priestly #162):
+1. Export with `--settings` from a Buffy commit on main, and list the files in its TOC in the
+   order the exporter prints (`Family/Family.lua` first).
+2. Give the host the settings fields above: `SetConfig`, `SetInstance` (Mage and Priest),
+   `Stores`, `title`, `scope`, optionally `icon`. `Stores` answers only for the keys the
+   product saves, so a key it doesn't support gets no control even if old saved data holds it.
+3. Build its own pages with `F.Settings(host)`, `F.ClassSheet(O, host, C, opts)` and, for a
+   Mage or a Priest, `F.InstancePicker`. Navigation, the overview, product wording and its
+   own rows (through `opts.extra`) stay the product's. Never copy `BuffyOptions.lua` or
+   Buffy's own pages (Casting & Reagents, Window).
+4. Test it the way `tests/test_class_sheet.lua` does for a standalone-shaped host: keys it
+   doesn't store have no control, writes reach only that host, and the picker's search-box
+   Escape closes only its own picker with Buffy loaded too.
 
 **Tests** (`tests/test_class_sheet.lua`): the same files loaded into a second namespace with a
 standalone-shaped host, with Buffy's global removed while they build, checking:

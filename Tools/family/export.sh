@@ -2,8 +2,9 @@
 # export.sh - Copy Buffy's Family/ files into a standalone, at one commit on Buffy's main.
 # (docs/FAMILY.md, #86.) The only way a standalone's Family/ changes.
 #
-#   bash Tools/family/export.sh <standalone-root> <CLASS>... [--sha <sha>]
+#   bash Tools/family/export.sh <standalone-root> <CLASS>... [--settings] [--sha <sha>]
 #   bash Tools/family/export.sh ../Wildly DRUID
+#   bash Tools/family/export.sh ../Magely MAGE --settings
 #
 # Run from Buffy's repository. It:
 #   * resolves the sha (default: origin/main after a fetch) and refuses one that
@@ -11,6 +12,10 @@
 #   * writes Family/Family.lua and Family/<Class>.lua for each CLASS, plus
 #     Family/Instances.lua (the instance registry, #87) once when PRIEST or MAGE
 #     is among them, as the committed blobs at that sha (LF, byte for byte);
+#   * with --settings (#127), the shared settings layer too: Family/Settings.lua
+#     and Family/ClassSheet.lua, plus Family/InstancePicker.lua when PRIEST or
+#     MAGE is among the classes (a Druid has no instance list). Without it, a
+#     re-export removes them, as any file the export doesn't name;
 #   * removes any other Family/*.lua in the standalone;
 #   * writes family.pin (sha=, files=) and tests/verify_family.sh, the checker the
 #     standalone's CI runs, from the same sha.
@@ -18,16 +23,18 @@
 # overrides the remote that holds main (default origin).
 set -euo pipefail
 
-usage() { echo "usage: bash Tools/family/export.sh <standalone-root> <CLASS>... [--sha <sha>]" >&2; exit 2; }
+usage() { echo "usage: bash Tools/family/export.sh <standalone-root> <CLASS>... [--settings] [--sha <sha>]" >&2; exit 2; }
 fail() { echo "export: $*" >&2; exit 1; }
 
 [ $# -ge 2 ] || usage
 dest="$1"; shift
 sha=""
+settings=0
 classes=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --sha) [ $# -ge 2 ] || usage; sha="$2"; shift 2 ;;
+        --settings) settings=1; shift ;;
         DRUID|PRIEST|MAGE) classes+=("$1"); shift ;;
         *) fail "unknown class or option: $1 (DRUID, PRIEST, MAGE)" ;;
     esac
@@ -75,6 +82,18 @@ case " ${classes[*]} " in
         files="$files Family/Instances.lua" ;;
 esac
 files="$files$class_files"
+# The settings layer after the recipes, in Buffy's TOC order: it reads a
+# recipe's data only when a page is built.
+if [ "$settings" = 1 ]; then
+    settings_files="Family/Settings.lua Family/ClassSheet.lua"
+    case " ${classes[*]} " in
+        *" PRIEST "*|*" MAGE "*) settings_files="$settings_files Family/InstancePicker.lua" ;;
+    esac
+    for f in $settings_files; do
+        git -C "$buffy" cat-file -e "$sha:$f" 2>/dev/null || fail "Buffy at ${sha:0:7} has no $f (--settings)"
+    done
+    files="$files $settings_files"
+fi
 git -C "$buffy" cat-file -e "$sha:Tools/family/verify_family.sh" 2>/dev/null \
     || fail "Buffy at ${sha:0:7} has no Tools/family/verify_family.sh"
 

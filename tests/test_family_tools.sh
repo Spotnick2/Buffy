@@ -145,5 +145,36 @@ if export_ "$work/wildly" DRUID; then
         && ok || bad "Druid export took the registry: $(grep '^files=' "$work/wildly/family.pin")"
 else bad "Druid export failed: $(cat "$work/out")"; fi
 
+# 13. --settings (#127): the shared settings layer after the recipes, in Buffy's TOC
+# order. InstancePicker.lua only with Priest or Mage. Refused while Buffy's main
+# lacks a file; a re-export without it removes the files.
+if export_ "$work/magely" MAGE --settings; then bad "export took --settings with no settings files on main"
+else grep -q "no Family/Settings.lua (--settings)" "$work/out" && ok || bad "missing-settings reason: $(cat "$work/out")"; fi
+for f in Settings ClassSheet InstancePicker; do printf 'local _, ns = ...\n-- %s\n' "$f" > "$work/buffy/Family/$f.lua"; done
+g -C "$work/buffy" add -A && g -C "$work/buffy" commit -qm "settings layer" && g -C "$work/buffy" push -q origin main
+if export_ "$work/magely" PRIEST MAGE --settings; then ok; else bad "Priest and Mage --settings export failed: $(cat "$work/out")"; fi
+grep -q "^files=Family/Family.lua Family/Instances.lua Family/Priest.lua Family/Mage.lua Family/Settings.lua Family/ClassSheet.lua Family/InstancePicker.lua\$" "$work/magely/family.pin" \
+    && ok || bad "Priest and Mage --settings pin files: $(grep '^files=' "$work/magely/family.pin")"
+for f in Settings ClassSheet InstancePicker; do
+    cmp -s "$work/magely/Family/$f.lua" "$work/buffy/Family/$f.lua" && ok || bad "$f.lua bytes differ"
+done
+g -C "$work/magely" add -A >/dev/null && g -C "$work/magely" commit -qm "export settings" >/dev/null
+if bash "$work/magely/tests/verify_family.sh" "$work/magely" >"$work/out" 2>&1; then ok
+else bad "verify failed on the --settings export: $(cat "$work/out")"; fi
+if export_ "$work/wildly" DRUID --settings; then
+    grep -q "^files=Family/Family.lua Family/Druid.lua Family/Settings.lua Family/ClassSheet.lua\$" "$work/wildly/family.pin" \
+        && [ ! -e "$work/wildly/Family/InstancePicker.lua" ] && [ ! -e "$work/wildly/Family/Instances.lua" ] \
+        && ok || bad "Druid --settings export: $(grep '^files=' "$work/wildly/family.pin")"
+else bad "Druid --settings export failed: $(cat "$work/out")"; fi
+if export_ "$work/magely" PRIEST MAGE; then
+    grep -q "^files=Family/Family.lua Family/Instances.lua Family/Priest.lua Family/Mage.lua\$" "$work/magely/family.pin" \
+        && [ ! -e "$work/magely/Family/Settings.lua" ] && [ ! -e "$work/magely/Family/ClassSheet.lua" ] \
+        && [ ! -e "$work/magely/Family/InstancePicker.lua" ] && ok \
+        || bad "re-export without --settings kept them: $(ls "$work/magely/Family")"
+    g -C "$work/magely" add -A >/dev/null && g -C "$work/magely" commit -qm "drop settings" >/dev/null
+    bash "$work/magely/tests/verify_family.sh" "$work/magely" >"$work/out" 2>&1 && ok \
+        || bad "verify failed after dropping --settings: $(cat "$work/out")"
+else bad "re-export without --settings failed: $(cat "$work/out")"; fi
+
 echo "-- test_family_tools.sh family tools: $pass passed, $failed failed"
 [ "$failed" -eq 0 ]

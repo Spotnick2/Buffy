@@ -110,8 +110,9 @@ do
     local picker = page.picker
     local dampen = defOf(B, "dampen")
     H.check(picker ~= nil, "a picker for the Mage")
-    H.eq(picker.escape, true, "it registered its Escape handler")
-    H.eq(#WoW.escHandlers, 1, "once")
+    -- Building the page registered nothing with the game menu's Escape (#121): the harness's
+    -- RegisterGameMenuEscHandler raises, so reaching here means no call.
+    H.eq(picker.escape, nil, "no game-menu Escape handler (#121)")
     B.SetConfig("dampenMode", "instance")
     page.Relayout()
     local writes = {}
@@ -211,20 +212,39 @@ do
     H.eq(GameTooltip:IsShown(), false, "and its note hidden")
     picker.Close()
 
-    -- Escape closes the picker only while it's open; the canvas hiding discards it.
-    H.eq(WoW.pressEscape(), nil, "Escape with the picker closed: not ours")
-    picker.Open(dampen)
-    H.eq(WoW.pressEscape(), 1, "Escape with it open: handled")
-    H.eq(picker.frame:IsShown(), false, "closed")
-    picker.Open(dampen)
+    -- The search box's Escape closes the picker alone and discards; a bare Escape is the game's
+    -- (#121), and reaches the picker only through the canvas hiding, below.
     writes = {}
-    picker.stage.Stratholme = not picker.stage.Stratholme
+    picker.Open(dampen)
+    local savedStrat = picker.stage.Stratholme
+    picker.stage.Stratholme = not savedStrat
+    picker.search:GetScript("OnEscapePressed")(picker.search)
+    H.eq(picker.frame:IsShown(), false, "the search box's Escape closes the picker")
+    H.check(page:IsVisible(), "the class page stays open")
+    H.eq(picker.stage, nil, "it discards the stage")
+    H.eq(picker.def, nil, "no buff left open")
+    H.eq(picker.onSaved, nil, "no Save callback left")
+    H.eq(#writes, 0, "it writes nothing")
+    picker.Open(dampen)
+    H.eq(picker.stage.Stratholme, savedStrat, "reopening reads the saved choice")
+    -- The X discards too.
+    picker.stage.Stratholme = not savedStrat
+    picker.closeButton:GetScript("OnClick")(picker.closeButton)
+    H.eq(picker.frame:IsShown(), false, "the X closes it")
+    H.eq(picker.stage, nil, "and discards the stage")
+    H.eq(#writes, 0, "writing nothing")
+    -- The canvas hiding (another page; Settings closing on a bare Escape hides it the same way).
+    picker.Open(dampen)
+    picker.stage.Stratholme = not savedStrat
     H.openSettings("Window")
     H.eq(picker.frame:IsShown(), false, "another page closes it")
     H.eq(picker.stage, nil, "discarding the stage")
     H.eq(#writes, 0, "writing nothing")
     H.openSettings("Buffs")
     H.eq(picker.frame:IsShown(), false, "and coming back doesn't bring it back")
+    picker.Open(dampen)
+    H.eq(picker.stage.Stratholme, savedStrat, "the saved choice is intact")
+    picker.Close()
     B.SetInstance = realSet
 end
 
@@ -367,15 +387,15 @@ do
     Buffy = saved
     local theirs = page.picker
     H.check(theirs ~= nil and theirs ~= buffyPicker, "the standalone has its own picker")
-    H.eq(#WoW.escHandlers, 2, "two Escape handlers, one each")
+    H.eq(theirs.escape, nil, "neither registers a game-menu Escape handler (#121)")
     local amp = page.sheet.cards.amplify
     H.check(amp ~= nil and amp.row.check == nil, "no Track box for a key the host doesn't store")
     H.check(page.sheet.cards.dampen.row.check ~= nil, "one for a key it does")
     H.eq(s.O.controls.trackAmplify, nil, "and no control registered for it")
     local dampen = find(s.C.defs, function(d) return d.id == "dampen" end)
     theirs.Open(dampen)
-    H.eq(WoW.pressEscape(), 2, "Escape: Buffy's passes, the standalone's handles it")
-    H.eq(theirs.frame:IsShown(), false, "the standalone's picker closed")
+    theirs.search:GetScript("OnEscapePressed")(theirs.search)
+    H.eq(theirs.frame:IsShown(), false, "the standalone's search Escape closes its own picker")
     theirs.Open(dampen)
     theirs.stage.Stratholme = true
     local buffyBefore = B.Get("dampenInstances").Stratholme
@@ -385,9 +405,38 @@ do
     H.openSettings("Buffs")
     H.eq(page:IsShown(), false, "Buffy's sheet shown, the standalone's hidden")
     buffyPicker.Open(defOf(B, "dampen"))
-    H.eq(WoW.pressEscape(), 1, "Escape: Buffy's handles its own")
-    H.eq(buffyPicker.frame:IsShown(), false, "closed")
-    H.eq(WoW.pressEscape(), nil, "with both closed, Escape is the game's")
+    buffyPicker.search:GetScript("OnEscapePressed")(buffyPicker.search)
+    H.eq(buffyPicker.frame:IsShown(), false, "Buffy's search Escape closes its own")
+end
+
+-- ─── The picker first built in combat (#121) ────────────────────────────────
+-- Options opens in combat, and the page builds its picker then: nothing in that build may
+-- need the game menu's Escape or a protected call.
+
+do
+    local B = H.load("PRIEST")
+    WoW.combat = true
+    H.openSettings("Buffs")
+    local page = B.Options.pages.Buffs
+    local picker = page.picker
+    H.check(picker ~= nil, "in combat: the Priest's picker builds")
+    local shadow = defOf(B, "shadow")
+    local writes = {}
+    local realSet = B.SetInstance
+    B.SetInstance = function(id, key, on) writes[#writes + 1] = id .. ":" .. key; realSet(id, key, on) end
+    picker.Open(shadow)
+    H.check(picker.frame:IsShown(), "it opens in combat")
+    local key = B.class.instances[1].key
+    picker.stage[key] = not picker.stage[key]
+    picker.cancelButton:GetScript("OnClick")(picker.cancelButton)
+    H.eq(picker.stage, nil, "Cancel discards in combat")
+    picker.Open(shadow)
+    picker.stage[key] = not picker.stage[key]
+    picker.search:GetScript("OnEscapePressed")(picker.search)
+    H.eq(picker.frame:IsShown(), false, "the search box's Escape closes it in combat")
+    H.eq(#writes, 0, "nothing written")
+    B.SetInstance = realSet
+    WoW.combat = false
 end
 
 H.done("class sheet")

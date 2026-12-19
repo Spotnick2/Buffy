@@ -11,14 +11,16 @@
 -- a stage; ticking, the filters and "Use recommended" change only the stage.
 -- Save writes, through host.SetInstance(id, key, on), only the entries that
 -- differ, over the whole list (entries the filter hides included), then
--- closes. Cancel, the X, Escape and the canvas hiding (another page, another
--- addon, Settings closing) discard the stage.
+-- closes. Cancel, the X, the search box's Escape and the canvas hiding
+-- (another page, another addon, Settings closing) discard the stage.
 --
--- Escape closes the picker alone and leaves Settings open: the game menu's
--- FrameworkPre handler (Blizzard_GameMenuEsc.lua:76, the opacity overlay's
--- pattern), registered once per picker, true only while it's open. Two addons'
--- pickers each register their own; the dispatcher stops at the first that
--- handles it (Codex F6). The search box's own Escape does the same.
+-- Never RegisterGameMenuEscHandler (#121): registering runs Blizzard's
+-- insert and sort of the shared handler list in our tainted execution, and
+-- every Escape after it had SpellStopCasting, SpellStopTargeting and
+-- ClearTarget refused, blamed on Buffy. No priority, securecall or hook avoids
+-- it. So a bare Escape is the game's: it closes Settings (or asks about a
+-- pending change), and the canvas hiding discards the stage. Cancel, the X and
+-- the search box's own Escape close the picker alone.
 --
 -- F.InstancePicker(O, host, C, canvas) returns the picker:
 --   picker.Open(def, onSaved)  stage def's choices and show; onSaved runs after a Save
@@ -309,18 +311,6 @@ function F.InstancePicker(O, host, C, canvas)
 
     -- Anything that hides the canvas discards: no picker left over a page it doesn't belong to.
     canvas:HookScript("OnHide", function() if f:IsShown() or picker.stage then picker.Close() end end)
-
-    -- Escape: this picker only, only while it's open.
-    local register = rawget(_G, "RegisterGameMenuEscHandler")
-    local priority = rawget(_G, "GameMenuEscPriority")
-    if type(register) == "function" and type(priority) == "table" and priority.FrameworkPre then
-        register(priority.FrameworkPre, function()
-            if not f:IsShown() then return false end
-            picker.Close()
-            return true
-        end)
-        picker.escape = true
-    end
 
     return picker
 end

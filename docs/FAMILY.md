@@ -177,8 +177,11 @@ navigation, storage and wording stay each product's.
   - It reads `C.instances`, the class's list with its recommendations and notes, never the
     registry alone.
   - It stages the choices and writes only the changes, on Save.
-  - Its Escape handler is registered once per picker and answers only while that picker is
-    open, so two addons' pickers coexist.
+  - It never registers with the game menu's Escape (`RegisterGameMenuEscHandler`): an
+    addon's registration taints every Escape after it, and the game refused
+    `SpellStopCasting`, `SpellStopTargeting` and `ClearTarget` (#121). A bare Escape is the
+    game's and closes Settings; the canvas hiding discards the stage. Cancel, the X and the
+    search box's own Escape close the picker alone.
 
 **The host adds**, with no `FAMILY_API` change (nothing existing changes meaning):
 - `SetConfig(key, value)` and `SetInstance(id, key, on)`. Each is a complete write: the
@@ -206,7 +209,8 @@ the exporter gains one opt-in, independent of the recipe selection:
 standalone-shaped host, with Buffy's global removed while they build, checking:
 - keys the host doesn't store have no control;
 - writes reach only that host;
-- Buffy and a Mage-shaped standalone in one client each answer Escape for their own picker.
+- Buffy and a Mage-shaped standalone in one client each close their own picker from its
+  search box's Escape, and neither registers with the game menu's Escape (#121).
 
 ## What differs today
 

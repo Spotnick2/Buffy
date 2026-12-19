@@ -258,6 +258,39 @@ do -- Two candle types: each settles on its own.
     H.eq(n, 2, "#130: one report each")
 end
 
+-- #130 step 4: the two candles share the empty slots (Family/'s F.PlanRestock over LibGroupBuffs
+-- r49's API.BagRoom). One empty slot holds one stack: Holy fills it, Sacred gets nothing.
+do
+    local P = HolyShop()
+    WoW.Know(27683, "Prayer of Shadow Protection", "Rank 1")
+    WoW.merchantItems = {
+        { itemID = 17028, price = 100, numAvailable = -1, stackCount = 1, isPurchasable = true },
+        { itemID = 17029, price = 100, numAvailable = -1, stackCount = 1, isPurchasable = true },
+    }
+    WoW.bagFree[0] = 1
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(Total(17028) .. "," .. Total(17029), "20,0", "#130: one empty slot: 20 Holy, no Sacred")
+    WoW.bagFree[0] = 16
+end
+
+do -- Gold the client hides (a secret: r49's API.Money gives nil) buys nothing.
+    local P = HolyShop()
+    local real = P.API.Money
+    P.API.Money = function() return nil end
+    WoW.dispatch("MERCHANT_SHOW")
+    P.API.Money = real
+    H.eq(#WoW.purchases, 0, "#130: unknown gold buys nothing")
+end
+
+do -- Bag room the client can't read (r49's API.BagRoom gives nil) buys nothing.
+    local P = HolyShop()
+    local real = P.API.BagRoom
+    P.API.BagRoom = function() return nil end
+    WoW.dispatch("MERCHANT_SHOW")
+    P.API.BagRoom = real
+    H.eq(#WoW.purchases, 0, "#130: unknown bag room buys nothing")
+end
+
 -- #130: one call over the vendor's maximum buys nothing (run #892), several calls of up to it
 -- all deliver (run #895). So a purchase is split into calls of at most the maximum, in packs.
 WoW.allowGlobal("GetMerchantItemMaxStack")

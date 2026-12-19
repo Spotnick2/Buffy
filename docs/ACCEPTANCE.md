@@ -420,6 +420,24 @@ stock was unlimited.
   - Buffy said "Bought 41 Sacred Candles." once; the owner confirmed it, and no error message.
   - The setting and target were put back (restocking off, target 40), and the check passed.
     Bugsy had nothing from Buffy or the probe.
+- **On LibGroupBuffs r49 and `F.PlanRestock` (#130 step 4, PR #141)** (BuffyProbe `restock`
+  rev 4, run #907, the same Priest and vendor, Buffy a480003 with r49 e08b6d5).
+  - **r49's merchant facts, beside the client's:**
+
+    | r49 | It gave | The client |
+    |---|---|---|
+    | `API.MerchantItemMaxStack` | 20 | `GetMerchantItemMaxStack` 20: agrees |
+    | `API.Money` | 2056037 | `GetMoney` 2056037, a plain number: agrees |
+    | `API.BagRoom` | 6 in partial stacks + 13 empty slots × 20 | **not checked independently**: rev 4 compared its sum with r49's own `ItemRoom` (266), which is built from `BagRoom` (Codex P2 on #141). Rev 5 counts the bags itself |
+
+    The secret path (`Money` nil) isn't reachable on this character.
+  - **The purchase:** 120 candles left the bags between the reading and the arming (the room
+    went from 266 to 386). With 34 in the bags and a target of 75, Buffy bought 41 in three
+    calls of 20, 20 and 1, none over the maximum. All arrived within 1.01 s, for 33210 copper,
+    with no UI error.
+  - **The report:** Buffy said "Bought 41 Sacred Candles." once (the owner confirmed it).
+  - **The restore:** the setting and target went back (restocking off, target 40). Bugsy had
+    nothing from Buffy or the probe.
 - In run #892, the probe's last step recorded a FAIL ("the start wasn't noted"). That was Codex's third P2 on
   #136, fixed after this run. The setting was put back (restocking off, target 40), as
   BuffyAccountDB shows.

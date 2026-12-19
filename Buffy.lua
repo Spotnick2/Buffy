@@ -183,71 +183,44 @@ end
 -- LibGroupBuffs r46 (#131) a preview shows above the Settings panel, so they open it in view.
 B.StartPreview, B.EndPreview = StartPreview, EndPreview
 
--- The most one BuyMerchantItem call may ask for: a call over the vendor's maximum buys nothing
--- ("Internal Bag Error", run #892, #130), and several calls of up to it in one visit all
--- deliver (run #895). Read from the client here until LibGroupBuffs offers it (#130 step 3);
--- unreadable, the item's own stack size, else one pack. In whole packs: 0 when not even one
--- pack fits the vendor's maximum, and the item is then skipped (Codex P2 on #137).
-local function PerCall(index, itemID, pack)
-    local limit
-    local maxStack = rawget(_G, "GetMerchantItemMaxStack")
-    if type(maxStack) == "function" then
-        local ok, n = pcall(maxStack, index)
-        if ok and type(n) == "number" and n > 0 then limit = n end
-    end
-    if not limit and C_Item and C_Item.GetItemMaxStackSizeByID then
-        local ok, n = pcall(C_Item.GetItemMaxStackSizeByID, itemID)
-        if ok and type(n) == "number" and n > 0 then limit = n end
-    end
-    limit = limit or pack
-    return math.floor(limit / pack) * pack
-end
-
+-- A vendor visit (#130). Buffy gathers the facts through LibGroupBuffs r49 (gold, unknown when
+-- secret; the bag room in parts, the empty slots shared by every item; the vendor's per-purchase
+-- limit), Family/'s F.PlanRestock decides what to buy, and Buffy makes the calls, keeps one
+-- pending record per item and says what arrived.
 function B.RestockReagents()
     local restock = B.class and B.class.restock
     if not restock or B.Get(restock.enabledKey) ~= true then return end
     local wanted = {}
     for _, itemID in ipairs(restock.items()) do wanted[itemID] = true end
-    local target = B.Get(restock.targetKey) or 80
-    local money = API.Money()
+    local offers = {}
     for index = 1, API.MerchantItemCount() do
         local itemID, info = API.MerchantItem(index)
-        if itemID and wanted[itemID] and not pendingRestock[itemID] and info and info.isPurchasable
-            and not info.hasExtendedCost and not info.currencyID then
-            local pack = info.stackCount or 1
-            local price = info.price
-            local stock = info.numAvailable
-            if type(pack) == "number" and pack > 0 and type(price) == "number" and price > 0
-                and type(stock) == "number" and (stock == -1 or stock >= pack) then
-                local before = API.CountItem(itemID)
-                local need = target - before
-                local room = API.ItemRoom(itemID)
-                local affordable = math.floor(money / price) * pack
-                local quantity = math.min(need, room, affordable)
-                if stock >= 0 then quantity = math.min(quantity, stock) end
-                quantity = math.floor(quantity / pack) * pack
-                -- In calls of at most the vendor's maximum. A call that raises a Lua error ends
-                -- the purchase. A refusal the client reports afterwards (a UI error such as
-                -- "Internal Bag Error", run #892) doesn't stop the later calls: the record then
-                -- settles on what arrives (Codex P3 on #137).
-                local per, bought = PerCall(index, itemID, pack), 0
-                while per > 0 and bought < quantity do
-                    local n = math.min(per, quantity - bought)
-                    if not API.BuyMerchantItem(index, n) then break end
-                    bought = bought + n
-                end
-                if bought > 0 then
-                    wanted[itemID] = nil
-                    local record = { before = before, requested = bought }
-                    pendingRestock[itemID] = record
-                    money = money - (bought / pack) * price
-                    -- This purchase's own timeout: a timer whose record was settled
-                    -- or replaced by a newer purchase does nothing (#130).
-                    C_Timer.After(RESTOCK_TIMEOUT, function()
-                        if pendingRestock[itemID] == record then SettleRestock(itemID, record, true) end
-                    end)
-                end
-            end
+        if itemID and wanted[itemID] and not pendingRestock[itemID] then
+            local partial, empty, stackSize = API.BagRoom(itemID)
+            offers[#offers + 1] = { index = index, itemID = itemID, info = info,
+                count = API.CountItem(itemID), partial = partial, empty = empty, stackSize = stackSize,
+                maxPerCall = API.MerchantItemMaxStack(index) }
+        end
+    end
+    if #offers == 0 then return end
+    local plan = B.PlanRestock({ target = B.Get(restock.targetKey) or 80, money = API.Money(), offers = offers })
+    for _, item in ipairs(plan) do
+        local itemID, before, bought = item.itemID, API.CountItem(item.itemID), 0
+        -- A call that raises a Lua error ends this item's purchase. A refusal the client
+        -- reports afterwards (a UI error such as "Internal Bag Error", run #892) doesn't stop
+        -- the later calls: the record then settles on what arrives (Codex P3 on #137).
+        for _, n in ipairs(item.calls) do
+            if not API.BuyMerchantItem(item.index, n) then break end
+            bought = bought + n
+        end
+        if bought > 0 then
+            local record = { before = before, requested = bought }
+            pendingRestock[itemID] = record
+            -- This purchase's own timeout: a timer whose record was settled
+            -- or replaced by a newer purchase does nothing (#130).
+            C_Timer.After(RESTOCK_TIMEOUT, function()
+                if pendingRestock[itemID] == record then SettleRestock(itemID, record, true) end
+            end)
         end
     end
 end

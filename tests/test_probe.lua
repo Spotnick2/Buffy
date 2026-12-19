@@ -573,11 +573,32 @@ do
     WoW.dispatch("MERCHANT_SHOW")
     H.eq(#WoW.purchases, 0, "restock: Buffy buys nothing with restocking off")
     local readStep = steps[i1 + 2]
+    -- rev 5 counts the bags itself (Codex P2 on #141). The stub reports bagFree[0] free slots
+    -- whatever bag 0 holds, so a stale bagFree disagrees with the probe's scan, and that fails
+    -- the reading: r49's empty slots aren't what the bags show.
+    local held = 0
+    for _ in pairs(WoW.itemCounts) do held = held + 1 end
+    for _ in ipairs(WoW.bags[0] or {}) do held = held + 1 end
+    WoW.bagFree[0] = 16 - held + 1
+    local bad = { readStep.check() }
+    H.eq(bad[1], false, "restock: r49's empty slots differ from the bags: the reading fails")
+    local badText = {}
+    for _, v in ipairs(bad) do badText[#badText + 1] = tostring(v) end
+    H.check(table.concat(badText, " / "):find("DIFFERS from the client", 1, true) ~= nil,
+        "restock: and says so: " .. table.concat(badText, " / "))
+    WoW.bagFree[0] = 16 - held
     complete(i1 + 2, readStep, readStep.run())
     H.eq(results[i1 + 2].check, "PASS", "restock: the vendor read: " .. tostring(results[i1 + 2].checkDetail))
     local f = BuffyProbeDB.restockFacts
     H.check(type(f) == "table" and f.index == 2 and f.maxStack == 20 and f.count == 10,
         "restock: the vendor's reagent read at its index, the maximum and the count")
+    -- r49's merchant facts beside the client's (LibGroupBuffs #144's first in-game check).
+    H.eq(f.r49, true, "restock: r49's BagRoom, MerchantItemMaxStack and Money agree with the client")
+    H.eq(f.handPartial .. "+" .. f.handEmpty, f.partial .. "+" .. f.empty, "restock: the probe's own count is r49's")
+    local said = {}
+    for _, v in ipairs({ readStep.check() }) do said[#said + 1] = tostring(v) end
+    H.check(table.concat(said, " / "):find("agrees with the client", 1, true) ~= nil,
+        "restock: and the reading says so: " .. table.concat(said, " / "))
 
     -- rev 2's direct purchase, out of the steps since run #895 measured it: several calls in one
     -- go, the room, money and stock checked on the total; a stale index buys nothing.

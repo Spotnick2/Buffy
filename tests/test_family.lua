@@ -116,7 +116,7 @@ do
         local stub = function() return {} end
         return { API = 1, instances = {}, recipes = { DRUID = stub, MAGE = stub, PRIEST = stub },
             ShowRule = function() return function() return true end end, AuraMayReopen = function() return false end,
-            AuraAction = function() return nil end }
+            AuraAction = function() return nil end, PlanRestock = function() return {} end }
     end
     local ok4, err4 = pcall(host, "Buffy", { family = Full() })
     H.check(ok4, "the host accepts a complete Family/: " .. tostring(err4))
@@ -127,6 +127,7 @@ do
         { "visibility rule", function(f) f.ShowRule = nil end },
         { "reopen gate", function(f) f.AuraMayReopen = nil end },
         { "aura routing", function(f) f.AuraAction = nil end },
+        { "restock planner", function(f) f.PlanRestock = nil end },
     }) do
         local f = Full(); case[2](f)
         local ok5, err5 = pcall(host, "Buffy", { family = f })
@@ -442,6 +443,67 @@ do
     H.eq(pr.name, "candle", "Priest: a candle, said generically")
     H.eq(pr.icon, "icon:17029", "with the Sacred Candle's icon")
     H.check(pr.note and pr.note:find("Holy or Sacred", 1, true) ~= nil, "and its note")
+end
+
+-- F.PlanRestock (#130): what a vendor visit buys, from the facts a host gathers. Pure.
+do
+    local Plan = F.PlanRestock
+    local function info(price, pack, stock)
+        return { price = price, stackCount = pack or 1, numAvailable = stock or -1, isPurchasable = true }
+    end
+    local function offer(t)
+        local o = { index = t.index or 1, itemID = t.itemID or 17029, info = t.info or info(810),
+            count = t.count or 0, partial = t.partial or 0, empty = t.empty == nil and 10 or t.empty,
+            stackSize = t.stackSize or 20, maxPerCall = t.maxPerCall }
+        if t.partial == false then o.partial = nil end
+        if t.empty == false then o.empty = nil end
+        return o
+    end
+    local function calls(p) return p and table.concat(p.calls, ",") or "none" end
+    local function visit(offers, money, target)
+        return { target = target or 80, money = money == nil and 10 ^ 7 or money, offers = offers }
+    end
+
+    -- The shortfall, in calls of at most the vendor's limit (runs #892, #895).
+    local p = Plan(visit({ offer({ count = 39, maxPerCall = 20 }) }))
+    H.eq(#p, 1, "plan: one item")
+    H.eq(p[1].quantity, 41, "plan: the shortfall")
+    H.eq(calls(p[1]), "20,20,1", "plan: calls of at most the limit")
+    H.eq(p[1].index .. ":" .. p[1].itemID, "1:17029", "plan: the vendor's index and the item")
+    -- No limit from the vendor: the stack size.
+    H.eq(calls(Plan(visit({ offer({ count = 39, stackSize = 20 }) }))[1]), "20,20,1", "plan: no limit, the stack size")
+    -- Packs: the quantity and each call in whole packs; a limit under one pack buys nothing.
+    p = Plan(visit({ offer({ count = 33, info = info(500, 5), maxPerCall = 18 }) }))
+    H.eq(calls(p[1]), "15,15,15", "plan: packs of 5 under a limit of 18")
+    H.eq(#Plan(visit({ offer({ count = 0, info = info(500, 5), maxPerCall = 4 }) })), 0, "plan: a limit under one pack")
+    -- Unknown gold (a secret, LibGroupBuffs r49 API.Money) buys nothing; so does unknown room.
+    H.eq(#Plan(visit({ offer({}) }, false)), 0, "plan: gold of the wrong type buys nothing")
+    H.eq(#Plan({ target = 80, offers = { offer({}) } }), 0, "plan: unknown gold buys nothing")
+    H.eq(#Plan(visit({ offer({ partial = false }) })), 0, "plan: unknown bag room buys nothing")
+    H.eq(#Plan(nil), 0, "plan: no visit")
+    -- Gold, stock and room limit it; already at target buys nothing.
+    H.eq(Plan(visit({ offer({}) }, 810 * 7))[1].quantity, 7, "plan: limited by gold")
+    H.eq(Plan(visit({ offer({ info = info(810, 1, 12) }) }))[1].quantity, 12, "plan: limited by stock")
+    H.eq(#Plan(visit({ offer({ info = info(810, 5, 3) }) })), 0, "plan: stock under one pack")
+    H.eq(Plan(visit({ offer({ empty = 1, partial = 7 }) }))[1].quantity, 27, "plan: room is the partial stacks and the empty slots")
+    H.eq(#Plan(visit({ offer({ count = 80 }) })), 0, "plan: at target")
+    H.eq(#Plan(visit({ offer({ info = { price = 810, stackCount = 1, numAvailable = -1, isPurchasable = true, hasExtendedCost = true } }) })),
+        0, "plan: an extended cost is skipped")
+    H.eq(#Plan(visit({ offer({ info = { price = 810, stackCount = 1, numAvailable = -1 } }) })), 0, "plan: not purchasable")
+
+    -- Two items share the empty slots and the gold (Codex on #130): one empty slot holds one
+    -- item's stack, not both.
+    p = Plan(visit({ offer({ index = 1, itemID = 17028, empty = 1 }), offer({ index = 2, itemID = 17029, empty = 1 }) }))
+    H.eq(#p, 1, "plan: one empty slot, one item: " .. #p)
+    H.eq(p[1].itemID .. ":" .. p[1].quantity, "17028:20", "plan: the first in vendor order fills it")
+    p = Plan(visit({ offer({ index = 1, itemID = 17028, empty = 1, partial = 5 }),
+        offer({ index = 2, itemID = 17029, empty = 1, partial = 3 }) }))
+    H.eq(p[1].quantity .. "," .. p[2].quantity, "25,3", "plan: the second still gets its own partial stack")
+    p = Plan(visit({ offer({ index = 1, itemID = 17028 }), offer({ index = 2, itemID = 17029 }) }, 810 * 50))
+    H.eq(p[1].quantity .. "," .. (p[2] and p[2].quantity or 0), "50,0", "plan: the gold is spent once")
+    -- The same item twice at one vendor: planned once.
+    p = Plan(visit({ offer({ index = 1 }), offer({ index = 3 }) }))
+    H.eq(#p .. ":" .. p[1].index, "1:1", "plan: an item planned once, at its first index")
 end
 
 H.done("family")

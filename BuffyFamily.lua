@@ -30,6 +30,7 @@ for _, need in ipairs({
     { F.recipes.PRIEST, "Family/Priest.lua" },
     { F.ShowRule, "Family/Family.lua's visibility rule" }, { F.AuraMayReopen, "Family/Family.lua's reopen gate" },
     { F.AuraAction, "Family/Family.lua's aura routing" },
+    { F.PlanRestock, "Family/Family.lua's restock planner" },
 }) do
     if type(need[1]) ~= "function" then
         error("Buffy: " .. need[2] .. " didn't load (a Family/ file is missing or from another revision)")
@@ -70,3 +71,6 @@ function B.AuraMayReopen(unit) return F.AuraMayReopen(host, B.class, unit) end
 function B.AuraAction(unit, visible, inCombat)
     return F.AuraAction(host, B.class, unit, visible, inCombat)
 end
+
+-- What a vendor visit buys (#130): Family/'s pure planner, over the facts Buffy gathers.
+B.PlanRestock = F.PlanRestock

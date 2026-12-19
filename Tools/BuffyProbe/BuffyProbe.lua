@@ -16,8 +16,9 @@
 --                         still cancel after both ways out of Options, the picker's own Escape
 --   /fp steps bf casting  the settings pages, step 3 (#116): Casting & Reagents, its choices,
 --                         examples and restocking; the settings put back as they were
---   /fp steps bf restock  vendor purchases (#130). rev 3: Buffy's own restock over the vendor's
---                         limit, with the fix (#137); restocking and target put back
+--   /fp steps bf restock  vendor purchases (#130). rev 4: Buffy's own restock over the vendor's
+--                         limit on r49 and F.PlanRestock, with r49's merchant facts beside the
+--                         client's; restocking and target put back
 --
 -- Read-only towards Buffy, apart from the /buffy commands a step runs on the owner's click
 -- (help, show, test 5|8|off): the same commands the owner would type. The one exception is
@@ -1175,6 +1176,38 @@ local function moneyNow()
     return ok and plainNumber(m) or nil
 end
 
+-- The bag room counted by the probe, not through the library, to check r49's API.BagRoom
+-- (Codex P2 on #141): the empty ordinary slots by scanning for slots that hold nothing (r49
+-- uses GetContainerNumFreeSlots), and the room in partial stacks as the stacks found times the
+-- stack size, less GetItemCount (r49 sums each stack's own count). The same bags as r49: 0 to
+-- NUM_BAG_SLOTS and the reagent bag; an empty slot counts only in an ordinary bag (family 0).
+local function bagRoomByHand(itemID, stackSize)
+    local C = rawget(_G, "C_Container")
+    if not (C and type(stackSize) == "number") then return nil end
+    local bags = {}
+    for bag = 0, (rawget(_G, "NUM_BAG_SLOTS") or 4) do bags[#bags + 1] = bag end
+    local E = rawget(_G, "Enum")
+    local reagentBag = E and E.BagIndex and E.BagIndex.ReagentBag
+    if reagentBag then bags[#bags + 1] = reagentBag end
+    local empty, stacks = 0, 0
+    for _, bag in ipairs(bags) do
+        local okF, _, family = Probe:Try("GetContainerNumFreeSlots", C.GetContainerNumFreeSlots, bag)
+        local ordinary = okF and (family == 0 or family == nil)
+        local okS, slots = Probe:Try("GetContainerNumSlots", C.GetContainerNumSlots, bag)
+        for slot = 1, (okS and plainNumber(slots) or 0) do
+            local okI, entry = Probe:Try("GetContainerItemInfo", C.GetContainerItemInfo, bag, slot)
+            if okI and entry == nil then
+                if ordinary then empty = empty + 1 end
+            elseif okI and type(entry) == "table" and entry.itemID == itemID then
+                stacks = stacks + 1
+            end
+        end
+    end
+    local count = itemCount(itemID)
+    if not count then return nil end
+    return stacks * stackSize - count, empty
+end
+
 -- The probe changes Buffy's restock box and target; the start is noted once per run and kept
 -- in the saved variables, so a /reload keeps it. A start left by a run that was stopped is
 -- kept, not overwritten by the probe's own values (Codex on Magely's probe, Magely #109).
@@ -1254,6 +1287,13 @@ local function readVendorFacts()
             local _, maxStack = Probe:Try("GetMerchantItemMaxStack", rawget(_G, "GetMerchantItemMaxStack"), index)
             local _, stackSize = Probe:Try("GetItemMaxStackSizeByID", I and I.GetItemMaxStackSizeByID, itemID)
             local _, room = Probe:Try("ItemRoom", B.API and B.API.ItemRoom, itemID)
+            -- LibGroupBuffs r49's merchant facts (#144), read beside the client's own: the
+            -- library's first in-game check (rev 4).
+            local api = B.API or {}
+            local _, partial, empty, roomStack = Probe:Try("API.BagRoom", api.BagRoom, itemID)
+            local _, apiMax = Probe:Try("API.MerchantItemMaxStack", api.MerchantItemMaxStack, index)
+            local _, apiMoney = Probe:Try("API.Money", api.Money)
+            local handPartial, handEmpty = bagRoomByHand(itemID, plainNumber(stackSize))
             info = type(info) == "table" and info or {}
             local f = {
                 index = index, itemID = itemID, name = r.names[itemID] or tostring(itemID), reagents = #items,
@@ -1261,15 +1301,29 @@ local function readVendorFacts()
                 available = plainNumber(info.numAvailable), maxStack = plainNumber(maxStack),
                 stackSize = plainNumber(stackSize), room = plainNumber(room),
                 count = itemCount(itemID), money = moneyNow(), target = B.Get(r.targetKey),
+                partial = plainNumber(partial), empty = plainNumber(empty), roomStack = plainNumber(roomStack),
+                apiMax = plainNumber(apiMax), apiMoney = plainNumber(apiMoney),
+                handPartial = handPartial, handEmpty = handEmpty,
             }
+            -- r49 agrees with the client, each against a read that doesn't go through it (Codex P2
+            -- on #141): its limit is GetMerchantItemMaxStack's, its stack size the item's, its
+            -- parts the probe's own count of the bags, and its gold GetMoney's.
+            f.r49 = f.maxStack ~= nil and f.apiMax == f.maxStack and f.stackSize ~= nil
+                and f.roomStack == f.stackSize and f.handPartial ~= nil and f.partial == f.handPartial
+                and f.handEmpty ~= nil and f.empty == f.handEmpty and f.money ~= nil and f.apiMoney == f.money
             BuffyProbeDB.restockFacts = f
             local each = f.price and f.price / f.pack
             local cost = each and f.maxStack and math.floor(each * (2 * f.maxStack + 2 * f.pack) + 0.5)
-            return f.maxStack ~= nil and f.price ~= nil,
+            -- A mismatch fails the reading (Codex P2 on #141): a wrong limit can still deliver.
+            return f.maxStack ~= nil and f.price ~= nil and f.r49 == true,
                 f.name, "index " .. index, "price " .. tostring(f.price) .. " per " .. f.pack,
                 "vendor max " .. tostring(f.maxStack), "stacks to " .. tostring(f.stackSize),
                 "in bags " .. tostring(f.count), "room " .. tostring(f.room),
-                "stock " .. tostring(f.available), "the probe's buys cost about " .. tostring(cost) .. " copper"
+                "stock " .. tostring(f.available), "the probe's buys cost about " .. tostring(cost) .. " copper",
+                ("r49: BagRoom %s + %s empty x %s (counted: %s + %s empty), MerchantItemMaxStack %s, Money %s: %s"):format(
+                    tostring(f.partial), tostring(f.empty), tostring(f.roomStack), tostring(f.handPartial),
+                    tostring(f.handEmpty), tostring(f.apiMax), tostring(f.apiMoney),
+                    f.r49 and "agrees with the client" or "DIFFERS from the client")
         end
     end
     return false, "this vendor doesn't sell " .. tostring(r.names[itemID] or itemID)
@@ -1491,8 +1545,12 @@ hookBuys()
 -- rev 2 (run #895): calls of 20, 20 and 1 in the same frame all deliver.
 -- rev 3: Buffy's own restock with the fix (#137), which splits the shortfall into calls of at
 -- most the maximum: armed with the vendor open (its listing is read then), closed, opened again.
+-- rev 4 (#130 step 4, run #907): the same on LibGroupBuffs r49 and F.PlanRestock; the vendor's
+-- reading also records r49's BagRoom, MerchantItemMaxStack and Money beside the client's own.
+-- rev 5: r49's bag room checked against the probe's own count of the bags, and a mismatch fails
+-- the reading (Codex P2 on #141).
 Probe:Steps("restock", {
-    rev = 3,
+    rev = 5,
     title = "Restocking: Buffy's own restock over the vendor's limit (#130, #137)",
     { text = "Out of combat, on a Priest, Mage or Druid that knows its group buff, next to a vendor that "
           .. "sells its reagent. Don't open the vendor yet. Buffy will buy twice the vendor's full purchase "

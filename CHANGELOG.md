@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed: vendor restocking could buy two reagents (Holy and Sacred Candles) for the same empty bag
+  slot, and then one of them didn't fit. Each empty slot is now counted once across both (#130).
+- Fixed: vendor restocking no longer raises a Lua error when the game hides your gold. It buys
+  nothing then (#130).
+- Embeds LibGroupBuffs r49.
 - Changed: the Casting & Reagents page and `/buffy help` now say that a group buff whose single
   form you haven't learned is always cast as the group buff, for a reagent, even with "Single
   buffs only" or below the set minimum. Buffy has always done this; the page said otherwise.

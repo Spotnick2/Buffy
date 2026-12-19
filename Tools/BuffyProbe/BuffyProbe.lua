@@ -950,8 +950,39 @@ Probe:Steps("buffs", {
 -- Escape after it (SpellStopCasting, SpellStopTargeting, ClearTarget forbidden). Checked on a
 -- Priest or a Mage, the classes with an instance picker. Bugsy is read after the run: no
 -- Buffy-named forbidden or blocked action is part of the pass.
+
+-- The class buffs page's picker, once the page is built; nil before.
+local function buffsPicker()
+    local B = buffy()
+    local page = B and B.Options and B.Options.pages and B.Options.pages.Buffs
+    return page and page.picker
+end
+
+-- Watches the picker open and close while in combat (Codex P2 on #122): the step completes only
+-- once it has seen both, so the in-combat answer can't rest on the page alone. `settingsOpen`
+-- also asks Options to stay open (the search box's Escape closes the list alone).
+local combatWatch = {}
+local function watchPickerInCombat(phase, settingsOpen)
+    local w = combatWatch[phase] or {}
+    combatWatch[phase] = w
+    if not combatState() then w.opened = nil; return false, "not in combat" end
+    local picker = buffsPicker()
+    if not (picker and picker.frame) then return false, "the buffs page isn't built yet" end
+    if picker.frame:IsShown() then w.opened = true; return false, "list open" end
+    if not w.opened then return false, "open Edit instances" end
+    if settingsOpen then
+        local panel = rawget(_G, "SettingsPanel")
+        if not (type(panel) == "table" and panel:IsShown()) then
+            w.opened = nil
+            return false, "Options closed with the list: open it again and close only the list"
+        end
+    end
+    return true, "opened and closed in combat"
+end
+
 Probe:Steps("escape", {
-    rev = 1,
+    rev = 2,                                   -- 2: undo only the trial's tick; the list kept for the
+                                               -- combat phase, its actions seen in combat (Codex on #122)
     title = "Escape after Buffy's settings (#121)",
     { text = "A Priest or a Mage, out of combat. This run starts from a fresh session: press Reload now.",
       reload = true },
@@ -969,24 +1000,33 @@ Probe:Steps("escape", {
           .. "instance again, click an empty spot of the list (not the search box), and press Escape. "
           .. "Did Options close (or ask about a pending change)?", ask = true },
     { text = "Reopen Options on your class's buffs page and Edit instances: is the instance as it was "
-          .. "before (that tick discarded)? Tick or untick one instance, press Save, then close Options "
-          .. "with its Close button. Then press Next." },
+          .. "before (that tick discarded)? Now note one instance's name, tick or untick it, press "
+          .. "Save, then close Options with its Close button. Then press Next." },
     { text = "Start a spell with a cast time and press Escape during the cast. Did the cast stop?",
       ask = true, screenshot = "after both exits" },
     { text = "Open your class's buffs page: does the buff show your saved change (the instance count "
-          .. "moved by one)? Then put it back: Edit instances, Use recommended, Save, and set "
-          .. "\"Appears\" back to what you noted. Close Options.", ask = true },
+          .. "moved by one)? Then undo only that: Edit instances, tick or untick the instance you noted "
+          .. "back, and Save. Leave \"Appears\" on \"In selected instances\" for now. Close Options.",
+      ask = true },
     { text = "Now a session where the page is first built in combat: press Reload now.", reload = true },
     { text = "Without opening Options, enter combat (a training dummy or a mob).", timeout = 600,
       wait = function() if combatState() then return true end; return false, "not in combat yet" end },
-    { text = "In combat: open Esc > Options > AddOns > Buffy and your class's buffs page. Does it show "
-          .. "normally? If a buff shows Edit instances, open it and press Cancel; open it again, click "
-          .. "in its search box and press Escape. Does the list close each time, with no error?",
-      ask = true },
-    { text = "Still in combat if you can: close Options, then start a cast and press Escape. Did the "
-          .. "cast stop?", ask = true },
+    { text = "In combat: open Esc > Options > AddOns > Buffy > your class's buffs page, press Edit "
+          .. "instances on the buff you set, then press the list's Cancel. The step goes on once the "
+          .. "list has opened and closed in combat.", timeout = 600,
+      wait = function() return watchPickerInCombat("cancel") end },
+    { text = "Still in combat: Edit instances again, click in the list's search box and press Escape. "
+          .. "The step goes on once the list has closed with Options still open.", timeout = 600,
+      wait = function() return watchPickerInCombat("search", true) end },
+    { text = "Did the list open and close normally both times, with no error?", ask = true,
+      check = function() return combatState(), combatState() and "in combat" or "out of combat" end },
+    { text = "Still in combat: close Options, then start a cast and press Escape. Did the cast stop?",
+      ask = true,
+      check = function() return combatState(), combatState() and "in combat" or "out of combat" end },
     { text = "Leave combat.", timeout = 600,
       wait = function() if not combatState() then return true end; return false, "still in combat" end },
+    { text = "Put the buff's \"Appears\" back to what you noted at the start, and close Options. Then "
+          .. "press Next." },
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },
 })
 
@@ -1010,4 +1050,6 @@ NS._test = { Probe = Probe, state = state, stateOK = stateOK, spells = spells, s
              chooseTrial = chooseTrial, trial = function() return trial end, armWatch = armWatch,
              watchWait = watchWait, watchOK = watchOK, trialMissing = trialMissing,
              requestInspect = requestInspect,
-             inspectState = function() return inspectWant, inspectGot end, settingsPage = settingsPage }
+             inspectState = function() return inspectWant, inspectGot end, settingsPage = settingsPage,
+             buffsPicker = buffsPicker, watchPickerInCombat = watchPickerInCombat,
+             combatWatch = combatWatch }

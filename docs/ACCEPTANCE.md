@@ -312,9 +312,15 @@ before the fix.
   discarded. A bare Escape with the list open closed Options, and that tick was discarded too.
 - After a Save and Options' Close (the path through `ExitWithCommit` and `ToggleGameMenu` that
   failed before), Escape still stopped a cast, and the saved change was there.
-- In a session where the page was first built in combat: it showed normally, Cancel and the
-  search box's Escape closed the list with no error, and after closing Options, Escape still
-  stopped a cast in combat.
+- In a session where the page was first built in combat, it showed normally with no error.
+  **Not established by rev 1** (Codex on #122): whether the list itself was opened in combat.
+  Rev 1 had "Appears" put back before that session, and on a default profile Edit instances
+  is then hidden, so the step's "yes" may cover the page alone. Its cast question didn't
+  require combat either. Rev 2 keeps the list's mode for that session, and the probe watches
+  the list open and close in combat itself.
+- Rev 1's cleanup pressed Use recommended and saved, which stages the recommendation for every
+  instance of that buff: a tester's own choices for it were replaced. Rev 2 undoes only the
+  one tick.
 
 ## Instance IDs (#87), 2026-12-10
 

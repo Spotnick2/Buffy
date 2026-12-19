@@ -383,4 +383,58 @@ H.openSettings("Window")
 H.eq((T.settingsPage()), "Window", "the Window page is read as Window")
 H.closeSettings()
 
+-- #121, rev 2 (Codex on #122): the combat steps complete only once the probe has seen the list
+-- open and close in combat, the search box's step with Options still open; the cleanup undoes
+-- the one tick and never stages the recommendation over the tester's choices.
+do
+    local watch = T.watchPickerInCombat
+    H.eq((watch("t1")), false, "before the page is built: not yet")
+    H.openSettings("Buffs")
+    local picker = T.buffsPicker()
+    H.check(picker ~= nil, "the probe finds the class page's picker")
+    local shadow
+    for _, d in ipairs(Buffy.class.defs) do if d.id == "shadow" then shadow = d end end
+    local ok, why = watch("t1")
+    H.eq(ok, false, "out of combat: not yet"); H.eq(why, "not in combat", "says why")
+    WoW.combat = true
+    ok, why = watch("t1")
+    H.eq(ok, false, "in combat, the list never opened"); H.eq(why, "open Edit instances", "asks for it")
+    picker.Open(shadow)
+    ok, why = watch("t1")
+    H.eq(ok, false, "the list open: not yet"); H.eq(why, "list open", "says so")
+    picker.Close()
+    H.eq((watch("t1")), true, "opened and closed in combat: done")
+    -- The search step: closing Options with the list doesn't count.
+    picker.Open(shadow)
+    H.eq((watch("t2", true)), false, "search step, list open")
+    H.closeSettings()
+    ok, why = watch("t2", true)
+    H.eq(ok, false, "Options closed with the list: not the search box's Escape")
+    H.check(why:find("Options closed", 1, true) ~= nil, "says so")
+    H.openSettings("Buffs")
+    H.eq((watch("t2", true)), false, "reopened: it starts over")
+    picker.Open(shadow)
+    watch("t2", true)
+    picker.search:GetScript("OnEscapePressed")(picker.search)
+    H.eq((watch("t2", true)), true, "the search box's Escape with Options open: done")
+    -- Combat ending in between starts over.
+    picker.Open(shadow)
+    watch("t3")
+    WoW.combat = false
+    watch("t3")
+    WoW.combat = true
+    picker.Close()
+    H.eq((watch("t3")), false, "opened before combat ended: not counted")
+    WoW.combat = false
+    H.closeSettings()
+    local proc = ForeverProbe.procedures["BuffyProbe/escape"] or {}
+    local waits = 0
+    for _, st in ipairs(proc.steps or proc) do
+        local t = type(st) == "table" and type(st.text) == "string" and st.text or ""
+        H.check(not t:find("Use recommended", 1, true), "no escape step stages the recommendation")
+        if t:find("Edit instances", 1, true) and type(st.wait) == "function" then waits = waits + 1 end
+    end
+    H.eq(waits, 2, "two picker steps the probe watches in combat")
+end
+
 H.done("probe")

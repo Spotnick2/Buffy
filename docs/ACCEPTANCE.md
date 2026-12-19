@@ -412,7 +412,15 @@ stock was unlimited.
     item pushes and 3 merchant updates.
   - 33210 copper was spent (41 × 810), and there was no UI error; the owner saw none either.
   - So the fix is to split a request into calls of at most `GetMerchantItemMaxStack`.
-- The probe's last step recorded a FAIL ("the start wasn't noted"). That was Codex's third P2 on
+- **The fix, checked in game: Buffy's own restock with #137** (BuffyProbe `restock` rev 3, run
+  #899, the same Priest and vendor, Buffy main 7cd0010).
+  - With 114 candles and a target of 155, opening the vendor made Buffy buy 41 in three calls, of
+    20, 20 and 1. None was over the maximum.
+  - All 41 arrived within 1.01 s, for 33210 copper, with no UI error.
+  - Buffy said "Bought 41 Sacred Candles." once; the owner confirmed it, and no error message.
+  - The setting and target were put back (restocking off, target 40), and the check passed.
+    Bugsy had nothing from Buffy or the probe.
+- In run #892, the probe's last step recorded a FAIL ("the start wasn't noted"). That was Codex's third P2 on
   #136, fixed after this run. The setting was put back (restocking off, target 40), as
   BuffyAccountDB shows.
 

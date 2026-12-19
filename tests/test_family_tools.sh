@@ -161,6 +161,15 @@ done
 g -C "$work/magely" add -A >/dev/null && g -C "$work/magely" commit -qm "export settings" >/dev/null
 if bash "$work/magely/tests/verify_family.sh" "$work/magely" >"$work/out" 2>&1; then ok
 else bad "verify failed on the --settings export: $(cat "$work/out")"; fi
+# Each class alone too (Codex P3 on #129): Mage and Priest each take the registry and
+# the picker exactly once, in order.
+for cls in MAGE PRIEST; do
+    case "$cls" in MAGE) rec=Mage ;; PRIEST) rec=Priest ;; esac
+    if export_ "$work/magely" "$cls" --settings; then
+        grep -q "^files=Family/Family.lua Family/Instances.lua Family/$rec.lua Family/Settings.lua Family/ClassSheet.lua Family/InstancePicker.lua\$" "$work/magely/family.pin" \
+            && ok || bad "$cls --settings pin files: $(grep '^files=' "$work/magely/family.pin")"
+    else bad "$cls --settings export failed: $(cat "$work/out")"; fi
+done
 if export_ "$work/wildly" DRUID --settings; then
     grep -q "^files=Family/Family.lua Family/Druid.lua Family/Settings.lua Family/ClassSheet.lua\$" "$work/wildly/family.pin" \
         && [ ! -e "$work/wildly/Family/InstancePicker.lua" ] && [ ! -e "$work/wildly/Family/Instances.lua" ] \

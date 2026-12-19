@@ -306,7 +306,7 @@ pet filters), apart from how they reach their settings. The exceptions:
 | Saved scope of settings | account, by class | account (and **`pos`** account-wide), legacy adoption | per character | per character | intentionally different |
 | Learned-duration key | Interface | build | build | build | planned adoption (priestly#151, Magely#92, Wildly#68: merged with the r40 pin before the pilot starts) |
 | Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |
-| Test preview, merchant restock, `showReagents`, `growDirection`, `frameScale`, GlassUI look | yes, **pending acceptance** (#7-#11: no Druid purchase was due on 70959; more than one merchant stack is unmeasured) | `frameScale` only (0.70-2.00) | no | no | planned, existing issues (priestly#119-122, Magely#57, Wildly#50) |
+| Test preview, merchant restock, `showReagents`, `growDirection`, `frameScale`, GlassUI look | yes, **pending acceptance** (#7-#11: no Druid purchase was due on 70959). Restock over the vendor's limit checked on a Priest (run #899); the plan is `F.PlanRestock` since #130 step 4 | `frameScale` only (0.70-2.00) | no | no | planned, existing issues (priestly#119-122, Magely#57, Wildly#50) |
 | Druid Mark of the Wild in game | confirmed on 70532; the five Thorns modes and Gift **pending acceptance** | | | in use | `docs/ACCEPTANCE.md` |
 | Instance matching | `mapID` from `Family/Instances.lua` (all 31 entries); name only for an entry still awaiting its ID (none), per check | `mapID` then name, per zone | name only, per zone | n/a | Buffy done (#87); Priestly and Magely adopt the registry in #151 and #92 |
 | Instances tab: select/deselect all, reset | no | yes | reset | n/a | intentionally different, for now |
@@ -352,10 +352,36 @@ The hosts differ, on purpose, in where these run. Magely and Priestly handle zon
 settings frame. Buffy has its preview, its restock and its spell warnings. Wildly has Thorns' role
 events and no aura reopen.
 
+### Restocking at a vendor (#130)
+
+`Family/` decides what a visit buys; each host does the buying. `F.PlanRestock(visit)` is pure:
+it reads nothing, buys nothing and keeps no state (its header in `Family/Family.lua` has the
+fields).
+
+- **The host gathers,** on `MERCHANT_SHOW`, for each item it wants and isn't already waiting for:
+  the vendor's index and item info (`API.MerchantItem`), the count in the bags, the bag room's
+  parts (`API.BagRoom`), and the vendor's per-purchase limit (`API.MerchantItemMaxStack`). It adds
+  its target and its gold (`API.Money`, nil when the client hides it), all from LibGroupBuffs r49.
+- **The plan** is a list of items, each with the `BuyMerchantItem` quantities:
+  - every call is at most the limit (or the stack size without one), in whole packs. One call over
+    the limit buys nothing; several calls up to it in one visit all deliver (Buffy ACCEPTANCE,
+    runs #892, #895, #899);
+  - gold and the empty slots are spent across the items in vendor order, so two reagents can't
+    both count the same slot;
+  - unknown gold or unknown room buys nothing.
+- **The host then:**
+  - makes the calls, and stops an item's calls at a Lua error;
+  - keeps one pending record per item, `{ before, requested }`, with its own timeout, which is
+    also the guard against a second purchase;
+  - says what arrived, never more than it asked for.
+- **Coexistence (owner, 2026-12-19): Buffy always.** When Buffy is loaded
+  (`C_AddOns.IsAddOnLoaded("Buffy")`), a standalone's restock stays quiet, even with Buffy's
+  restock off. The standalones adopt it in #130 step 6 (priestly #122, Magely #57, Wildly #50).
+
 ### Loading them together today
 
-- LibStub runs one LibGroupBuffs: the newest loaded. With Buffy installed (r48), the three
-  standalones run r48 code, not their own pins. Shared library tables such as
+- LibStub runs one LibGroupBuffs: the newest loaded. With Buffy installed (r49), the three
+  standalones run r49 code, not their own pins. Shared library tables such as
   `API.rankUnreadable` are keyed by spell name, so Buffy and Priestly both write Prayer of
   Fortitude there. That's the library's to keep correct (LibGroupBuffs #107's coexistence tests).
 - No global names collide. Each standalone defines `X_*` functions; Buffy defines none.

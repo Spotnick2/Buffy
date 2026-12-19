@@ -578,6 +578,12 @@ do
     local f = BuffyProbeDB.restockFacts
     H.check(type(f) == "table" and f.index == 2 and f.maxStack == 20 and f.count == 10,
         "restock: the vendor's reagent read at its index, the maximum and the count")
+    -- rev 4: r49's merchant facts beside the client's (LibGroupBuffs #144's first in-game check).
+    H.eq(f.r49, true, "restock: r49's BagRoom, MerchantItemMaxStack and Money agree with the client")
+    local said = {}
+    for _, v in ipairs({ readStep.check() }) do said[#said + 1] = tostring(v) end
+    H.check(table.concat(said, " / "):find("agrees with the client", 1, true) ~= nil,
+        "restock: and the reading says so: " .. table.concat(said, " / "))
 
     -- rev 2's direct purchase, out of the steps since run #895 measured it: several calls in one
     -- go, the room, money and stock checked on the total; a stale index buys nothing.

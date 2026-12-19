@@ -18,7 +18,7 @@ local external = assert(P.externals())
 H.eq(external["Libs/LibGlass-1.0"].ref, "r13", "glass immutable release pin")
 local pin = external["Libs/LibGroupBuffs-1.0"]
 H.eq(pin.kind, "tag", "library pinned to a release tag")
-H.eq(pin.ref, "r48", "library pinned to tested source (r48 = bfee100, a group form's reach from its single form)")
+H.eq(pin.ref, "r49", "library pinned to tested source (r49 = e08b6d5, merchant facts for restocking)")
 H.check(H.read("BuffyCompat.lua"):find("NEEDS_MINOR = 48", 1, true), "group-form reach API floor")
 local logo = assert(io.open("Media/Logo.tga", "rb"))
 local header = logo:read(18); logo:close()

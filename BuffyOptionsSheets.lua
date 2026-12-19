@@ -443,14 +443,19 @@ local MIN_TIP = "Below this many, the left click casts the single buff instead, 
     .. "buff, those with under 10 minutes of it left (single or group), and, for Shadow Protection, "
     .. "those who only have the shorter single."
 -- Skip governs only a click that has already chosen the group form: at a minimum, a click below it
--- casts the single buff first (LibGroupBuffs r47 LeftForm, before RaidPick; Codex on #125).
-local SKIP_TIP = "For a left click that casts the group buff: with Prefer the group buff, or at or above "
+-- casts the single buff first (LibGroupBuffs r47 LeftForm, before RaidPick; Codex on #125). And
+-- only the row's click: a click on a member in the list goes through LeftForm alone, on that
+-- member (r48 PopLeftSpell; the Magely session, and Codex on Wildly #96). Not "always casts": a
+-- dead or offline member's button has no spell (SyncPopover; Codex on #133).
+local SKIP_TIP = "For a buff row's left click that casts the group buff: with Prefer the group buff, or at or above "
     .. "the set minimum. Below the minimum the click casts a single buff whatever this says.\nOn: that "
     .. "click casts the group buff only when someone is missing it or has under 10 minutes of it left; "
     .. "otherwise there's nothing to cast. Shadow Protection's 20-minute Prayer is also offered when the "
     .. "group only has the 10-minute single.\nOff: it recasts the group buff whenever you click, for a "
-    .. "reagent each time.\nSolo, the left click casts the single buff either way, except Shadow "
-    .. "Protection, whose Prayer it can still cast when the choice above allows it."
+    .. "reagent each time.\nThis setting covers only the row's own left click: a left click on a member "
+    .. "in the row's list doesn't use it: it casts on that member when they can take the buff, and "
+    .. "spends a reagent when that cast is the group buff.\nSolo, the left click casts the single buff either way, except "
+    .. "Shadow Protection, whose Prayer it can still cast when the choice above allows it."
 local COMBAT_NOTE = "In combat, a change here reaches the buttons after the fight: the game keeps the "
     .. "spell a button held when combat started."
 local DASH = " \226\128\147 "

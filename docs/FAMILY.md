@@ -306,7 +306,7 @@ pet filters), apart from how they reach their settings. The exceptions:
 | Instances tab: select/deselect all, reset | no | yes | reset | n/a | intentionally different, for now |
 | Slash: `opt` alias, detailed `pos`, live click legend in help, unknown word toggles | no | yes | yes | yes | product (adapter) |
 | Green `settingsLoaded` filter | no (the comment at `BuffyCompat.lua:37` says it should) | yes | yes | yes | product |
-| Class gate (nothing on another class) | yes | **no**: defaults, panel, instance detector and slash run on every class | yes | yes | Priestly's adapter, under #151 |
+| Class gate (nothing on another class) | yes | **no**: defaults, panel, instance detector and slash run on every class | yes | yes | Priestly's adapter, after the #151 migration: priestly #163 |
 | Opacity slider | 0-1 by 0.01 | 0.20-1 by 0.05 | same | same | product |
 
 ### Loading them together today

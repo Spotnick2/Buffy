@@ -127,9 +127,15 @@ end
     named in `C.bgKeys` (the Priest's Shadow Protection: `shadowInBG`) also shows in every
     battleground when `host.Get` of that key is `true`, whatever its mode. A host that doesn't
     store the key returns nil for it, so nothing changes there;
-  - `F.AuraMayReopen(host, C, unit)`: the hidden-window reopen gate (#96).
+  - `F.AuraMayReopen(host, C, unit)`: the hidden-window reopen gate (#96). It is false for a
+    recipe without `C.reopenForAura` (Druid), without asking the host anything;
+  - `F.AuraMayReopen`'s one condition: a single buff must be learned, enabled and in detect mode,
+    and also be on the unit. A detect buff that's absent doesn't count because another, disabled
+    buff is present;
+  - `F.AuraAction(host, C, unit, visible, inCombat)` (#128): what a relevant aura change means for
+    the window. See "Host events" below.
 
-  Both rules read the mode through `F.Mode`, so they never disagree about it.
+  All of them read the mode through `F.Mode`, so they never disagree about it.
 - **A host checks what it uses.** New recipes and rules are added without raising `FAMILY_API`, so
   an older `Family/Family.lua` still says API 1. Each host checks the recipes and rules it calls
   exist, and names a missing one in its own words (Buffy: `BuffyFamily.lua`; Wildly checks
@@ -261,7 +267,7 @@ Buffy's class files aren't the whole class yet. These rules sit in Buffy's host 
 | `thornsMode` repair; Thorns on unless `"disabled"` | `BuffyConfig.lua:84`, `:134` | `Family/Druid.lua` (pilot) |
 | Shadow in battlegrounds (`shadowInBG`) | **moved** (Priest milestone): `F.ShowRule` reads the key `Family/Priest.lua` names in `C.bgKeys`, through `host.Get`; the setting's storage is the host's (Priestly doesn't store it) | done |
 | Spell name and rank warnings | `Buffy.lua:13-28` | host policy (wording stays the adapter's) |
-| Reopen a hidden window for an aura: only when a learned, detect-mode, enabled buff is now on the unit whose aura changed, after `vis:WantsOpen()`; the combat latch rechecks at `PLAYER_REGEN_ENABLED` (#96, as priestly#152) | **moved**: `Family/Family.lua` (`F.AuraMayReopen`); the latch and the `UNIT_AURA` routing stay each host's | done; the routing waits for the host-policy milestone |
+| Reopen a hidden window for an aura: only when a learned, detect-mode, enabled buff is now on the unit whose aura changed, after `vis:WantsOpen()`; the combat latch rechecks at `PLAYER_REGEN_ENABLED` (#96, as priestly#152) | **moved**: `Family/Family.lua` (`F.AuraMayReopen`, and the routing in `F.AuraAction`, #128); the latch stays each host's | done in Buffy; Priestly and Magely adopt `F.AuraAction` at their next copy of `Family/` |
 
 So the host interface grows by milestone: `Get`, `IsBuffEnabled`, `API` for the Druid pilot, then
 `title`, `ReadAura`, `WantsOpen` and `UnknownInstance` with the Mage and the visibility rule.
@@ -296,7 +302,7 @@ pet filters), apart from how they reach their settings. The exceptions:
 
 | | Buffy | Priestly | Magely | Wildly | Column |
 |---|---|---|---|---|---|
-| Reopen a hidden window for a detected aura, combat latch | yes, gated (`F.AuraMayReopen`) | yes, gated (priestly#152) | yes in combat (Magely#93); ungated out of combat until #92 | n/a | the gate is `Family/`'s; the latch each host's |
+| Reopen a hidden window for a detected aura, combat latch | `F.AuraAction` (#128) | gated (`F.AuraMayReopen`); latches only while a buff is in detect mode | gated (`F.AuraMayReopen`, #92); latches on any relevant aura | n/a (no detect mode) | the decision is `Family/`'s (`F.AuraAction`), the latch each host's. Priestly and Magely adopt `F.AuraAction` at their next copy of `Family/` |
 | Saved scope of settings | account, by class | account (and **`pos`** account-wide), legacy adoption | per character | per character | intentionally different |
 | Learned-duration key | Interface | build | build | build | planned adoption (priestly#151, Magely#92, Wildly#68: merged with the r40 pin before the pilot starts) |
 | Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |
@@ -308,6 +314,43 @@ pet filters), apart from how they reach their settings. The exceptions:
 | Green `settingsLoaded` filter | no (the comment at `BuffyCompat.lua:37` says it should) | yes | yes | yes | product |
 | Class gate (nothing on another class) | yes | **no**: defaults, panel, instance detector and slash run on every class | yes | yes | Priestly's adapter, after the #151 migration: priestly #163 |
 | Opacity slider | 0-1 by 0.01 | 0.20-1 by 0.05 | same | same | product |
+
+### Host events (#128)
+
+Each host registers its own events and runs its own handler. `Family/` shares one decision,
+`F.AuraAction`; the rest is a contract every host keeps:
+
+- **`UNIT_AURA`:** call the engine's `AuraEventIsRelevant(unit, info)` first, whatever the window
+  does. It also clears remembered cast refusals (LibGroupBuffs r48), and it keeps the aura payload
+  inside the library. When it says yes, act on
+  `F.AuraAction(host, C, unit, ui:IsVisible(), InCombatLockdown())`:
+  - `"refresh"`: `ui:ScheduleRefresh()`;
+  - `"latch"`: set the host's own boolean. A later `nil` doesn't clear it;
+  - `"reopen"`: `vis:ContentChanged()`;
+  - `nil`: nothing.
+
+  In combat it latches only while a learned, enabled buff is in detect mode, and reads no aura.
+  Anything else that could make a hidden window open during a fight rebuilds it already: a spell
+  learned, a setting changed, a zone, a group joined, solo shown. The library also keeps a show
+  that combat blocked.
+- **`PLAYER_REGEN_ENABLED`:** `ui:OnCombatEnd()` first, then, if the latch is set, clear it and call
+  `vis:ContentChanged()` once. Buffy runs its preview's deferred exit before `OnCombatEnd`, and its
+  refresh after it.
+- **Spells and talents** (`SPELLS_CHANGED`, `PLAYER_TALENT_UPDATE`,
+  `ACTIVE_TALENT_GROUP_CHANGED`): refresh the spell data, `ui:ApplyAppearance()`, then
+  `ui:RefreshFooter()` if the window is shown in combat, otherwise `vis:ContentChanged()`.
+- **Roster** (`GROUP_ROSTER_UPDATE`, `RAID_ROSTER_UPDATE`): clear the host's own caches (Druid's
+  tanks), `engine:PruneCache()`, `vis:RosterChanged()`. `UNIT_PET` is `PruneCache` and
+  `ScheduleRefresh` only, and `GROUP_JOINED` is `vis:GroupJoined()`.
+- **Zones** (`PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA`), for a class with instance rows:
+  `vis:ContentChanged()` on each. They give one rebuild or two on entering an instance: the library
+  merges only open requests that overlap, and the order of the two events isn't measured.
+  Both stay.
+- **`READY_CHECK`, `BAG_UPDATE`, the refusal events:** the same three lines in every host.
+
+The hosts differ, on purpose, in where these run. Magely and Priestly handle zones in their
+settings frame. Buffy has its preview, its restock and its spell warnings. Wildly has Thorns' role
+events and no aura reopen.
 
 ### Loading them together today
 

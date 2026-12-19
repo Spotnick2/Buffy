@@ -26,7 +26,9 @@ Author: Spotnick. CurseForge project: 1760483. Lua 5.1 only; Vanilla content on 
   fills `B.classes` from them, under the rule on globals and saved variables in the first bullet
   (docs/FAMILY.md). Family/Family.lua also holds the shared visibility rule (`F.ShowRule`, which
   `B.IsVisible` calls; it includes the battleground setting a class names in `C.bgKeys`, the
-  Priest's `shadowInBG`) and the reopen gate (`F.AuraMayReopen`, #96). There is no `Classes/`
+  Priest's `shadowInBG`), the reopen gate (`F.AuraMayReopen`, #96) and what an aura change
+  means for the window (`F.AuraAction`, #128; the host contract is in docs/FAMILY.md, "Host
+  events"). There is no `Classes/`
   folder any more: every supported class is a recipe.
 - Buffy.lua selects one class at ADDON_LOADED, creates exactly one engine/UI/visibility
   controller for supported classes, and owns the event dispatcher and /buffy command.

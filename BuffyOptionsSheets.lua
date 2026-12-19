@@ -438,10 +438,18 @@ end
 -- roster and no aura, and the page casts nothing and buys nothing.
 -- The single buff's range: on Forever a group spell reads no range to a unit, so LibGroupBuffs
 -- r48 reads its reach from the single form (#138; Wildly's tooltip, PR #96).
+-- The single buff replaces the group one only when it's learned: r48's LeftForm needs
+-- def.hasSingle, and ClickSpells gives both buttons the group spell, solo too, when the single
+-- isn't learned. So such a buff is cast as the group buff by every click, for a reagent,
+-- whatever the choice (Codex on priestly #165; the Magely session on #140).
+local NEEDS_SINGLE = "This needs the single buff learned: a buff whose single you haven't learned is "
+    .. "cast as the group buff by every click, the right click and solo included, for a reagent, "
+    .. "whatever this says."
 local MIN_TIP = "Below this many, the left click casts the single buff instead, without a reagent. "
     .. "Only members within range of the single buff (30 yards) whose buffs can be read count: those missing the "
     .. "buff, those with under 10 minutes of it left (single or group), and, for Shadow Protection, "
-    .. "those who only have the shorter single."
+    .. "those who only have the shorter single.\n" .. NEEDS_SINGLE
+local NEVER_TIP = "The left click casts the single buff, without a reagent.\n" .. NEEDS_SINGLE
 -- Skip governs only a click that has already chosen the group form: at a minimum, a click below it
 -- casts the single buff first (LibGroupBuffs r47 LeftForm, before RaidPick; Codex on #125). And
 -- only the row's click: a click on a member in the list goes through LeftForm alone, on that
@@ -455,10 +463,21 @@ local SKIP_TIP = "For a buff row's left click that casts the group buff: with Pr
     .. "reagent each time.\nThis setting covers only the row's own left click: a left click on a member "
     .. "in the row's list doesn't use it: it casts on that member when they can take the buff, and "
     .. "spends a reagent when that cast is the group buff.\nSolo, the left click casts the single buff either way, except "
-    .. "Shadow Protection, whose Prayer it can still cast when the choice above allows it."
+    .. "Shadow Protection, whose Prayer it can still cast when the choice above allows it.\n"
+    .. "A buff whose single you haven't learned is cast as the group buff, solo too, and this still "
+    .. "governs its row's left click, whatever the choice above."
 local COMBAT_NOTE = "In combat, a change here reaches the buttons after the fight: the game keeps the "
     .. "spell a button held when combat started."
 local DASH = " \226\128\147 "
+
+-- The class's learned group buffs whose single isn't learned (NEEDS_SINGLE).
+local function GroupOnly()
+    local names = {}
+    for _, d in ipairs(B.class and B.class.defs or {}) do
+        if d.hasGroup and not d.hasSingle and d.grp then names[#names + 1] = d.grp end
+    end
+    return names
+end
 
 -- The buff the examples use: the class's first with both a single and a group form
 -- (Priest Fortitude, Mage Intellect, Druid Mark).
@@ -485,6 +504,9 @@ function O.CastingExamples(def, reagent, mode, count, skip)
     local single, group, r = def.sngl, def.grp, reagent.name
     if not def.hasGroup then
         lines[#lines + 1] = group .. " isn't learned yet: a left click casts " .. single .. "."
+    elseif not def.hasSingle and mode ~= "always" then
+        lines[#lines + 1] = single .. " isn't learned: in a group, a left click casts " .. group .. ", 1 " .. r
+            .. ", whatever the choice."
     elseif mode == "never" then
         lines[#lines + 1] = "Always" .. DASH .. single .. ", no " .. r
     elseif mode == "min" then
@@ -500,7 +522,11 @@ function O.CastingExamples(def, reagent, mode, count, skip)
         lines[#lines + 1] = "In a group" .. DASH .. group .. ", 1 " .. r
         if skip then lines[#lines + 1] = "When nobody needs it" .. DASH .. "nothing to cast" end
     end
-    lines[#lines + 1] = "Right-click: always a single buff."
+    if def.hasGroup and not def.hasSingle then
+        lines[#lines + 1] = "Right-click and solo: " .. group .. " too, 1 " .. r
+    else
+        lines[#lines + 1] = "Right-click: always a single buff."
+    end
     return lines
 end
 
@@ -568,13 +594,15 @@ function O.BuildCastingPage()
                       { min = 1, max = 40, steps = 39, default = 3, format = whole, onChange = Relayout,
                         shown = function() return B.Get("groupMode") == "min" end })
               end },
-            { value = "never", label = "Single buffs only",
+            { value = "never", label = "Single buffs only", tooltip = NEVER_TIP,
               desc = function() return "Spends no " .. R() .. "." end },
         }, Relayout)
         list[#list + 1] = page.modes
         list[#list + 1] = O.Check(modes, "buffDuration", "Skip unnecessary group recasts",
             { tooltip = SKIP_TIP, onChange = Relayout,
-              shown = function() return B.Get("groupMode") ~= "never" end })
+              -- Hidden for single buffs only, unless a buff has no single: its left click is
+              -- still the group buff, and Skip governs it (the Magely session on #140).
+              shown = function() return B.Get("groupMode") ~= "never" or #GroupOnly() > 0 end })
         page.combatNote = O.Desc(modes, COMBAT_NOTE)
 
         local right = O.Column(content)
@@ -609,6 +637,14 @@ function O.BuildCastingPage()
             return table.concat(O.CastingExamples(def, page.reagent, B.Get("groupMode"),
                 B.Get("groupMinCount"), B.Get("buffDuration") == true), "\n")
         end, { font = "GameFontHighlight" })
+        -- Every learned group buff whose single isn't learned: every click on its row casts the
+        -- group buff (NEEDS_SINGLE), whatever the choice, so the note shows under any choice.
+        page.groupOnlyNote = O.Desc(examples, function()
+            local names = GroupOnly()
+            if #names == 0 then return "" end
+            return "Without its single buff learned, every click casts " .. table.concat(names, ", ")
+                .. ", the right click and solo included, whatever the choice: 1 " .. R() .. " each cast."
+        end, { shown = function() return #GroupOnly() > 0 end })
         page.reagentNote = O.Desc(examples, function()
             return page.reagent.note and (page.reagent.name:gsub("^%l", string.upper) .. ": "
                 .. page.reagent.note .. ".") or ""

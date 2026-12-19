@@ -322,10 +322,14 @@ before the fix.
   instance of that buff: a tester's own choices for it were replaced. Rev 2 undoes only the
   one tick.
 
-Rev 2, runs #835 to #837 and #849 to #852, 2026-12-18, the same Priest in a dungeon, on main
-with LibGroupBuffs r47: the out-of-combat part passed in both runs, and the second run did the
-combat part too. **All questions yes** (step 9's "unsure" was the step's wording: it asked its
-question, then gave an instruction), and Bugsy has no problem for Buffy or the probe since.
+Rev 2, runs #835 to #837 and #849 to #852, 2026-12-18, client 1.60.1 build 71542, the same
+Priest in a dungeon, on main with LibGroupBuffs r47. The first run skipped the combat part; the
+second did it. Bugsy has no problem for Buffy or the probe since.
+- **The answers as recorded:** the first run, 6 yes (steps 3 to 9). The second, 7 yes and one
+  **unsure**: step 9, whether the saved change showed (the instance count moved by one). The
+  owner's note says the step asked its question, then gave an instruction, so there was nothing
+  plain to answer; it isn't a yes. The saved change itself was seen in the first run (step 9,
+  yes), and after the second the saved instances show the tick undone as step 9 asked.
 - **Established now:** in a session where the page was first built in combat, Edit instances
   opened and its Cancel closed it in combat, and the search box's Escape closed only the list
   with Options open, both seen by the probe in combat. Escape then stopped a cast in combat.

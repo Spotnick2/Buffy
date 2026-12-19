@@ -438,10 +438,16 @@ end
 -- roster and no aura, and the page casts nothing and buys nothing.
 -- The single buff's range: on Forever a group spell reads no range to a unit, so LibGroupBuffs
 -- r48 reads its reach from the single form (#138; Wildly's tooltip, PR #96).
+-- The single buff replaces the group one only when it's learned (LibGroupBuffs r48 LeftForm
+-- needs def.hasSingle): a group buff whose single isn't learned is cast as the group buff, for a
+-- reagent, whatever the choice (Codex on priestly #165).
+local NEEDS_SINGLE = "This needs the single buff learned: a buff whose single you haven't learned is "
+    .. "cast as the group buff, for a reagent, whatever this says."
 local MIN_TIP = "Below this many, the left click casts the single buff instead, without a reagent. "
     .. "Only members within range of the single buff (30 yards) whose buffs can be read count: those missing the "
     .. "buff, those with under 10 minutes of it left (single or group), and, for Shadow Protection, "
-    .. "those who only have the shorter single."
+    .. "those who only have the shorter single.\n" .. NEEDS_SINGLE
+local NEVER_TIP = "The left click casts the single buff, without a reagent.\n" .. NEEDS_SINGLE
 -- Skip governs only a click that has already chosen the group form: at a minimum, a click below it
 -- casts the single buff first (LibGroupBuffs r47 LeftForm, before RaidPick; Codex on #125). And
 -- only the row's click: a click on a member in the list goes through LeftForm alone, on that
@@ -485,6 +491,9 @@ function O.CastingExamples(def, reagent, mode, count, skip)
     local single, group, r = def.sngl, def.grp, reagent.name
     if not def.hasGroup then
         lines[#lines + 1] = group .. " isn't learned yet: a left click casts " .. single .. "."
+    elseif not def.hasSingle and mode ~= "always" then
+        lines[#lines + 1] = single .. " isn't learned: in a group, a left click casts " .. group .. ", 1 " .. r
+            .. ", whatever the choice."
     elseif mode == "never" then
         lines[#lines + 1] = "Always" .. DASH .. single .. ", no " .. r
     elseif mode == "min" then
@@ -568,7 +577,7 @@ function O.BuildCastingPage()
                       { min = 1, max = 40, steps = 39, default = 3, format = whole, onChange = Relayout,
                         shown = function() return B.Get("groupMode") == "min" end })
               end },
-            { value = "never", label = "Single buffs only",
+            { value = "never", label = "Single buffs only", tooltip = NEVER_TIP,
               desc = function() return "Spends no " .. R() .. "." end },
         }, Relayout)
         list[#list + 1] = page.modes
@@ -609,6 +618,21 @@ function O.BuildCastingPage()
             return table.concat(O.CastingExamples(def, page.reagent, B.Get("groupMode"),
                 B.Get("groupMinCount"), B.Get("buffDuration") == true), "\n")
         end, { font = "GameFontHighlight" })
+        -- Every learned group buff whose single isn't learned: its row ignores the choice
+        -- above (NEEDS_SINGLE). Shown only when there is one and the choice isn't "Prefer".
+        local function groupOnly()
+            local names = {}
+            for _, d in ipairs(B.class and B.class.defs or {}) do
+                if d.hasGroup and not d.hasSingle and d.grp then names[#names + 1] = d.grp end
+            end
+            return names
+        end
+        page.groupOnlyNote = O.Desc(examples, function()
+            local names = groupOnly()
+            if #names == 0 then return "" end
+            return "Without its single buff learned, a left click casts " .. table.concat(names, ", ")
+                .. " whatever the choice, for 1 " .. R() .. " each cast."
+        end, { shown = function() return B.Get("groupMode") ~= "always" and #groupOnly() > 0 end })
         page.reagentNote = O.Desc(examples, function()
             return page.reagent.note and (page.reagent.name:gsub("^%l", string.upper) .. ": "
                 .. page.reagent.note .. ".") or ""

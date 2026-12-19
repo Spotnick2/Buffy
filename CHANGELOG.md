@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Changed: the Casting & Reagents page and `/buffy help` now say that a group buff whose single
+  form you haven't learned is always cast as the group buff, for a reagent, even with "Single
+  buffs only" or below the set minimum. Buffy has always done this; the page said otherwise.
 - Fixed: vendor restocking bought nothing when it asked for more than a vendor sells in one
   purchase (20 Sacred Candles, for example). Buffy asks for your shortfall, limited by bag room,
   gold and the vendor's stock: with the default target of 80 and room and gold to spare, that's

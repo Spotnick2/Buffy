@@ -259,4 +259,48 @@ do
     H.closeSettings()
 end
 
+-- A group buff learned without its single: LibGroupBuffs r48's LeftForm swaps in the single only
+-- when it's learned (def.hasSingle), so the row's click casts the group buff, for a reagent,
+-- whatever the choice. The page and the help say so (Codex on priestly #165).
+do
+    local B = H.load("PRIEST")
+    WoW.knownSpells[1243] = nil -- the harness learns every single buff
+    WoW.Know(21562, "Prayer of Fortitude", "Rank 1")
+    WoW.dispatch("SPELLS_CHANGED")
+    H.openSettings("Casting")
+    local page = B.Options.pages.Casting
+    local radios = page.modes.buttons
+    H.eq(page.groupOnlyNote:IsShown(), false, "group only: no note while preferring the group buff")
+    H.check(has(page, "In a group \226\128\147 Prayer of Fortitude, 1 candle"), "group only, always: " .. text(page))
+    radios[3]:GetScript("OnClick")(radios[3])
+    H.check(has(page, "Power Word: Fortitude isn't learned: in a group, a left click casts Prayer of Fortitude, 1 candle, whatever the choice."),
+        "group only, never: the example says the group buff is cast: " .. text(page))
+    H.check(not has(page, "Always \226\128\147"), "group only, never: no single-buff promise")
+    H.eq(page.groupOnlyNote:IsShown(), true, "group only, never: the note shows")
+    H.check(page.groupOnlyNote:GetText():find("casts Prayer of Fortitude whatever the choice, for 1 candle", 1, true) ~= nil,
+        "group only: the note names the buff: " .. tostring(page.groupOnlyNote:GetText()))
+    radios[2]:GetScript("OnClick")(radios[2])
+    H.check(has(page, "isn't learned: in a group"), "group only, min: the same example")
+    H.eq(page.groupOnlyNote:IsShown(), true, "group only, min: the note shows")
+    for i = 2, 3 do
+        radios[i]:GetScript("OnEnter")(radios[i])
+        H.check(table.concat(GameTooltip._lines or {}, "\n"):find("This needs the single buff learned", 1, true) ~= nil,
+            radios[i].label .. ": its tooltip says it needs the single buff")
+        radios[i]:GetScript("OnLeave")(radios[i])
+    end
+    -- Learning the single removes the note and brings the ordinary examples back.
+    WoW.Know(1243, "Power Word: Fortitude", "Rank 1")
+    WoW.dispatch("SPELLS_CHANGED")
+    H.openSettings("Window")
+    H.openSettings("Casting")
+    H.eq(page.groupOnlyNote:IsShown(), false, "single learned: no note")
+    H.check(has(page, "2 need it \226\128\147 Power Word: Fortitude, no candle"), "single learned, min: " .. text(page))
+    -- /buffy help says it too.
+    WoW.messages = {}
+    SlashCmdList.BUFFY("help")
+    local said = table.concat(WoW.messages, "\n")
+    H.check(said:find("A group buff whose single you haven't learned is always cast as the group buff", 1, true) ~= nil,
+        "/buffy help says a group buff without its single is cast as the group buff")
+end
+
 H.done("casting")

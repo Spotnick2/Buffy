@@ -435,6 +435,16 @@ do
         if t:find("Edit instances", 1, true) and type(st.wait) == "function" then waits = waits + 1 end
     end
     H.eq(waits, 2, "two picker steps the probe watches in combat")
+    -- A yes/no step ends on its question: an instruction after it left the owner nothing to
+    -- answer (escape rev 2, step 9, run #850).
+    for _, name in ipairs({ "escape", "casting" }) do
+        local p = ForeverProbe.procedures["BuffyProbe/" .. name] or {}
+        for i, st in ipairs(p.steps or p) do
+            if type(st) == "table" and st.ask and type(st.text) == "string" then
+                H.check(st.text:match("%?%s*$") ~= nil, name .. " step " .. i .. " ends on its question")
+            end
+        end
+    end
 end
 
 -- #116 step 3: the casting procedure, the other procedures without "More settings", and the

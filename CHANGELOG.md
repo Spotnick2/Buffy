@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: right after you cast a buff in combat, Buffy no longer shows the people you just buffed
+  as missing it. Buffs can't be read in combat, so the row now shows "?" until they can be read
+  again. A "missing" Buffy only remembers from before combat is drawn muted, and its tooltip says
+  so (LibGroupBuffs r47, #130). Buffy now needs LibGroupBuffs r47.
 - The Buffy settings page has its Show 5 groups, Show 8 groups and End test window buttons again.
   The test window now opens above Options instead of behind it, and goes back under your bags and
   panels when it ends (LibGroupBuffs r46, #131). Buffy now needs LibGroupBuffs r46.

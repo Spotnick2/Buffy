@@ -1,6 +1,17 @@
 local H = dofile("tests/harness.lua")
 
 local B = H.load("PRIEST")
+-- What was bought, in all calls: a purchase over the vendor's maximum is split into calls of
+-- at most it (run #892, #130), so a test counts the total, and each call's size apart.
+local function Total(itemID)
+    local n = 0
+    for _, p in ipairs(WoW.purchases) do
+        local item = WoW.merchantItems[p.index]
+        if itemID == nil or (item and item.itemID == itemID) then n = n + p.quantity end
+    end
+    return n
+end
+
 local function shop(itemID, price, stock, pack)
     WoW.merchantItems = { { itemID = itemID, price = price, numAvailable = stock or -1,
         stackCount = pack or 1, isPurchasable = true } }
@@ -18,16 +29,16 @@ H.eq(#WoW.purchases, 0, "unlearned Prayer buys nothing")
 WoW.Know(21562, "Prayer of Fortitude", "Rank 1")
 WoW.itemCounts[17028] = 20
 WoW.dispatch("MERCHANT_SHOW")
-H.eq(#WoW.purchases, 1, "known Fortitude buys Holy Candles")
-H.eq(WoW.purchases[1].quantity, 60, "buys only to target")
+H.check(#WoW.purchases > 0, "known Fortitude buys Holy Candles")
+H.eq(Total(), 60, "buys only to target")
 WoW.dispatch("MERCHANT_SHOW")
-H.eq(#WoW.purchases, 1, "pending purchase is not repeated")
+H.eq(Total(), 60, "pending purchase is not repeated")
 local messageCount = #WoW.messages
 WoW.dispatch("BAG_UPDATE_DELAYED")
 H.eq(#WoW.messages, messageCount, "attempt does not report a purchase")
 WoW.itemCounts[17028] = 80
 WoW.dispatch("MERCHANT_SHOW")
-H.eq(#WoW.purchases, 1, "repeated open after restock does not buy")
+H.eq(Total(), 60, "repeated open after restock does not buy")
 WoW.dispatch("BAG_UPDATE_DELAYED")
 H.check(WoW.messages[#WoW.messages]:find("Bought 60 Holy Candles", 1, true), "reported once all 60 arrived")
 WoW.dispatch("BAG_UPDATE_DELAYED")
@@ -62,7 +73,7 @@ WoW.Know(27683, "Prayer of Shadow Protection", "Rank 1")
 H.eq(#B.class.candleItems(), 2, "Shadow Prayer needs Sacred alongside Holy")
 shop(17029, 100, -1, 1)
 WoW.dispatch("MERCHANT_SHOW")
-H.eq(WoW.purchases[1].quantity, 80, "Shadow Prayer buys Sacred Candles")
+H.eq(Total(17029), 80, "Shadow Prayer buys Sacred Candles")
 WoW.itemCounts[17029] = 80
 WoW.dispatch("BAG_UPDATE_DELAYED")
 H.check(WoW.messages[#WoW.messages]:find("Bought 80 Sacred Candles", 1, true), "reports actual gain")
@@ -128,8 +139,8 @@ WoW.merchantItems = {
 }
 WoW.money = 1000
 WoW.dispatch("MERCHANT_SHOW")
-H.eq(#WoW.purchases, 1, "shared money budget prevents overspending on second candle")
-H.eq(WoW.purchases[1].quantity, 10, "first candle uses affordable amount")
+H.eq(Total(17029), 0, "shared money budget prevents overspending on second candle")
+H.eq(Total(17028), 10, "first candle uses affordable amount")
 
 B = H.load("PRIEST")
 B.SetConfig("autoBuyCandles", true)
@@ -175,10 +186,10 @@ end
 do -- A bag update from something else before the candles arrive keeps the record.
     HolyShop()
     WoW.dispatch("MERCHANT_SHOW")
-    H.eq(WoW.purchases[1].quantity, 60, "#130: buys 60")
+    H.eq(Total(), 60, "#130: buys 60")
     WoW.dispatch("BAG_UPDATE_DELAYED")
     WoW.dispatch("MERCHANT_SHOW")
-    H.eq(#WoW.purchases, 1, "#130: an unrelated bag update doesn't allow a second purchase")
+    H.eq(Total(), 60, "#130: an unrelated bag update doesn't allow a second purchase")
     WoW.itemCounts[17028] = 80
     WoW.dispatch("BAG_UPDATE_DELAYED")
     H.check(Said("Bought 60 Holy Candles"), "#130: the delivery after it is still reported")
@@ -204,10 +215,10 @@ do -- An older purchase's timer doesn't settle a newer one.
     WoW.itemCounts[17028] = 40
     WoW.messages, WoW.purchases = {}, {}
     WoW.dispatch("MERCHANT_SHOW")
-    H.eq(WoW.purchases[1] and WoW.purchases[1].quantity, 40, "#130: a second purchase 3 s later")
+    H.eq(Total(), 40, "#130: a second purchase 3 s later")
     WoW.flushTimers(2.5)
     WoW.dispatch("MERCHANT_SHOW")
-    H.eq(#WoW.purchases, 1, "#130: the first purchase's timer left the second's record")
+    H.eq(Total(), 40, "#130: the first purchase's timer left the second's record")
     H.check(not Said("Bought"), "#130: and said nothing for it")
     WoW.itemCounts[17028] = 80
     WoW.dispatch("BAG_UPDATE_DELAYED")
@@ -231,7 +242,7 @@ do -- Two candle types: each settles on its own.
         { itemID = 17029, price = 100, numAvailable = -1, stackCount = 1, isPurchasable = true },
     }
     WoW.dispatch("MERCHANT_SHOW")
-    H.eq(#WoW.purchases, 2, "#130: Holy and Sacred bought")
+    H.check(Total(17028) == 60 and Total(17029) == 80, "#130: Holy and Sacred bought")
     WoW.itemCounts[17029] = 80
     WoW.dispatch("BAG_UPDATE_DELAYED")
     H.check(Said("Bought 80 Sacred Candles"), "#130: Sacred reported when it arrives")
@@ -244,5 +255,65 @@ do -- Two candle types: each settles on its own.
     for _, m in ipairs(WoW.messages) do if m:find("Bought", 1, true) then n = n + 1 end end
     H.eq(n, 2, "#130: one report each")
 end
+
+-- #130: one call over the vendor's maximum buys nothing (run #892), several calls of up to it
+-- all deliver (run #895). So a purchase is split into calls of at most the maximum, in packs.
+WoW.allowGlobal("GetMerchantItemMaxStack")
+local vendorMax
+GetMerchantItemMaxStack = function() return vendorMax end
+local function Calls()
+    local q = {}
+    for _, p in ipairs(WoW.purchases) do q[#q + 1] = p.quantity end
+    return table.concat(q, ",")
+end
+
+do -- A shortfall of 60 with a maximum of 20: three calls, one record, one report.
+    HolyShop()
+    vendorMax = 20
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(Calls(), "20,20,20", "#130: 60 in calls of the vendor's maximum")
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(Calls(), "20,20,20", "#130: one record for all three: no second purchase")
+    WoW.itemCounts[17028] = 60
+    WoW.dispatch("BAG_UPDATE_DELAYED")
+    H.check(not Said("Bought"), "#130: 40 of 60 arrived: not reported yet")
+    WoW.itemCounts[17028] = 80
+    WoW.dispatch("BAG_UPDATE_DELAYED")
+    H.check(Said("Bought 60 Holy Candles"), "#130: reported once all three arrived")
+end
+
+do -- Packs: a maximum that isn't a whole number of packs is rounded down to one.
+    HolyShop()
+    shop(17028, 500, -1, 5)
+    vendorMax = 18
+    WoW.itemCounts[17028] = 33
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(Calls(), "15,15,15", "#130: 47 short in packs of 5 (45), a maximum of 18 sends 15s")
+end
+
+do -- No maximum from the vendor: the item's own stack size (20 here).
+    HolyShop()
+    vendorMax = nil
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(Calls(), "20,20,20", "#130: unreadable maximum, the stack size")
+end
+
+do -- A refused call ends the purchase; the record is for what was asked before it.
+    HolyShop()
+    vendorMax = 20
+    local real, n = BuyMerchantItem, 0
+    BuyMerchantItem = function(index, quantity)
+        n = n + 1
+        if n == 2 then error("refused") end
+        return real(index, quantity)
+    end
+    WoW.dispatch("MERCHANT_SHOW")
+    BuyMerchantItem = real
+    H.eq(Calls(), "20", "#130: no call after a refused one")
+    WoW.itemCounts[17028] = 40
+    WoW.dispatch("BAG_UPDATE_DELAYED")
+    H.check(Said("Bought 20 Holy Candles"), "#130: the record is for the 20 asked")
+end
+vendorMax = nil
 
 H.done("merchant")

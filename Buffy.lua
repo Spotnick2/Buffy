@@ -6,7 +6,9 @@ local initialized, loggedIn, warnedNames, warnedRank, auraVisibilityPending
 -- One record per item bought and not yet settled: { before = count, requested = n }.
 -- It also keeps the same item from being bought twice before the first arrives (#130).
 local pendingRestock = {}
-local RESTOCK_TIMEOUT = 5
+-- Several calls arrive within about 2 s (41 in three calls, run #895); a record that isn't
+-- complete by then reports what did arrive.
+local RESTOCK_TIMEOUT = 10
 local ReportRestock, SettleRestock
 
 function B.Say(text)
@@ -181,6 +183,25 @@ end
 -- LibGroupBuffs r46 (#131) a preview shows above the Settings panel, so they open it in view.
 B.StartPreview, B.EndPreview = StartPreview, EndPreview
 
+-- The most one BuyMerchantItem call may ask for: a call over the vendor's maximum buys nothing
+-- ("Internal Bag Error", run #892, #130), and several calls of up to it in one visit all
+-- deliver (run #895). Read from the client here until LibGroupBuffs offers it (#130 step 3);
+-- unreadable, the item's own stack size, else one pack. In whole packs, at least one.
+local function PerCall(index, itemID, pack)
+    local limit
+    local maxStack = rawget(_G, "GetMerchantItemMaxStack")
+    if type(maxStack) == "function" then
+        local ok, n = pcall(maxStack, index)
+        if ok and type(n) == "number" and n > 0 then limit = n end
+    end
+    if not limit and C_Item and C_Item.GetItemMaxStackSizeByID then
+        local ok, n = pcall(C_Item.GetItemMaxStackSizeByID, itemID)
+        if ok and type(n) == "number" and n > 0 then limit = n end
+    end
+    limit = limit or pack
+    return math.max(pack, math.floor(limit / pack) * pack)
+end
+
 function B.RestockReagents()
     local restock = B.class and B.class.restock
     if not restock or B.Get(restock.enabledKey) ~= true then return end
@@ -204,11 +225,18 @@ function B.RestockReagents()
                 local quantity = math.min(need, room, affordable)
                 if stock >= 0 then quantity = math.min(quantity, stock) end
                 quantity = math.floor(quantity / pack) * pack
-                if quantity > 0 and API.BuyMerchantItem(index, quantity) then
+                -- In calls of at most the vendor's maximum; a refused call ends the purchase.
+                local per, bought = PerCall(index, itemID, pack), 0
+                while bought < quantity do
+                    local n = math.min(per, quantity - bought)
+                    if not API.BuyMerchantItem(index, n) then break end
+                    bought = bought + n
+                end
+                if bought > 0 then
                     wanted[itemID] = nil
-                    local record = { before = before, requested = quantity }
+                    local record = { before = before, requested = bought }
                     pendingRestock[itemID] = record
-                    money = money - (quantity / pack) * price
+                    money = money - (bought / pack) * price
                     -- This purchase's own timeout: a timer whose record was settled
                     -- or replaced by a newer purchase does nothing (#130).
                     C_Timer.After(RESTOCK_TIMEOUT, function()

@@ -1,4 +1,15 @@
 local H = dofile("tests/harness.lua")
+-- What was bought, in all calls: a purchase over the vendor's maximum is split into calls of
+-- at most it (run #892, #130), so a test counts the total, and each call's size apart.
+local function Total(itemID)
+    local n = 0
+    for _, p in ipairs(WoW.purchases) do
+        local item = WoW.merchantItems[p.index]
+        if itemID == nil or (item and item.itemID == itemID) then n = n + p.quantity end
+    end
+    return n
+end
+
 
 local function shop(itemID, price, stock)
     WoW.merchantItems = { { itemID = itemID, price = price or 100,
@@ -23,13 +34,13 @@ H.eq(#WoW.purchases, 0, "disabled Mark prevents Gift restock")
 B.SetConfig("trackMark", true)
 WoW.itemCounts[17021] = 30
 WoW.dispatch("MERCHANT_SHOW")
-H.eq(WoW.purchases[1].quantity, 50, "Gift rank 1 buys Wild Berries to target")
+H.eq(Total(), 50, "Gift rank 1 buys Wild Berries to target")
 WoW.itemCounts[17021] = 80
 WoW.dispatch("BAG_UPDATE_DELAYED")
 H.check(WoW.messages[#WoW.messages]:find("Bought 50 Wild Berries", 1, true),
     "Druid reports actual Berry gain")
 WoW.dispatch("MERCHANT_SHOW")
-H.eq(#WoW.purchases, 1, "Druid repeat visit at target buys nothing")
+H.eq(Total(), 50, "Druid repeat visit at target buys nothing")
 
 B = H.load("DRUID")
 B.SetConfig("autoBuyGift", true)

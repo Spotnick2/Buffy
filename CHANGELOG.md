@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: vendor restocking bought nothing when it needed more than a vendor sells in one purchase
+  (20 Sacred Candles, for example). With the default target of 80, that's whenever you had fewer
+  than 60. The game refused the purchase, and Buffy said nothing. Buffy now buys in purchases of
+  up to the vendor's limit, in one visit (#130).
 - Fixed: vendor restocking could buy the same reagent twice. If your bags changed for another
   reason before a purchase arrived, Buffy forgot it was waiting, so a second visit to the vendor
   bought again. The "Bought N" message could also go missing or count short. Each purchase now

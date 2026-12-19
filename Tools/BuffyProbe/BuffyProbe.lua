@@ -10,8 +10,8 @@
 --   /fp steps bf settings the settings pages, step 1 (#116): navigation keeps a pending Options
 --                         change, /buffy config lands on Buffs in place, the Window page's controls
 --   /fp steps bf look     the Window page's polished look (#117): panels, the picture, the lock
---   /fp steps bf buffs    the settings pages, step 2 (#116): the overview, the class sheet, the
---                         instance picker (Save, Escape in and out of combat)
+--   /fp steps bf buffs    the settings pages, step 2 (#116): the overview and its test window
+--                         buttons, the class sheet, the instance picker (Save, Escape in and out of combat)
 --
 -- Read-only towards Buffy, apart from the /buffy commands a step runs on the owner's click
 -- (help, show, test 5|8|off): the same commands the owner would type. It never touches
@@ -658,13 +658,18 @@ Probe:Steps("look", {
 -- ─── #116 step 2: the overview, the class sheet and the instance picker ────
 -- The instance steps are for a Priest or a Mage; a Druid has no buff with instances and skips them.
 Probe:Steps("buffs", {
-    rev = 2,                                   -- 2: no test buttons; Save checked with a real change (Codex on #118)
+    rev = 3,                                   -- 2: no test buttons; Save checked with a real change (Codex on #118)
+                                               -- 3: the test buttons are back, above Options (LibGroupBuffs r46, #131)
     title = "Buffy's settings pages, step 2 (#116)",
     { text = "Out of combat. Open Esc > Options > Graphics and change one setting that waits for Apply "
           .. "(any slider), without pressing Apply. Then press Next." },
     { text = "In the same window, open AddOns > Buffy. Does it show the overview (\"Where settings are "
           .. "saved\", \"Test window\", \"Commands and clicks\"), not a blank page?", ask = true,
       screenshot = "overview" },
+    { text = "Under Test window, press Show 8 groups. Does Buffy's window show with 8 sample groups, "
+          .. "on top of Options (not hidden behind it)?", ask = true, screenshot = "test window over Options" },
+    { text = "Press End test window. Does the sample window go away (or back to your live window), and "
+          .. "does the End test window button grey out?", ask = true },
     { text = "Under Buffy, is the next page named for your class (\"Priest buffs\", \"Mage buffs\", ...)? "
           .. "Click it, then Window, then Buffy again: does each show its own page, never a blank one?",
       ask = true },

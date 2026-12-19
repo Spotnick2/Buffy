@@ -260,13 +260,13 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
     elseif event == "ZONE_CHANGED_NEW_AREA" then vis:ContentChanged()
     elseif event == "READY_CHECK" then vis:ReadyCheck()
     elseif event == "UNIT_AURA" then
+        -- The engine's check first, whatever the window does: it also clears
+        -- remembered cast refusals. Family/ decides the rest (#128).
         if engine:AuraEventIsRelevant(arg1, arg2) then
-            if not ui:IsVisible() and B.class.reopenForAura then
-                if InCombatLockdown() then auraVisibilityPending = true
-                elseif B.AuraMayReopen(arg1) then vis:ContentChanged() end
-            else
-                ui:ScheduleRefresh()
-            end
+            local action = B.AuraAction(arg1, ui:IsVisible(), InCombatLockdown())
+            if action == "refresh" then ui:ScheduleRefresh()
+            elseif action == "latch" then auraVisibilityPending = true
+            elseif action == "reopen" then vis:ContentChanged() end
         end
     elseif event == "UNIT_PET" then
         -- A pet that left drops its cache and any refusal the library holds for

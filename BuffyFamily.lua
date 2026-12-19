@@ -29,6 +29,7 @@ for _, need in ipairs({
     { F.recipes.DRUID, "Family/Druid.lua" }, { F.recipes.MAGE, "Family/Mage.lua" },
     { F.recipes.PRIEST, "Family/Priest.lua" },
     { F.ShowRule, "Family/Family.lua's visibility rule" }, { F.AuraMayReopen, "Family/Family.lua's reopen gate" },
+    { F.AuraAction, "Family/Family.lua's aura routing" },
 }) do
     if type(need[1]) ~= "function" then
         error("Buffy: " .. need[2] .. " didn't load (a Family/ file is missing or from another revision)")
@@ -64,3 +65,8 @@ end
 
 -- The hidden-window reopen gate (#96) for the class Buffy runs as.
 function B.AuraMayReopen(unit) return F.AuraMayReopen(host, B.class, unit) end
+
+-- What a relevant aura change means for the window (#128), for Buffy's class.
+function B.AuraAction(unit, visible, inCombat)
+    return F.AuraAction(host, B.class, unit, visible, inCombat)
+end

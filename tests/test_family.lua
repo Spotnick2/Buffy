@@ -115,7 +115,8 @@ do
     local function Full()
         local stub = function() return {} end
         return { API = 1, instances = {}, recipes = { DRUID = stub, MAGE = stub, PRIEST = stub },
-            ShowRule = function() return function() return true end end, AuraMayReopen = function() return false end }
+            ShowRule = function() return function() return true end end, AuraMayReopen = function() return false end,
+            AuraAction = function() return nil end }
     end
     local ok4, err4 = pcall(host, "Buffy", { family = Full() })
     H.check(ok4, "the host accepts a complete Family/: " .. tostring(err4))
@@ -125,6 +126,7 @@ do
         { "Family/Priest.lua", function(f) f.recipes.PRIEST = nil end },
         { "visibility rule", function(f) f.ShowRule = nil end },
         { "reopen gate", function(f) f.AuraMayReopen = nil end },
+        { "aura routing", function(f) f.AuraAction = nil end },
     }) do
         local f = Full(); case[2](f)
         local ok5, err5 = pcall(host, "Buffy", { family = f })
@@ -255,6 +257,64 @@ do
     damp.hasSingle = true
     settings.dampenMode = "always"
     H.eq(MF.AuraMayReopen(host, C, "player"), false, "gate: not in detect mode")
+
+    -- F.AuraAction (#128): what a relevant aura change means for the window.
+    local A = MF.AuraAction
+    settings.amplifyMode, settings.dampenMode = "always", "detect"
+    settings.trackAmplify, settings.trackDampen = true, true
+    auras.player = "HAS"
+    H.eq(A(host, C, "player", true, false), "refresh", "action: shown, out of combat")
+    H.eq(A(host, C, "player", true, true), "refresh", "action: shown, in combat")
+    H.eq(A(host, C, "player", false, false), "reopen", "action: hidden, a detect-mode buff on the unit")
+    H.eq(A(host, C, "party1", false, false), nil, "action: hidden, not on the unit")
+    -- In combat: the latch reads no aura (combat secrecy, FOREVER-PROBE section 9).
+    local realRead = host.ReadAura
+    local reads = 0
+    host.ReadAura = function() reads = reads + 1; error("an aura read in combat") end
+    H.eq(A(host, C, "player", false, true), "latch", "action: hidden in combat, Dampen in detect mode")
+    H.eq(reads, 0, "action: the latch reads no aura")
+    host.ReadAura = realRead
+    open = false
+    H.eq(A(host, C, "player", false, true), nil, "action: no latch when the window doesn't want to open")
+    H.eq(A(host, C, "player", false, false), nil, "action: no reopen when the window doesn't want to open")
+    open = true
+    -- The latch counts only a learned, enabled buff in detect mode (Priestly's rule, stricter).
+    settings.dampenMode = "always"
+    H.eq(A(host, C, "player", false, true), nil, "action: no latch with nothing in detect mode")
+    settings.dampenMode = "detect"; settings.trackDampen = false
+    H.eq(A(host, C, "player", false, true), nil, "action: no latch for a disabled detect-mode buff")
+    settings.trackDampen = true; damp.hasSingle = nil
+    H.eq(A(host, C, "player", false, true), nil, "action: no latch for an unlearned detect-mode buff")
+    damp.hasGroup = true
+    H.eq(A(host, C, "player", false, true), "latch", "action: the group form alone counts as learned")
+    damp.hasGroup = nil; damp.hasSingle = true
+    -- One buff meets every condition (Codex F1 on #128): Amplify in detect mode
+    -- but absent, Dampen present but disabled, is no reopen.
+    settings.amplifyMode, settings.trackDampen = "detect", false
+    auras.player = nil
+    host.ReadAura = function(unit, names)
+        return names[1] == "Dampen Magic" and "HAS" or "MISSING"
+    end
+    H.eq(A(host, C, "player", false, false), nil, "action: an absent detect buff and a disabled present one")
+    H.eq(MF.AuraMayReopen(host, C, "player"), false, "gate: the same, through F.AuraMayReopen")
+    settings.trackDampen = true
+    H.eq(A(host, C, "player", false, false), "reopen", "action: the second detect buff present reopens")
+    host.ReadAura = realRead
+    settings.amplifyMode = "always"
+
+    -- A recipe without reopenForAura (Druid): neither the window's wish nor an aura
+    -- is asked, so a host without WantsOpen or ReadAura is fine.
+    local druidHost = { Get = function(key) return settings[key] end, API = M.API,
+        IsBuffEnabled = function() return true end }
+    local D = MF.recipes.DRUID(druidHost)
+    H.eq(D.reopenForAura, nil, "Druid has nothing to reopen for")
+    H.eq(A(druidHost, D, "player", true, false), "refresh", "Druid: shown, out of combat")
+    H.eq(A(druidHost, D, "player", true, true), "refresh", "Druid: shown, in combat")
+    local okD, actD = pcall(A, druidHost, D, "player", false, false)
+    H.check(okD and actD == nil, "Druid: hidden, nothing to do: " .. tostring(actD))
+    okD, actD = pcall(A, druidHost, D, "player", false, true)
+    H.check(okD and actD == nil, "Druid: hidden in combat, no latch: " .. tostring(actD))
+    H.eq(MF.AuraMayReopen(druidHost, D, "player"), false, "Druid: the gate says no without asking")
     H.eq(rawget(_G, "family"), nil, "the rules set no global")
 end
 

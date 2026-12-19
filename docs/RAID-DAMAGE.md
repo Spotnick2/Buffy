@@ -1,7 +1,7 @@
 # Damage taken in the Forever raids
 
 The evidence for the Shadow Protection and Amplify/Dampen Magic defaults of the two Forever raids
-(`Classes/Priest.lua`, `Classes/Mage.lua`). Priestly and Magely use the same defaults.
+(`Family/Priest.lua`, `Family/Mage.lua`). Priestly and Magely use the same defaults.
 
 ## Source and method
 

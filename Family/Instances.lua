@@ -3,7 +3,7 @@
 -- instances", by their stable identity (Buffy #87, docs/FAMILY.md).
 --
 -- Identity only: each class keeps its own recommendations and tooltips, keyed
--- by `key` (Classes/Priest.lua, Classes/Mage.lua).
+-- by `key` (Family/Priest.lua, Family/Mage.lua).
 --   key    the saved choice's key, and the checkbox label unless `label` is
 --          set. Never change one: a player's saved choice lives under it.
 --   label  optional display text, when the shown name should differ from key.

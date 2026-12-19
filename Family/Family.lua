@@ -64,13 +64,22 @@ local function Detected(host, unit, names)
 end
 
 -- The engine's isVisible for class C: always, when detected on the group, or in
--- the instances ticked for it. Each call builds a rule with its own set of
+-- the instances ticked for it; in a battleground too for a buff in C.bgKeys whose
+-- setting is on. Each call builds a rule with its own set of
 -- reported instances, so two hosts (Buffy and a standalone) never share it.
 function F.ShowRule(host, C)
     local reported = {}
     return function(def, groups, ord)
         local mode = Mode(host, C, def)
         if mode == nil or mode == "always" then return true end
+        -- A buff the class may show in every battleground (C.bgKeys: the Priest's
+        -- Shadow Protection), whatever its mode, when the host stores that setting
+        -- and it's on. A host that doesn't store it gets nil here: no override.
+        local bgKey = C.bgKeys and C.bgKeys[def.id]
+        if bgKey and host.Get(bgKey) == true then
+            local _, kind = GetInstanceInfo()
+            if kind == "pvp" then return true end
+        end
         if mode == "detect" then
             for _, group in ipairs(ord or {}) do
                 for _, member in ipairs((groups and groups[group]) or {}) do

@@ -6,7 +6,7 @@ Read [AGENTS.md](AGENTS.md) for project instructions, architecture, validation, 
 
 The shared `codex-consult` skill (user level) has the invocation and the gotchas. For this repo:
 
-For Buffy specifically, good things to hand Codex: a class module in `Classes/` (targeting rules,
+For Buffy specifically, good things to hand Codex: a class recipe in `Family/` (targeting rules,
 instance lists, reagent and restock data) checked against the original it was adapted from -
 Priestly at `C:/Projects/WoW/Priestly`, Wildly at `C:/Projects/WoW/Wildly`, Magely at
 `C:/Projects/WoW/Magely`; a change to the saved shape in `BuffyConfig.lua` (class profiles in

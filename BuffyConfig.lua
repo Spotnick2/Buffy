@@ -156,11 +156,8 @@ end
 function B.IsVisible(def, groups, ord)
     local key = B.class.modeKeys[def.id]
     if not key then return true end
-    if B.classToken == "PRIEST" and def.id == "shadow" and B.Get("shadowInBG") == true then
-        local _, kind = GetInstanceInfo()
-        if kind == "pvp" then return true end
-    end
-    -- Always, when detected, or by instance: the rule every class with modes
-    -- shares (Family/Family.lua's F.ShowRule), with Buffy's host.
+    -- Always, when detected, by instance, or (the Priest's shadowInBG) in a
+    -- battleground: the rule every class with modes shares (Family/Family.lua's
+    -- F.ShowRule), with Buffy's host.
     return B.FamilyVisible(def, groups, ord)
 end

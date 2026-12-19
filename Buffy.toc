@@ -17,10 +17,10 @@ Family/Family.lua
 Family/Instances.lua
 Family/Druid.lua
 Family/Mage.lua
+Family/Priest.lua
 Family/Settings.lua
 Family/ClassSheet.lua
 Family/InstancePicker.lua
-Classes/Priest.lua
 BuffyFamily.lua
 BuffyConfig.lua
 BuffyAppearance.lua

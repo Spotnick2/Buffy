@@ -71,7 +71,7 @@ H.eq(A.buffEnabled("mark"), nil, "Mark is left to enabledKeys")
 -- #101: a partial install whose Family/Family.lua didn't load. Each recipe file
 -- runs alone from the TOC; it must register nothing and raise no error, so the
 -- host's own check reports the missing recipe.
-for _, file in ipairs({ "Family/Druid.lua", "Family/Mage.lua" }) do
+for _, file in ipairs({ "Family/Druid.lua", "Family/Mage.lua", "Family/Priest.lua" }) do
     local chunk = assert(loadfile(file))
     for _, case in ipairs({ { "no ns.family", {} }, { "no recipes table", { family = { API = 1 } } } }) do
         local alone = case[2]
@@ -95,20 +95,13 @@ do
         H.check(type(entry.key) == "string" and type(entry.mapID) == "number"
             and (entry.category == "Raids" or entry.category == "Dungeons"), "registry entry " .. tostring(entry.key))
     end
-    do
-        local saved = B.classes.PRIEST
-        local ok2, err2 = pcall(assert(loadfile("Classes/Priest.lua")), "Buffy", { family = { API = 1, recipes = {} } })
-        H.check(ok2, "Classes/Priest.lua without the registry: no error" .. (ok2 and "" or (": " .. tostring(err2))))
-        H.eq(B.classes.PRIEST and #B.classes.PRIEST.instances, 0, "Classes/Priest.lua without the registry: no instances")
-        B.classes.PRIEST = saved
-    end
-    do
+    for _, case in ipairs({ { "Family/Mage.lua", "MAGE" }, { "Family/Priest.lua", "PRIEST" } }) do
         local fixture = { family = { API = 1, recipes = {} } }
-        local ok2, err2 = pcall(assert(loadfile("Family/Mage.lua")), "Buffy", fixture)
-        H.check(ok2, "Family/Mage.lua without the registry: no error" .. (ok2 and "" or (": " .. tostring(err2))))
-        local made = fixture.family.recipes.MAGE({ Get = function() end, IsBuffEnabled = function() return true end,
-            API = B.API })
-        H.eq(#made.instances, 0, "Family/Mage.lua without the registry: no instances")
+        local ok2, err2 = pcall(assert(loadfile(case[1])), "Buffy", fixture)
+        H.check(ok2, case[1] .. " without the registry: no error" .. (ok2 and "" or (": " .. tostring(err2))))
+        local made = fixture.family.recipes[case[2]]({ Get = function() end,
+            IsBuffEnabled = function() return true end, API = B.API })
+        H.eq(#made.instances, 0, case[1] .. " without the registry: no instances")
     end
     local host = assert(loadfile("BuffyFamily.lua"))
     local ok3, err3 = pcall(host, "Buffy", { family = { API = 1, recipes = {} } })
@@ -121,7 +114,7 @@ do
     for k, v in pairs(B.classes) do savedClasses[k] = v end
     local function Full()
         local stub = function() return {} end
-        return { API = 1, instances = {}, recipes = { DRUID = stub, MAGE = stub },
+        return { API = 1, instances = {}, recipes = { DRUID = stub, MAGE = stub, PRIEST = stub },
             ShowRule = function() return function() return true end end, AuraMayReopen = function() return false end }
     end
     local ok4, err4 = pcall(host, "Buffy", { family = Full() })
@@ -129,6 +122,7 @@ do
     for _, case in ipairs({
         { "Family/Druid.lua", function(f) f.recipes.DRUID = nil end },
         { "Family/Mage.lua", function(f) f.recipes.MAGE = nil end },
+        { "Family/Priest.lua", function(f) f.recipes.PRIEST = nil end },
         { "visibility rule", function(f) f.ShowRule = nil end },
         { "reopen gate", function(f) f.AuraMayReopen = nil end },
     }) do
@@ -262,6 +256,101 @@ do
     settings.dampenMode = "always"
     H.eq(MF.AuraMayReopen(host, C, "player"), false, "gate: not in detect mode")
     H.eq(rawget(_G, "family"), nil, "the rules set no global")
+end
+
+-- The Priest recipe (priestly #151, part 1): Buffy's class table is built from it,
+-- two hosts calling it share nothing, and each reads its own host and API.
+do
+    local P = H.load("PRIEST")
+    local PF = H.ns.family
+    H.check(type(PF.recipes.PRIEST) == "function", "Priest recipe registered as a factory")
+    H.check(P.classes.PRIEST == P.class, "Buffy's Priest class is built from the recipe")
+    local function PriestHost(settings, known, rank)
+        local api = { asked = {} }
+        api.KnowsSpell = function(id) return known[id] == true end
+        api.ItemIcon = function() return "icon" end
+        api.GetSpellRank = function(name) api.asked[#api.asked + 1] = name; return rank end
+        return { Get = function(key) return settings[key] end, API = api,
+            IsBuffEnabled = function(id) return settings["track" .. id:sub(1, 1):upper() .. id:sub(2)] ~= false end }
+    end
+    local hA = PriestHost({ trackFort = true }, {}, 1)
+    local hB = PriestHost({ trackFort = false }, {}, 1)
+    local PA, PB = PF.recipes.PRIEST(hA), PF.recipes.PRIEST(hB)
+    H.check(PA ~= PB and PA.defs ~= PB.defs and PA.defaults ~= PB.defaults and PA.instances ~= PB.instances,
+        "each Priest call builds its own class table")
+    for i = 1, #PA.defs do
+        H.check(PA.defs[i] ~= PB.defs[i] and PA.defs[i] ~= P.class.defs[i], "Priest def " .. i .. " is not shared")
+    end
+    H.check(PA.instances[1] ~= PB.instances[1] and PA.instances[1] ~= P.class.instances[1],
+        "Priest instance rows are per call")
+    H.eq(#PA.instances, 31, "every registry instance has a Priest row")
+    H.eq(PA.defs[3].grpDuration, 1200, "Prayer of Shadow Protection outlasts its single")
+    H.eq(PA.bgKeys.shadow, "shadowInBG", "Shadow Protection's battleground key")
+    H.check(P.class.defs[1].names ~= nil, "Buffy's engine refreshed its own Priest definitions")
+    H.eq(PA.defs[1].names, nil, "a fresh Priest call sees none of that refresh")
+    -- Each call reads its own host: Fortitude rank 1 burns a Holy Candle when tracked.
+    H.eq(PA.candleItems()[1], 17028, "host A: Fortitude tracked, rank 1: Holy Candle")
+    H.eq(#PB.candleItems(), 0, "host B: Fortitude untracked: no candle")
+    -- The rank read (Codex F1): C.refresh asks the library even with Fortitude
+    -- untracked, by the definition's current name, through the API at call time.
+    local before = #hB.API.asked
+    PB.refresh()
+    H.eq(#hB.API.asked, before + 1, "refresh reads the rank with Fortitude untracked")
+    H.eq(hB.API.asked[#hB.API.asked], "Prayer of Fortitude", "refresh reads it by the definition's name")
+    PB.defs[1].grp = "Gebet der Seelenstaerke"
+    PB.refresh()
+    H.eq(hB.API.asked[#hB.API.asked], "Gebet der Seelenstaerke", "refresh follows a renamed definition")
+    local late = {}
+    hB.API.GetSpellRank = function(name) late[#late + 1] = name; return 2 end
+    PB.refresh()
+    H.eq(late[1], "Gebet der Seelenstaerke", "refresh looks the API function up at call time")
+    H.eq(#hA.API.asked, 1, "host A's API saw only host A's reads")
+end
+
+-- The battleground setting (C.bgKeys) in F.ShowRule: the Priest's shadowInBG,
+-- read through the host. A host that doesn't store it gets nil: no override.
+do
+    local P = H.load("PRIEST")
+    local PF = H.ns.family
+    local settings = { shadowMode = "detect", shadowInstances = {} }
+    local host = { Get = function(key) return settings[key] end, IsBuffEnabled = function() return true end,
+        API = P.API, ReadAura = function() return "MISSING" end, WantsOpen = function() return true end }
+    local C = PF.recipes.PRIEST(host)
+    local shadow = C.defs[3]
+    shadow.names = { "Shadow Protection" }
+    local rule = PF.ShowRule(host, C)
+    local groups, ord = { [1] = { { unit = "player" } } }, { 1 }
+    WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Warsong Gulch", "pvp", 489
+    for _, mode in ipairs({ "detect", "instance", "bogus" }) do
+        settings.shadowMode = mode
+        settings.shadowInBG = true
+        H.eq(rule(shadow, groups, ord), true, "battleground, setting on, " .. mode .. ": shown")
+        settings.shadowInBG = false
+        H.eq(rule(shadow, groups, ord), false, "battleground, setting off, " .. mode .. ": the mode decides")
+        settings.shadowInBG = nil
+        H.eq(rule(shadow, groups, ord), false, "battleground, setting not stored, " .. mode .. ": the mode decides")
+    end
+    settings.shadowInBG = "yes"
+    H.eq(rule(shadow, groups, ord), false, "only a true setting overrides")
+    settings.shadowInBG, settings.shadowMode = true, "detect"
+    WoW.instanceType = "arena"
+    H.eq(rule(shadow, groups, ord), false, "an arena isn't a battleground: the mode decides")
+    WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Elwynn Forest", "none", 0
+    H.eq(rule(shadow, groups, ord), false, "outdoors: the mode decides")
+    settings.shadowMode = "always"
+    H.eq(rule(shadow, groups, ord), true, "always still shows outdoors")
+    H.eq(rule(C.defs[1], groups, ord), true, "a buff without a mode still shows")
+    -- A class without bgKeys is unchanged, whatever its host answers.
+    local M = H.load("MAGE")
+    local MF = H.ns.family
+    local mhost = { Get = function(key) if key == "dampenMode" then return "detect" end return true end,
+        IsBuffEnabled = function() return true end, API = M.API, ReadAura = function() return "MISSING" end,
+        WantsOpen = function() return true end }
+    local MC = MF.recipes.MAGE(mhost)
+    MC.defs[3].names = { "Dampen Magic" }
+    WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Warsong Gulch", "pvp", 489
+    H.eq(MF.ShowRule(mhost, MC)(MC.defs[3], groups, ord), false, "the Mage has no battleground setting")
+    WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Elwynn Forest", "none", 0
 end
 
 H.done("family")

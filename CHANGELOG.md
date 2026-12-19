@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The Buffy settings page has its Show 5 groups, Show 8 groups and End test window buttons again.
+  The test window now opens above Options instead of behind it, and goes back under your bags and
+  panels when it ends (LibGroupBuffs r46, #131). Buffy now needs LibGroupBuffs r46.
 - Changed: the settings are becoming three pages under Buffy in Esc > Options > AddOns (#116). The
   first is **Window**: visibility, the member list side and growth as dropdowns, scale and opacity
   as sliders with steppers, and a picture of the window in your colours, for 5 or 8 groups. Each

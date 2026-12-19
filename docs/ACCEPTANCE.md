@@ -282,6 +282,21 @@ the one before.
 - **The owner's note:** the Opacity tooltip's wrap split "/reload". Its last line is now "Then
   type /reload." on its own (not checked in game).
 
+## Settings step 2 and the test window buttons on r46 (#116, LibGroupBuffs #131), 2026-12-18
+
+BuffyProbe `buffs` rev 3, run #1188, client 1.60.1 build 71542, a level 57 Mage following Glass UI, Buffy from PR #120
+(546d118) with LibGroupBuffs r46 (093b409). Bugsy has no problem for Buffy, its libraries or
+the probe in that session.
+- **The test window over Options, passed.** Show 8 groups showed "Buffy [Test]" with 8 sample
+  groups on top of the Options panel (screenshot), and End test window ended it and greyed
+  itself out.
+- **Passed:** the overview (its three sections), the class page named "Mage buffs" and the moves
+  between Buffy, Mage buffs and Window, `/buffy config` in place (page Buffs, the probe's
+  check), a pending graphics change kept, and the Mage buffs page all there and readable.
+- **Not run:** the instance picker (steps 10 to 14). The Appears dropdowns stayed on "When
+  detected on a group member" (amplifyMode was still `detect` in the saved settings), so the
+  instance panel had no reason to show. The combat steps were skipped.
+
 
 
 ## The game's Escape after Buffy's settings (#121), 2026-12-18

@@ -366,7 +366,7 @@ function O.BuildWindowPage()
                 page.Relayout()
             end)
             O.Tooltip(rb, n .. " groups", "The picture with " .. n .. " groups. To see the window "
-                .. "itself with sample groups: /buffy test " .. n .. ".")
+                .. "itself with sample groups: Show " .. n .. " groups on the Buffy page, or /buffy test " .. n .. ".")
             radios[i] = rb
         end
         radios[1]:SetChecked(true)

@@ -55,6 +55,8 @@ for _, class in ipairs({ "PRIEST", "MAGE", "DRUID" }) do
     -- comes first (LibGroupBuffs r47 LeftForm; Codex on #125).
     c.buffDuration:GetScript("OnEnter")(c.buffDuration)
     local tip = table.concat(GameTooltip._lines or {}, "\n")
+    H.check(tip:find("A left click on a member in the row's list always casts on that member", 1, true) ~= nil,
+        class .. ": Skip's tooltip says a member's click isn't covered (r48 PopLeftSpell)")
     H.check(tip:find("Below the minimum the click casts a single buff whatever this says", 1, true) ~= nil,
         class .. ": Skip's tooltip says the minimum comes first")
     c.buffDuration:GetScript("OnLeave")(c.buffDuration)

@@ -66,7 +66,8 @@ Among them:
   group buff row's left click casts only when someone is missing the buff or its group form has
   under 10 minutes left, and for Shadow Protection also when the group only has the 10-minute
   single (Prayer of Shadow Protection lasts 20). Off, every left click in a group casts the group
-  spell, for a reagent, unless your choice above says otherwise.
+  spell, for a reagent, unless your choice above says otherwise. A left click on a member in a
+  row's list always casts on that member, whatever this says.
 - **Priest:** *Always show Shadow Protection in battlegrounds*, whichever mode Shadow
   Protection otherwise uses.
 - **Vendor restocking** (off by default): the reagents for the group buffs you know and track.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: vendor restocking could buy the same reagent twice. If your bags changed for another
+  reason before a purchase arrived, Buffy forgot it was waiting, so a second visit to the vendor
+  bought again. The "Bought N" message could also go missing or count short. Each purchase now
+  waits until all of it has arrived, or 5 seconds, and reports what arrived (#130).
 - Fixed: right after you cast a buff in combat, Buffy no longer shows the people you just buffed
   as missing it. Buffs can't be read in combat, so the row now shows "?" until they can be read
   again. A "missing" Buffy only remembers from before combat is drawn muted, and its tooltip says

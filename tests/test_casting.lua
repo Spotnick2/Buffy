@@ -278,11 +278,11 @@ do
     H.check(has(page, "Right-click and solo: Prayer of Fortitude too, 1 candle"), "group only: the right click: " .. text(page))
     H.check(not has(page, "Right-click: always a single buff."), "group only: no single-buff right click")
     radios[3]:GetScript("OnClick")(radios[3])
-    H.check(has(page, "Power Word: Fortitude isn't learned: in a group, a left click casts Prayer of Fortitude, 1 candle, whatever the choice."),
+    H.check(has(page, "Power Word: Fortitude isn't learned: in a group, a left click that casts uses Prayer of Fortitude, 1 candle, whatever the choice."),
         "group only, never: the example says the group buff is cast: " .. text(page))
     H.check(not has(page, "Always \226\128\147"), "group only, never: no single-buff promise")
     H.eq(page.groupOnlyNote:IsShown(), true, "group only, never: the note shows")
-    H.check(page.groupOnlyNote:GetText():find("every click casts Prayer of Fortitude", 1, true) ~= nil,
+    H.check(page.groupOnlyNote:GetText():find("a click that casts uses Prayer of Fortitude", 1, true) ~= nil,
         "group only: the note names the buff: " .. tostring(page.groupOnlyNote:GetText()))
     local skip = B.Options.controls.buffDuration
     H.eq(skip:GetParent():IsShown(), true, "group only, never: Skip stays, it still governs the row's left click")
@@ -293,6 +293,11 @@ do
     radios[2]:GetScript("OnClick")(radios[2])
     H.check(has(page, "isn't learned: in a group"), "group only, min: the same example")
     H.eq(page.groupOnlyNote:IsShown(), true, "group only, min: the note shows")
+    -- The cards themselves name the exception (Codex P3 on #140).
+    for i = 2, 3 do
+        H.check(radios[i].desc:GetText():find("Not for Prayer of Fortitude: its single isn't learned.", 1, true) ~= nil,
+            radios[i].label .. ": its card names the exception: " .. tostring(radios[i].desc:GetText()))
+    end
     for i = 2, 3 do
         radios[i]:GetScript("OnEnter")(radios[i])
         H.check(table.concat(GameTooltip._lines or {}, "\n"):find("This needs the single buff learned", 1, true) ~= nil,
@@ -305,6 +310,7 @@ do
     H.openSettings("Window")
     H.openSettings("Casting")
     H.eq(page.groupOnlyNote:IsShown(), false, "single learned: no note")
+    H.eq(radios[3].desc:GetText(), "Spends no candle.", "single learned: the card has no exception")
     radios[3]:GetScript("OnClick")(radios[3])
     H.eq(B.Options.controls.buffDuration:GetParent():IsShown(), false, "single learned, never: Skip hidden again")
     H.check(has(page, "Right-click: always a single buff."), "single learned: the right click is the single again")
@@ -314,7 +320,7 @@ do
     WoW.messages = {}
     SlashCmdList.BUFFY("help")
     local said = table.concat(WoW.messages, "\n")
-    H.check(said:find("A group buff whose single you haven't learned is cast as the group buff by every click, solo too", 1, true) ~= nil,
+    H.check(said:find("A group buff whose single you haven't learned is cast as the group buff whenever a click casts it, solo too", 1, true) ~= nil,
         "/buffy help says a group buff without its single is cast as the group buff")
 end
 

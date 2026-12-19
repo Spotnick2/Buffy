@@ -54,6 +54,7 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE", "WARRIOR" }) do
         H.check(#B.ui.host.footerItems() > 0, "footer restored")
         H.openSettings("Buffs")
         H.check(B.optionsPanel.built, "options build")
+        H.openSettings("Casting")
         H.openSettings("Window")
         H.check(B.optionsPanel.controls.frameScale ~= nil, "scale on every class")
         H.check(B.optionsPanel.controls.showReagents ~= nil, "footer control on every class")

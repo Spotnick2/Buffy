@@ -437,4 +437,43 @@ do
     H.eq(waits, 2, "two picker steps the probe watches in combat")
 end
 
+-- #116 step 3: the casting procedure, the other procedures without "More settings", and the
+-- restore watcher (Codex F5 on step 3: the tester's settings, auto-buy above all, put back).
+do
+    H.check(ForeverProbe.procedures["BuffyProbe/casting"] ~= nil, "the casting procedure is defined")
+    for _, name in ipairs({ "settings", "look", "buffs", "casting" }) do
+        local proc = ForeverProbe.procedures["BuffyProbe/" .. name] or {}
+        for i, st in ipairs(proc.steps or proc) do
+            local t = type(st) == "table" and type(st.text) == "string" and st.text or ""
+            H.check(not t:find("More settings", 1, true), name .. " step " .. i .. ": no More settings")
+            H.check(not t:find("Buffy > Buffs", 1, true), name .. " step " .. i .. ": no Buffy > Buffs")
+        end
+    end
+    -- The watcher only reads B.Get: a stand-in, so no write reaches the window here.
+    local B = Buffy
+    local get, set, values = B.Get, B.SetConfig, {}
+    local enabledKey = B.class.restock.enabledKey
+    for _, key in ipairs({ "groupMode", "groupMinCount", "buffDuration", enabledKey, B.class.restock.targetKey }) do
+        values[key] = get(key)
+    end
+    B.Get = function(key) return values[key] end
+    B.SetConfig = function(key, value) values[key] = value end
+    local ok, detail = T.castingRestored()
+    H.eq(ok, true, "nothing noted yet: the restore step lets the tester check by hand")
+    H.check(detail:find("by hand", 1, true) ~= nil, "and says so")
+    H.eq((T.noteCastingStart()), true, "the start is noted")
+    H.eq((T.castingRestored()), true, "unchanged: restored")
+    B.SetConfig("groupMode", "never")
+    B.SetConfig(enabledKey, true)
+    ok, detail = T.castingRestored()
+    H.eq(ok, false, "changed: not yet")
+    H.check(detail:find("groupMode is never, was always", 1, true) ~= nil, "names the mode: " .. detail)
+    H.check(detail:find(B.class.restock.enabledKey .. " is true, was false", 1, true) ~= nil, "and the buy box")
+    B.SetConfig("groupMode", "always")
+    H.eq((T.castingRestored()), false, "the buy box still on: not yet")
+    B.SetConfig(enabledKey, false)
+    H.eq((T.castingRestored()), true, "all back")
+    B.Get, B.SetConfig = get, set
+end
+
 H.done("probe")

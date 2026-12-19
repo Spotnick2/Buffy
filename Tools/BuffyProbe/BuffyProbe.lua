@@ -14,6 +14,8 @@
 --                         buttons, the class sheet, the instance picker (Save, Escape in and out of combat)
 --   /fp steps bf escape   the game's Escape after Buffy's settings (#121): a cast and a target
 --                         still cancel after both ways out of Options, the picker's own Escape
+--   /fp steps bf casting  the settings pages, step 3 (#116): Casting & Reagents, its choices,
+--                         examples and restocking; the settings put back as they were
 --
 -- Read-only towards Buffy, apart from the /buffy commands a step runs on the owner's click
 -- (help, show, test 5|8|off): the same commands the owner would type. It never touches
@@ -817,14 +819,16 @@ local function settingsPage()
 end
 
 Probe:Steps("settings", {
-    rev = 3,                                   -- 2: the UI scale is applied (it waits for Apply too)
+    rev = 4,                                   -- 2: the UI scale is applied (it waits for Apply too)
                                                -- 3: Use UI Scale is noted and restored too (Codex on #117)
+                                               -- 4: Buffy opens on the overview; Casting & Reagents (#116 step 3)
     title = "Buffy's settings pages, step 1 (#116)",
     { text = "Out of combat. Open Esc > Options > Graphics and change one setting that waits for Apply "
           .. "(any slider), without pressing Apply. Then press Next." },
-    { text = "In the same window, open AddOns > Buffy. Does it show the Buffs page (\"Buffy - Buffs\", "
-          .. "with More settings), not a blank page?", ask = true, screenshot = "buffy parent" },
-    { text = "Click Buffs, then Window, then Buffy again. Does each show its page, never a blank one?",
+    { text = "In the same window, open AddOns > Buffy. Does it show the overview (\"Where settings are "
+          .. "saved\", \"Test window\"), not a blank page?", ask = true, screenshot = "buffy parent" },
+    { text = "Click your class's buffs page, then Casting & Reagents, then Window, then Buffy again. Does "
+          .. "each show its page, never a blank one?",
       ask = true, screenshot = "window page" },
     { text = "With Options still open, press Run: it runs /buffy config.", button = "Run /buffy config",
       run = function() local ok = buffyCmd("config"); return ok, (settingsPage()) end,
@@ -865,7 +869,7 @@ Probe:Steps("settings", {
 
 -- The Window page's look after the polish (the mockups on #117): what only the eye can judge.
 Probe:Steps("look", {
-    rev = 2,
+    rev = 3,                                   -- 3: the class's buffs page, not "Buffs" (#116 steps 2-3)
     title = "Buffy's Window page, the polished look (#117)",
     { text = "Out of combat. Open Esc > Options > AddOns > Buffy > Window. Is the page darker behind "
           .. "the text, with each section's rows in a bordered panel split by faint lines?", ask = true,
@@ -884,16 +888,17 @@ Probe:Steps("look", {
     { text = "Click 8 groups. Does the picture grow to 8 with no scroll bar while the whole page "
           .. "still fits (a bar only if something is cut off at the bottom)?", ask = true,
       screenshot = "preview 8 look" },
-    { text = "Open Buffy > Buffs. Does it still show its settings as before, scrolling when it's long?",
-      ask = true },
+    { text = "Open your class's buffs page (\"Priest buffs\", ...), then Casting & Reagents. Are both "
+          .. "readable, with a scroll bar only when the page is longer than the window?", ask = true },
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },
 })
 
 -- ─── #116 step 2: the overview, the class sheet and the instance picker ────
 -- The instance steps are for a Priest or a Mage; a Druid has no buff with instances and skips them.
 Probe:Steps("buffs", {
-    rev = 3,                                   -- 2: no test buttons; Save checked with a real change (Codex on #118)
+    rev = 4,                                   -- 2: no test buttons; Save checked with a real change (Codex on #118)
                                                -- 3: the test buttons are back, above Options (LibGroupBuffs r46, #131)
+                                               -- 4: Casting & Reagents in the navigation; no More settings (#116 step 3)
     title = "Buffy's settings pages, step 2 (#116)",
     { text = "Out of combat. Open Esc > Options > Graphics and change one setting that waits for Apply "
           .. "(any slider), without pressing Apply. Then press Next." },
@@ -905,7 +910,8 @@ Probe:Steps("buffs", {
     { text = "Press End test window. Does the sample window go away (or back to your live window), and "
           .. "does the End test window button grey out?", ask = true },
     { text = "Under Buffy, is the next page named for your class (\"Priest buffs\", \"Mage buffs\", ...)? "
-          .. "Click it, then Window, then Buffy again: does each show its own page, never a blank one?",
+          .. "Click it, then Casting & Reagents, then Window, then Buffy again: does each show its own "
+          .. "page, never a blank one?",
       ask = true },
     { text = "With Options still open, press Run: it runs /buffy config.", button = "Run /buffy config",
       run = function() local ok = buffyCmd("config"); return ok, (settingsPage()) end,
@@ -918,8 +924,8 @@ Probe:Steps("buffs", {
     { text = "Done with the pending change: set your graphics setting back (or press Close and discard "
           .. "it), and reopen Esc > Options > AddOns > Buffy. Then press Next." },
     { text = "Open your class's buffs page. Tracked buffs with their icons and Track boxes, a panel for "
-          .. "each buff that only matters sometimes (or Thorns' targets on a Druid), Targets, and More "
-          .. "settings at the bottom: all there and readable?", ask = true, screenshot = "class sheet" },
+          .. "each buff that only matters sometimes (or Thorns' targets on a Druid), and the pets at the "
+          .. "bottom, with no casting or restock rows (those are on Casting & Reagents): all there and readable?", ask = true, screenshot = "class sheet" },
     { text = "Priest or Mage (a Druid skips this): set a buff's \"Appears\" to \"In selected instances\". "
           .. "Do \"N raids and M dungeons selected\" and an \"Edit instances\" button appear? Click it: "
           .. "does a list open with the spell's name, a count, Raids and Dungeons side by side?",
@@ -942,6 +948,92 @@ Probe:Steps("buffs", {
           .. "only the list close, with no error?", ask = true },
     { text = "Leave combat.", timeout = 600,
       wait = function() if not combatState() then return true end; return false, "still in combat" end },
+    { text = "Type /reload (or press Reload now) to save the results.", reload = true },
+})
+
+-- ─── #116 step 3: the Casting & Reagents page ──────────────────────────────
+-- The tester changes the casting settings on the page by hand; the probe only reads them. It
+-- notes them at the start and the last step waits until they're all back (Codex F5 on step 3:
+-- an auto-buy left on would spend money at the next vendor).
+local CASTING_KEYS = { "groupMode", "groupMinCount", "buffDuration" }
+local castingStart
+
+local function castingKeys(B)
+    local keys = { unpack(CASTING_KEYS) }
+    local restock = B and B.class and B.class.restock
+    if restock then keys[#keys + 1] = restock.enabledKey; keys[#keys + 1] = restock.targetKey end
+    return keys
+end
+
+local function noteCastingStart()
+    local B = buffy()
+    if not (B and type(B.Get) == "function") then return false, "no Buffy" end
+    castingStart = {}
+    local out = {}
+    for _, key in ipairs(castingKeys(B)) do
+        castingStart[key] = B.Get(key)
+        out[#out + 1] = key .. "=" .. tostring(castingStart[key])
+    end
+    return true, table.concat(out, " ")
+end
+
+-- What still differs from the start; true once nothing does.
+local function castingRestored()
+    local B = buffy()
+    if not castingStart then return true, "start not noted (resumed after a reload): check by hand" end
+    local differ = {}
+    for _, key in ipairs(castingKeys(B)) do
+        local now, was = B.Get(key), castingStart[key]
+        if now ~= was then differ[#differ + 1] = key .. " is " .. tostring(now) .. ", was " .. tostring(was) end
+    end
+    if #differ == 0 then return true, "all back as at the start" end
+    return false, table.concat(differ, "; ")
+end
+
+Probe:Steps("casting", {
+    rev = 1,
+    title = "Buffy's settings pages, step 3: Casting & Reagents (#116)",
+    { text = "Out of combat, on a Priest, Mage or Druid. Open Esc > Options > AddOns > Buffy. Is there a "
+          .. "page \"Casting & Reagents\" between your class's buffs page and Window? Click it.",
+      ask = true, check = noteCastingStart, screenshot = "casting page" },
+    { text = "Left: \"Left-click in a group\", three choices with a line each naming your reagent (a "
+          .. "candle, Arcane Powder or a Gift reagent), one chosen. Right: \"Example clicks\", your buff "
+          .. "with its icon. Below both: \"Vendor restocking\". All there and readable, nothing cut off?",
+      ask = true },
+    { text = "Choose \"Group buff at a set minimum\". Does \"Members who must need it\" appear at once, and "
+          .. "do the examples change to a single buff below the number and the group buff from it?",
+      ask = true, screenshot = "minimum",
+      check = function()
+          local B = buffy()
+          return B and B.Get("groupMode") == "min", "groupMode " .. tostring(B and B.Get("groupMode"))
+      end },
+    { text = "Move the member count to 1, then to 40 (its arrows, or drag). Do the examples follow each "
+          .. "time (\"Nobody needs it\" at 1, \"40 or more need it\" at 40)?", ask = true },
+    { text = "Hover \"Group buff at a set minimum\": does a tooltip say who counts as needing the buff?",
+      ask = true },
+    { text = "Choose \"Single buffs only\". Do the member count and \"Skip unnecessary group recasts\" go "
+          .. "away, the examples say \"Always\" with your single buff, and the note about combat stay?",
+      ask = true, screenshot = "single only" },
+    { text = "Choose \"Prefer the group buff\" and tick \"Skip unnecessary group recasts\". Does \"When "
+          .. "nobody needs it - nothing to cast\" appear in the examples? Hover Skip: does its tooltip "
+          .. "explain it?", ask = true },
+    { text = "Under Vendor restocking, tick the buy box. Does the target appear at once? Untick it: does "
+          .. "it go away? (Nothing is bought here; buying only happens when you open a vendor.)",
+      ask = true, screenshot = "restocking" },
+    { text = "Optional, skip unless you're in a group with someone who can take your group buff, and you "
+          .. "know the group spell: on this page choose \"Prefer the group buff\", close Options and "
+          .. "enter combat.", timeout = 600,
+      wait = function() if combatState() then return true end; return false, "not in combat yet" end },
+    { text = "In combat: open the Casting & Reagents page and choose \"Single buffs only\". Does it take "
+          .. "the choice with no error?", ask = true,
+      check = function() return combatState(), combatState() and "in combat" or "not in combat" end },
+    { text = "Leave combat.", timeout = 600,
+      wait = function() if not combatState() then return true end; return false, "still in combat" end },
+    { text = "After the fight: left-click your group buff's row on someone who needs it. Did it cast the "
+          .. "single buff, with no reagent spent?", ask = true },
+    { text = "Put every setting on this page back as it was at the start: the choice, the member count, "
+          .. "Skip, the buy box and the target. This step goes on once they all match what the probe "
+          .. "noted; until then it lists what still differs.", timeout = 600, wait = castingRestored },
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },
 })
 
@@ -1051,5 +1143,6 @@ NS._test = { Probe = Probe, state = state, stateOK = stateOK, spells = spells, s
              watchWait = watchWait, watchOK = watchOK, trialMissing = trialMissing,
              requestInspect = requestInspect,
              inspectState = function() return inspectWant, inspectGot end, settingsPage = settingsPage,
-             buffsPicker = buffsPicker, watchPickerInCombat = watchPickerInCombat,
+             buffsPicker = buffsPicker, noteCastingStart = noteCastingStart,
+             castingRestored = castingRestored, watchPickerInCombat = watchPickerInCombat,
              combatWatch = combatWatch }

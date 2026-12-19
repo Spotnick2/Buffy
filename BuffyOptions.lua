@@ -2,11 +2,11 @@
 -- for the shared settings layer (Family/Settings.lua, Family/ClassSheet.lua,
 -- Family/InstancePicker.lua; docs/FAMILY.md): the host they read and write through, the
 -- overview page, the class sheet with Buffy's own rows under it, the registration and the way
--- in (B.OpenConfig). BuffyOptionsSheets.lua builds the Window page and those Buffy-only rows.
+-- in (B.OpenConfig). BuffyOptionsSheets.lua builds Buffy's own pages: Casting & Reagents, Window.
 --
 -- The pages: "Buffy" (the overview, its own canvas), "<Class> buffs" (the sheet for the class
 -- this character plays: only that one can be built, since it reads the character's spells),
--- and "Window".
+-- "Casting & Reagents" and "Window".
 --
 -- Values are only read from B.Get and written through B.SetConfig / B.SetInstance, whose
 -- onChanged reaches B.OnConfigChanged (combat deferral, preview, refresh). The pages never cast,
@@ -111,8 +111,8 @@ function O.BuildOverviewPage()
         for _, line in ipairs({
             "/buffy: show or hide the window. /buffy config: these settings. /buffy reset: put the "
                 .. "window back in the middle. /buffy help: everything else.",
-            "Left click a row: the group buff when you know it, otherwise the single one. Right click: "
-                .. "the single buff. Hover: the group's members.",
+            "Left click a row: the group buff when you know it, otherwise the single one, as set on the "
+                .. "Casting & Reagents page. Right click: the single buff. Hover: the group's members.",
             "Timers: green over half left, yellow from 10% to half, red under 10%.",
         }) do
             O.Desc(help, line, { font = "GameFontHighlight" })
@@ -138,11 +138,7 @@ function O.BuildBuffsPage()
             picker = F.InstancePicker(O, host, C, page)
         end
         page.picker = picker
-        local build = F.ClassSheet(O, host, C, {
-            picker = picker,
-            -- Buffy's casting and restock rows, until step 3 moves them to their own page (Codex F5).
-            extra = O.MoreSettings,
-        })
+        local build = F.ClassSheet(O, host, C, { picker = picker })
         return build(page, content)
     end, { title = "Buffy \226\128\147 " .. name, sub = SCOPE, noClass = true, displayName = name })
 end
@@ -163,6 +159,7 @@ function B.RegisterOptions()
     end
     local overview = O.BuildOverviewPage()
     local buffs = O.BuildBuffsPage()
+    local casting = O.BuildCastingPage()
     local window = O.BuildWindowPage()
     B.optionsPanel = buffs
     if not (Settings and Settings.RegisterCanvasLayoutCategory) then return end
@@ -175,6 +172,7 @@ function B.RegisterOptions()
     -- class sheet is shown as "<Class> buffs" and kept here as "Buffs" (Codex on the revision).
     if Settings.RegisterCanvasLayoutSubcategory then
         O.categories.Buffs = Settings.RegisterCanvasLayoutSubcategory(parent, buffs, ClassName() .. " buffs")
+        O.categories.Casting = Settings.RegisterCanvasLayoutSubcategory(parent, casting, "Casting & Reagents")
         O.categories.Window = Settings.RegisterCanvasLayoutSubcategory(parent, window, "Window")
     end
 end

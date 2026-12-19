@@ -29,13 +29,16 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     local O = B.Options
     local S = WoW.settings
 
-    -- Registration: "Buffy" (the overview), then the class sheet and "Window" under it, each its
-    -- own canvas (#116 step 2: the overview no longer shows the Buffs content).
+    -- Registration: "Buffy" (the overview), then the class sheet, "Casting & Reagents" and
+    -- "Window" under it, each its own canvas (#116 steps 2 and 3).
     local sheetName = UnitClass("player") .. " buffs"
-    H.eq(#S.categories, 3, class .. ": three categories")
+    H.eq(#S.categories, 4, class .. ": four categories")
     H.eq(S.categories[1].name, "Buffy", class .. ": the parent first")
     H.eq(S.categories[2].name, sheetName, class .. ": then the class sheet, named for the class")
-    H.eq(S.categories[3].name, "Window", class .. ": then Window")
+    H.eq(S.categories[3].name, "Casting & Reagents", class .. ": then Casting & Reagents")
+    H.eq(S.categories[4].name, "Window", class .. ": then Window")
+    H.eq(O.categories.Casting, S.categories[3], class .. ": kept as Casting inside Buffy")
+    H.eq(O.categories.Casting.parent, S.Buffy, class .. ": Casting is Buffy's child")
     H.eq(O.categories.Buffs, S.categories[2], class .. ": kept as Buffs inside Buffy")
     H.eq(O.categories.Buffs.parent, S.Buffy, class .. ": the class sheet is Buffy's child")
     H.eq(S.Window.parent, S.Buffy, class .. ": Window is Buffy's child")
@@ -291,12 +294,16 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
     H.check(page.groupRadios[2]._points[1][4] >= 110, class .. ": with the 8 at its usual place")
     H.closeSettings()
 
-    -- The Buffs page keeps every control not moved yet, under "More settings".
-    H.openSettings("Buffs")
-    for _, key in ipairs({ "trackPets", "buffDuration", "groupMinCount",
+    -- The casting and restock controls are on the Casting & Reagents page (#116 step 3). The
+    -- member count and the restock target show only in their mode (Codex F4 on step 3).
+    H.openSettings("Casting")
+    for _, key in ipairs({ "buffDuration", "groupMode", "groupMinCount",
         B.class.restock.enabledKey, B.class.restock.targetKey }) do
-        H.check(c[key] ~= nil, class .. ": " .. key .. " still on the Buffs page")
+        H.check(c[key] ~= nil, class .. ": " .. key .. " on the Casting page")
     end
+    B.SetConfig("groupMode", "min")
+    B.SetConfig(B.class.restock.enabledKey, true)
+    B.Options.pages.Casting.Relayout()
     H.near(c.groupMinCount.Slider:GetValue(), 3, class .. ": the member count shows 3")
     H.eq(c.groupMinCount.steps, 39, class .. ": the member count moves by one")
     H.slide(c.groupMinCount, 5.2)

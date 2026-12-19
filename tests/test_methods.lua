@@ -55,13 +55,14 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE" }) do
 
     -- Every settings page, built on its first show, and their controls.
     H.check(B.optionsPanel ~= nil, class .. ": the options panel exists")
-    for _, page in ipairs({ "Buffy", "Buffs", "Window" }) do
+    for _, page in ipairs({ "Buffy", "Buffs", "Casting", "Window" }) do
         local ok, err = pcall(H.openSettings, page)
         H.check(ok, class .. ": settings page " .. page .. ": " .. tostring(err))
         H.check(B.Options.pages[page]:IsVisible(), class .. ": " .. page .. " shown")
         poke()
     end
-    H.check(B.Options.pages.Buffy.built and B.Options.pages.Window.built and B.Options.pages.Buffs.built,
+    H.check(B.Options.pages.Buffy.built and B.Options.pages.Window.built and B.Options.pages.Buffs.built
+        and B.Options.pages.Casting.built,
         class .. ": every page exercised")
     -- The instance picker, open for each buff it serves: its rows, filters and buttons.
     local picker = B.Options.pages.Buffs.picker

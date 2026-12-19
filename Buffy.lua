@@ -222,10 +222,13 @@ end
 
 -- A record settles once everything requested has arrived, or at its timeout with
 -- whatever did arrive. Until then a bag update (any bag, any reason) leaves it be.
+-- The report never says more than Buffy asked for: the same item bought by hand
+-- before the bag update isn't Buffy's (Codex on #135).
 SettleRestock = function(itemID, record, timedOut)
     local gained = API.CountItem(itemID) - record.before
     if gained < record.requested and not timedOut then return end
     pendingRestock[itemID] = nil
+    gained = math.min(gained, record.requested)
     if gained > 0 then
         B.Say("Bought " .. gained .. " " .. (B.class.restock.names[itemID] or "reagents") .. ".")
     end

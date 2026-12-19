@@ -214,6 +214,15 @@ do -- An older purchase's timer doesn't settle a newer one.
     H.check(Said("Bought 40 Holy Candles"), "#130: the second purchase is reported when it arrives")
 end
 
+do -- The same candles bought by hand before the bag update aren't Buffy's (Codex on #135).
+    HolyShop()
+    WoW.dispatch("MERCHANT_SHOW")
+    WoW.itemCounts[17028] = 85
+    WoW.dispatch("BAG_UPDATE_DELAYED")
+    H.check(Said("Bought 60 Holy Candles"), "#130: reports the 60 Buffy bought")
+    H.check(not Said("Bought 65"), "#130: not the 5 bought by hand as well")
+end
+
 do -- Two candle types: each settles on its own.
     local P = HolyShop()
     WoW.Know(27683, "Prayer of Shadow Protection", "Rank 1")

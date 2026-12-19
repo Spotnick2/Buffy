@@ -117,11 +117,16 @@ end
   - `host.ReadAura(unit, names)`, `host.WantsOpen()` and `host.UnknownInstance(name, mapID)`, for
     the shared rules below. They're late-bound: the engine and the visibility controller exist
     only after the recipe is built. `UnknownInstance` words the message; the rule decides when.
+
+  The Priest milestone (priestly #151) added nothing to the host.
 - **Shared rules, not recipes:** `Family/Family.lua` also holds what every class with modes uses,
   as functions on `F`:
   - `F.Mode(host, C, def)`: the buff's mode, an invalid saved value read as the class default;
   - `F.ShowRule(host, C)`: the engine's `isVisible` (always, detected on the group, or the ticked
-    instances by map ID), with its own once-per-name set of reported unknown instances;
+    instances by map ID), with its own once-per-name set of reported unknown instances. A buff
+    named in `C.bgKeys` (the Priest's Shadow Protection: `shadowInBG`) also shows in every
+    battleground when `host.Get` of that key is `true`, whatever its mode. A host that doesn't
+    store the key returns nil for it, so nothing changes there;
   - `F.AuraMayReopen(host, C, unit)`: the hidden-window reopen gate (#96).
 
   Both rules read the mode through `F.Mode`, so they never disagree about it.
@@ -138,14 +143,16 @@ end
   `frameScale`) don't appear in WildlyDB through adoption.
 - **Text is the adapter's.** A recipe gives data, and the adapter words it. The title
   (the Mage recipe colours `host.title`: `Buffy`, or `Magely` in the same spec colour) and the unknown-instance and spell warnings: the shared rule reports the
-  name and map id once, and the adapter writes the sentence.
+  name and map id once, and the adapter writes the sentence. A class's own labels and reagent
+  descriptions (the restock label, "group Prayers", "Holy Candles") travel with the recipe, like
+  the Mage's: they describe the class, not the product.
 - **Allowed differences are declared, not forked.** A product difference is either an option
   the recipe reads through `host` with a declared default, or a row in the table below with its
   issue. Anything else is drift, and the byte check stops it at the source.
 - **A partial install fails in the host's words.** The client runs every TOC file, so a recipe
   runs even when `Family/Family.lua` is missing. It then returns without registering anything,
   and the host's own check names the missing recipe (#101; `tests/test_family.lua` loads each
-  recipe alone). Priest and Mage carry the same guard when they move.
+  recipe alone). The Mage and Priest recipes carry the same guard.
 - **The tests load a TOC the way the client does.** `tests/harness.lua` passes a new `{}` to every
   file today. It must pass one table per addon, or `Family/` can't work under test. That's the
   pilot's first change.
@@ -228,7 +235,7 @@ Buffy's class files aren't the whole class yet. These rules sit in Buffy's host 
 | always / detect / instance visibility, with the unknown-instance message | **moved** (Mage milestone): `Family/Family.lua` (`F.ShowRule`); the message's wording is the host's (`host.UnknownInstance`) | done |
 | Amplify/Dampen instance defaults | **moved**: data on each `Family/Mage.lua` row (`entry.amplify`, `entry.dampen`); a host seeds `<def.id>Instances[entry.key]` from `entry[def.id]`, else `entry.default` (Priest) | done |
 | `thornsMode` repair; Thorns on unless `"disabled"` | `BuffyConfig.lua:84`, `:134` | `Family/Druid.lua` (pilot) |
-| Shadow in battlegrounds (`shadowInBG`) | `BuffyConfig.lua:142-145`, `BuffyOptionsSheets.lua:364-369` | `Family/Priest.lua` |
+| Shadow in battlegrounds (`shadowInBG`) | **moved** (Priest milestone): `F.ShowRule` reads the key `Family/Priest.lua` names in `C.bgKeys`, through `host.Get`; the setting's storage is the host's (Priestly doesn't store it) | done |
 | Spell name and rank warnings | `Buffy.lua:13-28` | host policy (wording stays the adapter's) |
 | Reopen a hidden window for an aura: only when a learned, detect-mode, enabled buff is now on the unit whose aura changed, after `vis:WantsOpen()`; the combat latch rechecks at `PLAYER_REGEN_ENABLED` (#96, as priestly#152) | **moved**: `Family/Family.lua` (`F.AuraMayReopen`); the latch and the `UNIT_AURA` routing stay each host's | done; the routing waits for the host-policy milestone |
 
@@ -238,12 +245,26 @@ So the host interface grows by milestone: `Get`, `IsBuffEnabled`, `API` for the 
 ### Class code: the same nearly everywhere
 
 The definitions, targeting, spec icons, appearance, footer reagents and instance tables of all three
-standalones match Buffy's `Classes/` files (empty diffs for `DEFS`, `INSTANCE_DB`, `SPECS`, the
+standalones matched Buffy's then `Classes/` files (empty diffs for `DEFS`, `INSTANCE_DB`, `SPECS`, the
 pet filters), apart from how they reach their settings. The exceptions:
 - **Priest candles:** Priestly shows one candle chosen by the Fortitude rank only (priestly#49);
   Buffy chooses per Prayer. Fixed in step 1 of #84, before any migration.
 - **Druid Thorns:** Wildly repairs an invalid `thornsMode` when reading it. Buffy repairs it once
   at init. The result is the same after init.
+
+**What Priestly takes on with `Family/Priest.lua`** (priestly #151, read at Priestly 431d444; its
+31 instance rows, their keys, order, defaults and tooltips already match):
+- **`grpDuration = 1200`** on Shadow Protection, the one Prayer that outlasts its single. Priestly
+  pins LibGroupBuffs r42, which ignores the field: the duration-aware offer needs r43 or later.
+- **The footer says "group Prayers"**, Priestly's "the group Prayers".
+- **The rank is read even with Fortitude untracked** (`C.refresh`), where Priestly skips the read.
+  The candles chosen are the same. Priestly's adapter keeps its own rule that the rank warning
+  stays quiet while Fortitude is untracked, and `/priestly help` still reports the rank. Its tests
+  call `GetPrayerRank` directly (`tests/test_frames.lua`); they go through `C.refresh` instead.
+- **An invalid `shadowMode` reads as `detect`** (`F.Mode`), where Priestly hid the row.
+- **Priestly's `host.Get` must return nil for a key Priestly doesn't support**, `shadowInBG`
+  included, even when an old saved table still holds it. Otherwise a leftover value would turn the
+  battleground setting on in Priestly, which doesn't offer it.
 
 ### Host behaviour
 
@@ -333,8 +354,12 @@ instance list.
    `B.IsVisible`, after its `shadowInBG` case. Then **Magely #92**: its adapter calls
    `F.recipes.MAGE`, `F.ShowRule` (dropping its per-zone cache and name match) and
    `F.AuraMayReopen`, and keeps MagelyDB and its words.
-5. Priest (priestly #151) follows the same pattern. The common event routing (Codex's item 4 on
-   #84) waits until both have used the interface.
+5. **Buffy, priestly #151 part 1:** `Classes/Priest.lua` becomes `Family/Priest.lua`, and the
+   `shadowInBG` case moves from `B.IsVisible` into `F.ShowRule`, through `C.bgKeys`. No new host
+   field, and the existing suite passes unchanged. `Classes/` is gone. Then **priestly #151**:
+   its adapter calls `F.recipes.PRIEST`, `F.ShowRule` and `F.AuraMayReopen`, keeps PriestlyDB,
+   its legacy adoption and its words, and takes on the differences listed under "Class code".
+   The common event routing (Codex's item 4 on #84) waits until both have used the interface.
 
 Each PR changes one repo. Bug fixes, assignments (#65), new features, releases and deploys stay
 out of these PRs.

@@ -3,8 +3,8 @@
 --
 -- Family/ files register factories in Buffy's private table; this builds
 -- Buffy's host and calls each one, so B.classes holds the same class tables
--- the rest of Buffy has always read. Classes/ still holds the classes whose
--- recipes have not moved to Family/ yet (#86, then #92/#151's milestones).
+-- the rest of Buffy has always read. All three classes are recipes now (#86,
+-- Magely #92, priestly #151).
 -- ============================================================================
 
 local _, ns = ...
@@ -27,6 +27,7 @@ end
 -- and a missing class file would otherwise surface as "class not supported".
 for _, need in ipairs({
     { F.recipes.DRUID, "Family/Druid.lua" }, { F.recipes.MAGE, "Family/Mage.lua" },
+    { F.recipes.PRIEST, "Family/Priest.lua" },
     { F.ShowRule, "Family/Family.lua's visibility rule" }, { F.AuraMayReopen, "Family/Family.lua's reopen gate" },
 }) do
     if type(need[1]) ~= "function" then

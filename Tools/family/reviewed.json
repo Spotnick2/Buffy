@@ -1,6 +1,9 @@
 {
   "read": "2026-12-19",
   "repos": {
+    "LibGroupBuffs": {
+      "main": "99c2139fd8045010074b9c2ad69249a2552072ca"
+    },
     "Buffy": {
       "main": "19bff7fa4065d198771c35f0a34e4a8d78b7204f",
       "release": {

@@ -127,9 +127,34 @@ class Validate(unittest.TestCase):
             c["behaviour"] = ""
             c["pointers"] = []
             c["issue"] = "Buffy#130"
+            del c["files"]
+            m["capabilities"]["recipe"]["files"] = ["Family/Nope.lua", "Tools/x.sh"]
         e = self.errors(f)
-        for want in ("behaviour missing", "pointers missing", "issue must be"):
+        for want in ("behaviour missing", "pointers missing", "issue must be", "restock: files missing",
+                     "Family/Nope.lua isn't in Buffy's HEAD", "'Tools/x.sh' is not a Family/*.lua path"):
             self.assertTrue(any(want in x for x in e), want)
+
+    def test_an_invalid_manifest_is_never_interpreted(self):
+        # Codex P3 on #144: a capability set to null is a validation error, and the report
+        # must stop there, before any clone, instead of dereferencing it.
+        m = copy.deepcopy(self.m)
+        m["capabilities"]["restock"] = None
+        tmp = tempfile.mkdtemp(prefix="drift-bad-")
+        try:
+            path = os.path.join(tmp, "m.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(m, f)
+            old_err = sys.stderr
+            sys.stderr = open(os.devnull, "w")
+            try:
+                code = drift.main(["--manifest", path, "--reviewed", os.path.join(tmp, "r.json"),
+                                   "--remote-base", "file:///nonexistent/"])
+            finally:
+                sys.stderr.close()
+                sys.stderr = old_err
+            self.assertEqual(code, 1)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
     def test_acceptance_entries(self):
         def f(m):
@@ -193,8 +218,10 @@ class Report(unittest.TestCase):
             "schema": 1,
             "consumers": {"Wildly": {"repo": "Spotnick2/Wildly"}},
             "capabilities": {
-                "recipe": {"behaviour": "r", "pointers": ["F.recipes"], "since": self.b1, "issue": ISSUE},
-                "newer": {"behaviour": "n", "pointers": ["F.X"], "since": self.b3, "issue": ISSUE},
+                "recipe": {"behaviour": "r", "pointers": ["F.recipes"], "files": ["<class>"],
+                           "since": self.b1, "issue": ISSUE},
+                "newer": {"behaviour": "n", "pointers": ["F.X"], "files": ["Family/Family.lua"],
+                          "since": self.b3, "issue": ISSUE},
             },
             "adoption": {"Wildly": {
                 "recipe": {"state": "adopted", "pr": PR, "commit": self.w1},
@@ -221,7 +248,7 @@ class Report(unittest.TestCase):
         self.assertIn("Changed since its pin: Family/Family.lua.", text)
         self.assertIn("bash Tools/family/export.sh ../Wildly DRUID --sha %s" % self.b3, text)
         self.assertIn("| recipe | yes | adopted | %s |" % PR, text)
-        self.assertIn("| newer | no | planned | %s |" % ISSUE, text)
+        self.assertIn("| newer | no: its pin predates %s | planned | %s |" % (self.b3[:7], ISSUE), text)
         # Each repo's own v1.0.0: Buffy's has 2 commits after it, Wildly's 1.
         self.assertIn("| Buffy | v1.0.0 | %s | 2 |" % self.b1[:7], text)
         self.assertIn("| Wildly | v1.0.0 | %s | 1 |" % self.w1[:7], text)
@@ -241,11 +268,31 @@ class Report(unittest.TestCase):
         text = "\n".join(self.report()[0])
         self.assertIn("Tools/family/verify_family.sh", text)
 
+    def test_carried_needs_the_file_too(self):
+        # Codex P2 on #144: the pin descends from `since`, but the consumer's export never
+        # copied the file the behaviour lives in (a Druid and Family/Instances.lua).
+        commit(self.buffy, {"Family/Instances.lua": "-- registry\n"}, "b4: the registry")
+        b4 = run(self.buffy, "git", "rev-parse", "HEAD")
+        commit(self.wildly, {"family.pin": "sha=%s\nfiles=Family/Family.lua Family/Druid.lua\n" % b4}, "w3")
+        m = copy.deepcopy(self.m)
+        m["capabilities"]["registry"] = {"behaviour": "i", "pointers": ["F.instances"],
+                                         "files": ["Family/Instances.lua"], "since": b4, "issue": ISSUE}
+        m["adoption"]["Wildly"]["registry"] = {"state": "n/a", "reason": "no instance list"}
+        lines, bad, _, _ = self.report(m)
+        text = "\n".join(lines)
+        self.assertEqual(bad, [])
+        self.assertIn("| registry | no: family.pin doesn't list Family/Instances.lua | n/a |", text)
+        self.assertIn("| recipe | yes | adopted |", text)
+        m["adoption"]["Wildly"]["registry"] = {"state": "adopted", "pr": PR, "commit": self.w1}
+        _, bad, _, _ = self.report(m)
+        self.assertTrue(any("registry is adopted, but it isn't carried (family.pin doesn't list" in x
+                            for x in bad), bad)
+
     def test_adopted_before_its_source_is_a_contradiction(self):
         m = copy.deepcopy(self.m)
         m["adoption"]["Wildly"]["newer"] = {"state": "adopted", "pr": PR, "commit": self.w2}
         _, bad, _, _ = self.report(m)
-        self.assertTrue(any("newer is adopted, but its pin" in x for x in bad), bad)
+        self.assertTrue(any("newer is adopted, but it isn't carried (its pin predates" in x for x in bad), bad)
 
     def test_adoption_commit_off_main_is_a_contradiction(self):
         m = copy.deepcopy(self.m)
@@ -271,13 +318,32 @@ class Report(unittest.TestCase):
         self.assertIsNone(snap)
         self.assertIn("## Not read", lines)
 
+    def test_a_missing_buffy_keeps_the_partial_report(self):
+        # Codex P2 on #144: with Buffy unreadable, the report of the rest is still written
+        # and the run is incomplete (3), not a crash.
+        os.rename(self.buffy, self.buffy + ".gone")
+        lines, bad, incomplete, snap = self.report()
+        text = "\n".join(lines)
+        self.assertEqual(bad, [])
+        self.assertTrue(any(x.startswith("Buffy: can't clone") for x in incomplete), incomplete)
+        self.assertIsNone(snap)
+        self.assertIn("| Buffy | unavailable | | | |", text)
+        self.assertIn("Buffy unavailable.", text)
+        self.assertIn("| Wildly | v1.0.0 | %s | 1 |" % self.w1[:7], text)
+
     def test_movement_since_the_snapshot(self):
         _, _, _, snap = self.report()
         path = os.path.join(self.tmp, "reviewed.json")
         with open(path, "w", encoding="utf-8") as f:
             json.dump(snap, f)
+        self.assertEqual(snap["repos"]["LibGroupBuffs"]["main"], run(self.lgb, "git", "rev-parse", "HEAD"))
         text = "\n".join(self.report(reviewed=path)[0])
         self.assertIn("Nothing moved.", text)
+        # Codex P3 on #144: a change to consumers.txt alone moves the library's revision.
+        old_lgb = snap["repos"]["LibGroupBuffs"]["main"]
+        new_lgb = commit(self.lgb, {"tests/consumers.txt": "# moved\n"}, "consumers moved")
+        text = "\n".join(self.report(reviewed=path)[0])
+        self.assertIn("LibGroupBuffs main: %s -> %s" % (old_lgb[:7], new_lgb[:7]), text)
         w3 = commit(self.wildly, {"family.pin": "sha=%s\nfiles=Family/Family.lua Family/Druid.lua\n" % self.b3}, "w3")
         text = "\n".join(self.report(reviewed=path)[0])
         self.assertIn("Wildly main: %s -> %s" % (self.w2[:7], w3[:7]), text)

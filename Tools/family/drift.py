@@ -47,6 +47,7 @@ STATES = ("adopted", "planned", "excluded", "n/a")
 CLASS_FILES = {"PRIEST": "Family/Priest.lua", "MAGE": "Family/Mage.lua", "DRUID": "Family/Druid.lua"}
 LIBS = (("LibGroupBuffs", "Libs/LibGroupBuffs-1.0"), ("LibGlass", "Libs/LibGlass-1.0"))
 VERIFIER = "Tools/family/verify_family.sh"
+CLASS_TOKEN = "<class>"   # in a capability's files: the consumer's own class recipe
 
 
 class Incomplete(Exception):
@@ -104,6 +105,17 @@ def validate(m, buffy_git):
             errs.append(where + ": behaviour missing")
         if not isinstance(c.get("pointers"), list) or not c["pointers"]:
             errs.append(where + ": pointers missing")
+        files = c.get("files")
+        if not isinstance(files, list) or not files:
+            errs.append(where + ": files missing (the Family/ files a consumer must carry, or <class>)")
+        else:
+            for f in files:
+                if f == CLASS_TOKEN:
+                    continue
+                if not isinstance(f, str) or not re.match(r"^Family/[A-Za-z]+\.lua$", f):
+                    errs.append(where + ": files: %r is not a Family/*.lua path or %s" % (f, CLASS_TOKEN))
+                elif buffy_git and git(buffy_git, "cat-file", "-e", "HEAD:" + f, check=False)[0] != 0:
+                    errs.append(where + ": files: %s isn't in Buffy's HEAD" % f)
         if not LINK.match(str(c.get("issue", ""))):
             errs.append(where + ": issue must be a GitHub issue or PR link")
         since = str(c.get("since", ""))
@@ -186,6 +198,9 @@ def validate_reviewed(r, m):
             errs.append("reviewed.json: %s.main is not a full commit" % name)
         if name != "Buffy" and not HEX40.match(str(e.get("family", ""))):
             errs.append("reviewed.json: %s.family is not a full commit" % name)
+    lgb = r.get("repos", {}).get("LibGroupBuffs")
+    if not isinstance(lgb, dict) or not HEX40.match(str(lgb.get("main", ""))):
+        errs.append("reviewed.json: LibGroupBuffs.main (the consumers.txt revision) is not a full commit")
     return errs
 
 
@@ -282,6 +297,22 @@ def export_files(files):
 def blob(repo, sha, path):
     out = git(repo, "ls-tree", sha, "--", path).split()
     return out[2] if len(out) >= 3 else None
+
+
+def carried_by(buffy, c, pin, files):
+    """Does a consumer carry a behaviour: its pin contains the behaviour's `since`, AND its
+    family.pin lists every file the behaviour needs. Ancestry alone isn't enough: a Druid's
+    pin can descend from the instance registry without carrying Family/Instances.lua."""
+    since = c.get("since", "")
+    if not (HEX40.match(since) and has_commit(buffy, since) and is_ancestor(buffy, since, pin)):
+        return False, "its pin predates %s" % short(since)
+    for f in c.get("files", []):
+        if f == CLASS_TOKEN:
+            if not any(cf in files for cf in CLASS_FILES.values()):
+                return False, "it carries no class recipe"
+        elif f not in files:
+            return False, "family.pin doesn't list %s" % f
+    return True, ""
 
 
 def consumers_txt(text):
@@ -423,18 +454,16 @@ def report(m, base, snapshot_path=None):
             out.append("|---|---|---|---|")
             for cid, c in m["capabilities"].items():
                 e = m["adoption"].get(name, {}).get(cid, {})
-                carried = HEX40.match(c.get("since", "")) and has_commit(buffy, c["since"]) \
-                    and is_ancestor(buffy, c["since"], pin)
+                carried, why = carried_by(buffy, c, pin, s["files"])
                 st = e.get("state", "missing")
                 link = e.get("pr") if st == "adopted" else (e.get("pr") or e.get("issue") or e.get("reason", ""))
                 if st == "adopted":
                     if not carried:
-                        bad.append("%s: %s is adopted, but its pin %s predates %s" % (
-                            name, cid, short(pin), short(c.get("since"))))
+                        bad.append("%s: %s is adopted, but it isn't carried (%s)" % (name, cid, why))
                     commit = e.get("commit", "")
                     if not has_commit(repos[name], commit) or not is_ancestor(repos[name], commit, s["main"]):
                         bad.append("%s: %s's adoption commit %s is not on its main" % (name, cid, short(commit)))
-                out.append("| %s | %s | %s | %s |" % (cid, "yes" if carried else "no", st, link))
+                out.append("| %s | %s | %s | %s |" % (cid, "yes" if carried else "no: " + why, st, link))
             out.append("")
 
         # 3. Live acceptance
@@ -450,14 +479,17 @@ def report(m, base, snapshot_path=None):
         out.append("")
         out.append("| Repo | Latest release | Its commit | Commits on main since |")
         out.append("|---|---|---|---|")
-        for name in ["Buffy"] + consumers:
+        for name in [n for n in ["Buffy"] + consumers if n in state]:
             r = state[name]["release"]
             out.append("| %s | %s | %s | %s |" % (name, r["tag"] or "none", short(r["commit"]), r["since"]))
         out.append("")
 
         # Movement since the reviewed snapshot
         snap = {"read": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"), "repos": {}}
-        for name in ["Buffy"] + consumers:
+        # LibGroupBuffs' main: the revision whose tests/consumers.txt part 1 compared against.
+        if "LibGroupBuffs" in state:
+            snap["repos"]["LibGroupBuffs"] = {"main": state["LibGroupBuffs"]["main"]}
+        for name in [n for n in ["Buffy"] + consumers if n in state]:
             s = state[name]
             e = {"main": s["main"], "release": {"tag": s["release"]["tag"], "commit": s["release"]["commit"]},
                  "libs": s["libs"], "kit": s["kit"]}
@@ -477,6 +509,8 @@ def report(m, base, snapshot_path=None):
                 for k in ("main", "family"):
                     if e.get(k) != o.get(k):
                         moved.append("%s %s: %s -> %s" % (name, k, short(o.get(k)), short(e.get(k))))
+                if name == "LibGroupBuffs":
+                    continue
                 if e["release"] != o.get("release"):
                     moved.append("%s release: %s -> %s" % (name, (o.get("release") or {}).get("tag"),
                                                            e["release"]["tag"]))
@@ -528,10 +562,11 @@ def main(argv=None):
             print("drift --check: the manifest is valid (%d consumers, %d behaviours)" % (
                 len(m["consumers"]), len(m["capabilities"])))
         return 1 if errs else 0
+    # A manifest the validator rejects is never interpreted: exit 1 before any clone.
     errs = validate(m, None)
-    if errs and not isinstance(m.get("consumers"), dict):
+    if errs:
         for e in errs:
-            print("drift: " + e, file=sys.stderr)
+            print("drift: manifest: " + e, file=sys.stderr)
         return 1
     lines, bad, incomplete, snap = report(m, args.remote_base, args.reviewed)
     text = "\n".join(lines) + "\n"

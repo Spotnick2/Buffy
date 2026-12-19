@@ -429,7 +429,8 @@ fields).
 `Tools/family/manifest.json` is the family's reviewed record. It holds only what the repos can't
 tell:
 - **`capabilities`:** the shared behaviours, each with the `Family/` functions or data it covers
-  (`pointers`), the Buffy commit from which every file it needs exists (`since`) and its issue.
+  (`pointers`), the files a consumer must carry for it (`files`; `<class>` is its own recipe), the
+  Buffy commit from which those files have it (`since`) and its issue.
   A behaviour is what a host adopts, not a symbol: `F.AuraAction` also refreshes a visible window,
   which concerns Wildly even though nothing there reopens.
 - **`adoption`:** for every consumer and every behaviour, one state. `adopted` names the merged
@@ -443,7 +444,8 @@ tell:
 
 `Tools/family/reviewed.json` holds the revisions reviewed last: each repo's main, its latest
 stable release and that tag's commit, its LibGroupBuffs and LibGlass pins, its WowTestKit pin, and
-each consumer's `family.pin` commit. `drift.py --snapshot` writes it, from the same reads as the
+each consumer's `family.pin` commit, and LibGroupBuffs' main (the `consumers.txt` the report
+compared against). `drift.py --snapshot` writes it, from the same reads as the
 report, at an explicit review point (a Buffy PR, like the one that added the manifest).
 
 Everything else is read live, never copied into the manifest: `family.pin`, `.pkgmeta`,
@@ -456,15 +458,16 @@ main at one commit, each in its own scratch clone, and has three parts that prov
    the host commit LibGroupBuffs' candidate CI tests (`consumers.txt`) is behind each main. A pin
    difference is only a pin difference.
 2. **Source adoption:** each consumer's `family.pin` against Buffy's main, the files it carries
-   that changed since its pin, and each behaviour: carried or not, and its manifest state. When a
+   that changed since its pin, and each behaviour: carried (its pin contains `since` and its
+   `family.pin` lists the behaviour's `files`) or not, with why, and its manifest state. When a
    carried file or the verifier changed, it prints the `export.sh` command the update PR starts
    with; a pin that only moved past commits touching nothing it carries needs no export.
 3. **Live acceptance:** the manifest's checks, and each repo's latest release with the commits on
    main since.
 It ends with what moved since `reviewed.json`. Lag never fails the job. It fails on a
-contradiction (exit 1): a behaviour recorded `adopted` whose `since` the consumer's pin doesn't
-contain, an adoption commit not on the consumer's main, a `family.pin` that isn't on Buffy's main,
-or a manifest error. A repository it couldn't read is exit 3, with the report of the rest.
+contradiction (exit 1): a behaviour recorded `adopted` that the consumer doesn't carry, an
+adoption commit not on the consumer's main, a `family.pin` that isn't on Buffy's main, or a
+manifest error (checked before anything is cloned). A repository it couldn't read is exit 3, with the report of the rest.
 `drift.py --check` validates the manifest offline, and `tests/test_family_manifest.py` (CI and
 `tests/run.ps1`) runs it and the report against local repositories.
 

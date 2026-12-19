@@ -499,4 +499,161 @@ do
     B.Get, B.SetConfig = get, set
 end
 
+-- #130 step 2: the restock procedure, walked through ForeverProbe's steps driver as the owner
+-- would (Codex P2 on #136: the last step's saved result must be PASS). Buffy's restock
+-- settings are stand-ins, so no write reaches the window.
+do
+    local B = Buffy
+    local r = B.class.restock
+    local get, set, values = B.Get, B.SetConfig, {}
+    values[r.enabledKey], values[r.targetKey] = true, 80
+    B.Get = function(key) if values[key] ~= nil then return values[key] end return get(key) end
+    B.SetConfig = function(key, value) values[key] = value end
+    WoW.allowGlobal("GetMerchantItemMaxStack")
+    GetMerchantItemMaxStack = function() return 20 end
+    WoW.groupMembers = 0                   -- solo (an earlier block leaves it nil)
+    WoW.Know(21562, "Prayer of Fortitude", "Rank 2")
+    WoW.dispatch("SPELLS_CHANGED")
+    H.eq(r.items()[1], 17029, "restock: rank 2 wants Sacred Candles")
+    BuffyProbeDB.restockStart, BuffyProbeDB.restockTrials, BuffyProbeDB.restockFacts = nil, nil, nil
+    local candles = { itemID = 17029, price = 100, numAvailable = -1, stackCount = 1, isPurchasable = true }
+    WoW.merchantItems = { { itemID = 17056, price = 10, numAvailable = -1, stackCount = 1, isPurchasable = true }, candles }
+    WoW.money, WoW.purchases, WoW.itemCounts[17029], WoW.bagFree[0] = 100000, {}, 10, 16
+
+    -- A failed read leaves no facts from an earlier run (Codex P2 on #136).
+    BuffyProbeDB.restockFacts = { index = 2, itemID = 17029, name = "Sacred Candles", maxStack = 20, pack = 1 }
+    local ok, detail = T.readVendor()
+    H.eq(ok, false, "restock: no reading before the vendor opens")
+    H.check(tostring(detail):find("isn't open", 1, true) ~= nil, "restock: and says so")
+    H.eq(BuffyProbeDB.restockFacts, nil, "restock: the earlier run's facts are cleared")
+
+    local Driver = dofile(root .. "/testing/StepsDriver.lua")
+    -- ForeverProbe's steps driver needs the console's widgets, which this file's stub (the
+    -- library's) doesn't model. So each step is run as the host runs it: `when` as it's
+    -- reached, `run`, then `check` as it completes (ForeverProbe docs/GUIDE.md, the step table).
+    local proc = ForeverProbe.procedures["BuffyProbe/restock"]
+    local steps = proc.steps or proc
+    local results = {}
+    local function byButton(label)
+        for i, st in ipairs(steps) do if st.button == label then return i, st end end
+        error("no step with the button " .. label)
+    end
+    local function complete(i, st, ...)
+        local res = { result = { ... } }
+        if st.check then
+            local okC, detailC = st.check()
+            res.check, res.checkDetail = okC and "PASS" or "FAIL", detailC
+        end
+        results[i] = res
+        return res
+    end
+    local function press(label)
+        local i, st = byButton(label)
+        return complete(i, st, st.run())
+    end
+    local function waitStep(after)              -- the wait right after step `after`
+        local i, st = after + 1, steps[after + 1]
+        if st.when then
+            local go, why = st.when()
+            if not go then results[i] = { status = "skipped", detail = why }; return results[i] end
+        end
+        for _ = 1, st.timeout or 30 do
+            local okW, detailW = st.wait()
+            if okW then local r0 = complete(i, st, okW, detailW); r0.status = "done"; return r0 end
+            WoW.advance(1)
+        end
+        results[i] = { status = "timeout" }
+        return results[i]
+    end
+    local i1, r1 = byButton("Turn restocking off")
+    press("Turn restocking off")
+    H.eq(results[i1].check, "PASS", "restock: off, checked")
+    H.eq(values[r.enabledKey], false, "restock: off for the probe's purchases")
+    H.eq(BuffyProbeDB.restockStart.enabled, true, "restock: the start noted")
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(#WoW.purchases, 0, "restock: Buffy buys nothing with restocking off")
+    local readStep = steps[i1 + 2]
+    complete(i1 + 2, readStep, readStep.run())
+    H.eq(results[i1 + 2].check, "PASS", "restock: the vendor read: " .. tostring(results[i1 + 2].checkDetail))
+    local f = BuffyProbeDB.restockFacts
+    H.check(type(f) == "table" and f.index == 2 and f.maxStack == 20 and f.count == 10,
+        "restock: the vendor's reagent read at its index, the maximum and the count")
+
+    -- A different item at the index now (a stale reading): nothing is bought (Codex P2 on #136).
+    WoW.merchantItems[2] = { itemID = 17056, price = 10, numAvailable = -1, stackCount = 1, isPurchasable = true }
+    local iBuy = byButton("Buy max + max + pack")
+    local res = press("Buy max + max + pack")
+    H.eq(#WoW.purchases, 0, "restock: another item at the index, nothing bought")
+    H.check(tostring(res.result[2]):find("isn't Sacred Candles", 1, true) ~= nil, "restock: and says so: " .. tostring(res.result[2]))
+    H.eq(res.check, "FAIL", "restock: the step records a FAIL")
+    WoW.merchantItems[2] = candles
+    -- Room for 41 is checked as a whole: with room for 30 (a free slot, the partial stack), nothing is bought and the wait is passed over.
+    WoW.bagFree[0] = 1
+    res = press("Buy max + max + pack")
+    H.eq(#WoW.purchases, 0, "restock: too little bag room, nothing bought")
+    H.check(tostring(res.result[2]):find("bag room 30 for 41", 1, true) ~= nil, "restock: and says it's bag room: " .. tostring(res.result[2]))
+    H.eq(waitStep(iBuy).status, "skipped", "restock: its wait passed over")
+    -- Room again: Retry makes three calls, one after the other.
+    WoW.bagFree[0] = 16
+    res = press("Buy max + max + pack")
+    H.eq(res.check, "PASS", "restock: bought")
+    H.eq(#WoW.purchases, 3, "restock: three calls")
+    H.eq(WoW.purchases[1].quantity .. "," .. WoW.purchases[2].quantity .. "," .. WoW.purchases[3].quantity, "20,20,1",
+        "restock: the maximum, the maximum, a pack")
+    H.eq(res.result[3], "20 + 20 + 1 = 41", "restock: the calls in the result")
+    WoW.itemCounts[17029] = 51
+    WoW.dispatch("BAG_UPDATE_DELAYED")
+    H.eq(waitStep(iBuy).status, "done", "restock: settled")
+    local trials = BuffyProbeDB.restockTrials
+    H.eq(#trials, 1, "restock: one purchase recorded")
+    H.check(trials[1]:find("asked 41, gained 41", 1, true) ~= nil and trials[1]:find("calls 2x20, 2x20, 2x1", 1, true) ~= nil,
+        "restock: the record: " .. trials[1])
+
+    -- Buffy's own restock (out of rev 2's steps, kept for the fix's check): target = count +
+    -- twice the maximum + a pack, its one call watched, its message kept. Armed with the
+    -- vendor open (Codex P2 on #136), then closed and opened again.
+    WoW.dispatch("MERCHANT_CLOSED")
+    ok, detail = T.armBuffyRestock()
+    H.eq(ok, false, "restock: not armed with the vendor closed")
+    H.check(tostring(detail):find("open the vendor first", 1, true) ~= nil, "restock: and says so")
+    H.eq(values[r.enabledKey], false, "restock: nothing changed")
+    WoW.dispatch("MERCHANT_SHOW")
+    ok = T.armBuffyRestock()
+    H.eq(ok, true, "restock: Buffy's restock armed with the vendor open")
+    H.eq(#WoW.purchases, 3, "restock: arming buys nothing")
+    WoW.dispatch("MERCHANT_CLOSED")
+    H.eq(values[r.targetKey], 51 + 41, "restock: the target")
+    H.eq(values[r.enabledKey], true, "restock: on for Buffy's own")
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(WoW.purchases[4] and WoW.purchases[4].quantity, 41, "restock: Buffy bought its shortfall in one call")
+    WoW.itemCounts[17029] = 71
+    WoW.dispatch("BAG_UPDATE_DELAYED")
+    WoW.flushTimers()
+    WoW.advance(9)
+    H.eq((T.buffyRestockWait()), true, "restock: Buffy's purchase settled")
+    H.eq((T.buffyOverMax()), true, "restock: Buffy's call was over the maximum")
+    H.check(tostring(BuffyProbeDB.restockSaid):find("Bought 20 Sacred Candles", 1, true) ~= nil,
+        "restock: Buffy's message: " .. tostring(BuffyProbeDB.restockSaid))
+    WoW.dispatch("MERCHANT_CLOSED")
+    values[r.enabledKey] = false
+
+    -- The last step: run, then the host's check, which must PASS (Codex P2 on #136).
+    local iBack = byButton("Put it back")
+    H.eq(iBack, #steps, "restock: putting back is the last step")
+    press("Put it back")
+    H.eq(results[iBack].check, "PASS", "restock: the last step's check is PASS: " .. tostring(results[iBack].checkDetail))
+    H.eq(values[r.enabledKey], true, "restock: the box as at the start")
+    H.eq(values[r.targetKey], 80, "restock: the target as at the start")
+    H.eq(BuffyProbeDB.restockStart, nil, "restock: the start cleared after the check")
+
+    -- Every yes/no step ends on its question.
+    for i, st in ipairs(steps) do
+        if type(st) == "table" and st.ask then
+            H.check(st.text:match("%?%s*$") ~= nil, "restock step " .. i .. " ends on its question")
+        end
+    end
+    WoW.dispatch("MERCHANT_CLOSED")
+    B.Get, B.SetConfig = get, set
+end
+
 H.done("probe")

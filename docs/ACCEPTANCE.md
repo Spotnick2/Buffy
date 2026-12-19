@@ -379,6 +379,43 @@ session.
   predicted), the refresh and the Shadow Protection upgrade with Skip on, a full raid, and a
   member between 30 and 40 yards (not counted).
 
+## Restocking: what one vendor purchase buys (#130), 2026-12-19
+
+BuffyProbe `restock` rev 1, run #892, client 1.60.1 build 71542, a level 60 Priest (Prayer of
+Fortitude rank 2, so Sacred Candles), Buffy main 03f4687 (#135) with LibGroupBuffs r48. The
+vendor sold Sacred Candles at 810 copper each, in packs of 1. `GetMerchantItemMaxStack` returned
+20, and `GetItemMaxStackSizeByID` 20. The probe had 269 in bag room and plenty of money, and the
+stock was unlimited.
+
+| One `BuyMerchantItem` call | Asked | Arrived | Spent | Events |
+|---|---|---|---|---|
+| one pack | 1 | 1, within 1 s | 810 | first `BAG_UPDATE_DELAYED` at 0.27 s, 1 `ITEM_PUSH`, 1 `MERCHANT_UPDATE` |
+| the vendor's maximum | 20 | 20, within 1 s | 16200 | first `BAG_UPDATE_DELAYED` at 0.20 s (2 in all), 1 push, 1 merchant update |
+| one over the maximum | 21 | **0** | 0 | none; `UI_ERROR_MESSAGE` "Internal Bag Error" |
+| Buffy's own restock (shortfall 41) | 41 | **0** | 0 | none; "Internal Bag Error". Buffy said nothing |
+
+- **On this vendor, a call for more than the maximum bought nothing.** The client refused 21 and 41
+  with "Internal Bag Error", and took no money. It accepted 1 and 20.
+- **What Buffy sends:** one call per reagent, of its shortfall trimmed to bag room, money and stock
+  (`Buffy.lua`, `B.RestockReagents`). So **a restock whose trimmed request is over the vendor's
+  maximum buys nothing**, silently. With room and money that's a target more than 20 above the
+  count, for example the default 80 with fewer than 60 in the bags. A shortfall of 41 trimmed to
+  room for 20 sends 20, which this vendor accepted.
+  - It has been this way since restocking shipped in v1.0.0.
+  - #135's report only says what arrived, so it stays quiet then too.
+  - Measured on one vendor and reagent (Sacred Candles, maximum 20); the rule is the client's, and
+    other vendors are assumed to follow it.
+- A call up to the maximum delivers in full within a second, with one item push.
+- **Several calls of up to the maximum, in one visit, deliver in full.** BuffyProbe `restock`
+  rev 2, run #895, the same Priest and vendor: three calls in the same frame, for 20, 20 and 1.
+  - All 41 arrived within 2.01 s. The first `BAG_UPDATE_DELAYED` came at 0.38 s, 2 in all, with 3
+    item pushes and 3 merchant updates.
+  - 33210 copper was spent (41 × 810), and there was no UI error; the owner saw none either.
+  - So the fix is to split a request into calls of at most `GetMerchantItemMaxStack`.
+- The probe's last step recorded a FAIL ("the start wasn't noted"). That was Codex's third P2 on
+  #136, fixed after this run. The setting was put back (restocking off, target 40), as
+  BuffyAccountDB shows.
+
 ## Instance IDs (#87), 2026-12-10
 
 "In selected instances" matches by map ID, the 8th value of `GetInstanceInfo()`, from

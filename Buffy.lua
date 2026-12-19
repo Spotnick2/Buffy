@@ -3,8 +3,11 @@ local B = Buffy
 if not B.API then return end
 local API, GB = B.API, B.GB
 local initialized, loggedIn, warnedNames, warnedRank, auraVisibilityPending
+-- One record per item bought and not yet settled: { before = count, requested = n }.
+-- It also keeps the same item from being bought twice before the first arrives (#130).
 local pendingRestock = {}
-local ReportRestock
+local RESTOCK_TIMEOUT = 5
+local ReportRestock, SettleRestock
 
 function B.Say(text)
     if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff99ddff[Buffy]|r " .. text) end
@@ -203,23 +206,33 @@ function B.RestockReagents()
                 quantity = math.floor(quantity / pack) * pack
                 if quantity > 0 and API.BuyMerchantItem(index, quantity) then
                     wanted[itemID] = nil
-                    pendingRestock[itemID] = before
+                    local record = { before = before, requested = quantity }
+                    pendingRestock[itemID] = record
                     money = money - (quantity / pack) * price
-                    C_Timer.After(2, function() ReportRestock() end)
+                    -- This purchase's own timeout: a timer whose record was settled
+                    -- or replaced by a newer purchase does nothing (#130).
+                    C_Timer.After(RESTOCK_TIMEOUT, function()
+                        if pendingRestock[itemID] == record then SettleRestock(itemID, record, true) end
+                    end)
                 end
             end
         end
     end
 end
 
-ReportRestock = function()
-    for itemID, before in pairs(pendingRestock) do
-        local gained = API.CountItem(itemID) - before
-        if gained > 0 then
-            B.Say("Bought " .. gained .. " " .. (B.class.restock.names[itemID] or "reagents") .. ".")
-        end
-        pendingRestock[itemID] = nil
+-- A record settles once everything requested has arrived, or at its timeout with
+-- whatever did arrive. Until then a bag update (any bag, any reason) leaves it be.
+SettleRestock = function(itemID, record, timedOut)
+    local gained = API.CountItem(itemID) - record.before
+    if gained < record.requested and not timedOut then return end
+    pendingRestock[itemID] = nil
+    if gained > 0 then
+        B.Say("Bought " .. gained .. " " .. (B.class.restock.names[itemID] or "reagents") .. ".")
     end
+end
+
+ReportRestock = function()
+    for itemID, record in pairs(pendingRestock) do SettleRestock(itemID, record, false) end
 end
 
 local events = CreateFrame("Frame", "BuffyEvents")

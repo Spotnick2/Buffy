@@ -1,0 +1,68 @@
+{
+  "read": "2026-12-19",
+  "repos": {
+    "Buffy": {
+      "main": "19bff7fa4065d198771c35f0a34e4a8d78b7204f",
+      "release": {
+        "tag": "v1.1.0",
+        "commit": "c454d09d3d4faa56b987670131ab80f858744d68"
+      },
+      "libs": {
+        "LibGroupBuffs": "tag r49",
+        "LibGlass": "tag r13"
+      },
+      "kit": {
+        "sha": "87ca66e025c87b784b678b5d2bb155886913ffd2",
+        "build": "71037"
+      }
+    },
+    "Priestly": {
+      "main": "544544b5e281f63ddfce5e0286f5162f9afe7d0b",
+      "release": {
+        "tag": "v2.2.0",
+        "commit": "431d444627fb265aa8f0f1844fb42a6e938bb9db"
+      },
+      "libs": {
+        "LibGroupBuffs": "tag r48",
+        "LibGlass": "tag r13"
+      },
+      "kit": {
+        "sha": "39bfec4e01ca872f1ebcba4a47a7dff1b360de48",
+        "build": "71091"
+      },
+      "family": "5d8a7a14cce0d72f5efb796c1e1f32d1e8e3be50"
+    },
+    "Magely": {
+      "main": "3e988058356d6779b50eb3a77cf00a305d358d97",
+      "release": {
+        "tag": "v1.2.0",
+        "commit": "556a56c0bdcab7b879996ef9a19501412bcb091e"
+      },
+      "libs": {
+        "LibGroupBuffs": "tag r48",
+        "LibGlass": "tag r13"
+      },
+      "kit": {
+        "sha": "39bfec4e01ca872f1ebcba4a47a7dff1b360de48",
+        "build": "70959"
+      },
+      "family": "463ea3ffaa3246bd8b4ab320ae18b28d817c1924"
+    },
+    "Wildly": {
+      "main": "7e732dbaf250394719ba0922bcefcd44c918be48",
+      "release": {
+        "tag": "v1.2.0",
+        "commit": "43cb6374dcdabe2177db9330e4cad794d91ab59e"
+      },
+      "libs": {
+        "LibGroupBuffs": "tag r48",
+        "LibGlass": "tag r13"
+      },
+      "kit": {
+        "sha": "278dce9ddd26c852448af3052a4c2f06223c5126",
+        "build": "70959"
+      },
+      "family": "ebbbc5cdcb3bd32d5cf8738e7b1834ab8991e8f9"
+    }
+  }
+}

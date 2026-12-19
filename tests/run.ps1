@@ -147,6 +147,9 @@ if ($python) {
     $env:PYTHONDONTWRITEBYTECODE = "1"
     & $python.Source (Join-Path $PSScriptRoot "test_check_package.py")
     if ($LASTEXITCODE -ne 0) { exit 1 }
+    # The family manifest and its drift report (#89), on local repositories only.
+    & $python.Source (Join-Path $PSScriptRoot "test_family_manifest.py")
+    if ($LASTEXITCODE -ne 0) { exit 1 }
 } else {
     Write-Host "test_check_package.py skipped: no Python found (CI runs it)" -ForegroundColor Yellow
 }

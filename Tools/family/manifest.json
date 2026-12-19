@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "about": "Buffy #89: the family's reviewed state. Only what the repos can't tell: each consumer's adoption of each shared behaviour, the in-game acceptance with its evidence, and approved exceptions. The revisions reviewed last are in reviewed.json, written by drift.py --snapshot. Pins, family.pin, tags and kit pins are read live by Tools/family/drift.py. docs/FAMILY.md, 'The family manifest', says how to update it.",
+  "consumers": {
+    "Priestly": { "repo": "Spotnick2/priestly" },
+    "Magely": { "repo": "Spotnick2/Magely" },
+    "Wildly": { "repo": "Spotnick2/Wildly" }
+  },
+  "capabilities": {
+    "family-source": {
+      "behaviour": "Family/ is Buffy's, copied at one commit on Buffy's main and checked in CI; the consumer never edits it.",
+      "pointers": ["Tools/family/export.sh", "Tools/family/verify_family.sh", "family.pin"],
+      "since": "289123d5ef532a859941228640a5b4c2c913c2e8",
+      "issue": "https://github.com/Spotnick2/Buffy/issues/86"
+    },
+    "recipe": {
+      "behaviour": "The class's buffs, targeting, reagents and instance data come from its Family/ recipe, through the consumer's adapter.",
+      "pointers": ["F.recipes", "Family/Priest.lua", "Family/Mage.lua", "Family/Druid.lua"],
+      "since": "0195039e5380ebb33c0f14f0db277e120745f991",
+      "issue": "https://github.com/Spotnick2/Buffy/issues/85"
+    },
+    "visibility-rule": {
+      "behaviour": "The always / detect / instance rule for showing a buff, with the unknown-instance message in the host's words.",
+      "pointers": ["F.Mode", "F.ShowRule"],
+      "since": "537bc5ed085f920c17a45554a6cf54bb33d5f6b2",
+      "issue": "https://github.com/Spotnick2/Magely/issues/92"
+    },
+    "instance-registry": {
+      "behaviour": "Instances are matched by map ID from the shared registry, not by their name.",
+      "pointers": ["F.instances", "Family/Instances.lua"],
+      "since": "217ffb2c923dfafe5153a6f74d92e5180b4678a9",
+      "issue": "https://github.com/Spotnick2/Buffy/issues/87"
+    },
+    "settings-layer": {
+      "behaviour": "The options pages: the shared Settings layer, the class sheet and, for a class with instances, the instance picker.",
+      "pointers": ["F.Settings", "F.ClassSheet", "F.InstancePicker", "export.sh --settings"],
+      "since": "ebbbc5cdcb3bd32d5cf8738e7b1834ab8991e8f9",
+      "issue": "https://github.com/Spotnick2/Buffy/issues/127"
+    },
+    "aura-routing": {
+      "behaviour": "UNIT_AURA acts on the shared decision: refresh a visible window, reopen a hidden one for a detected aura, or latch the reopen until combat ends. The latch itself is the host's.",
+      "pointers": ["F.AuraAction", "F.AuraMayReopen"],
+      "since": "463ea3ffaa3246bd8b4ab320ae18b28d817c1924",
+      "issue": "https://github.com/Spotnick2/Buffy/issues/128"
+    },
+    "restock": {
+      "behaviour": "Vendor restocking planned by the shared planner over LibGroupBuffs r49's facts, in purchases of at most the vendor's limit; a standalone buys nothing unless IsAddOnLoaded(\"Buffy\") answers exactly false.",
+      "pointers": ["F.PlanRestock"],
+      "since": "776093e5ccdead78e83b427f3ab5432ac29803a2",
+      "issue": "https://github.com/Spotnick2/Buffy/issues/130"
+    }
+  },
+  "adoption": {
+    "Priestly": {
+      "family-source": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
+      "recipe": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
+      "visibility-rule": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
+      "instance-registry": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
+      "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/165", "commit": "544544b5e281f63ddfce5e0286f5162f9afe7d0b" },
+      "aura-routing": { "state": "planned", "issue": "https://github.com/Spotnick2/Buffy/issues/128", "pr": "https://github.com/Spotnick2/priestly/pull/167", "note": "Priestly reopens through F.AuraMayReopen; the F.AuraAction routing is its next PR." },
+      "restock": { "state": "planned", "issue": "https://github.com/Spotnick2/priestly/issues/122", "pr": "https://github.com/Spotnick2/priestly/pull/166" }
+    },
+    "Magely": {
+      "family-source": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
+      "recipe": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
+      "visibility-rule": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
+      "instance-registry": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
+      "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/109", "commit": "e4fae279150f876bcf883f1c01bc74455698cb92" },
+      "aura-routing": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/111", "commit": "6eaf39f75903bd36c47e5bef66d9c7a9fb112272" },
+      "restock": { "state": "planned", "issue": "https://github.com/Spotnick2/Magely/issues/57", "pr": "https://github.com/Spotnick2/Magely/pull/114" }
+    },
+    "Wildly": {
+      "family-source": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/81", "commit": "b53b5b7e1f7ff0f703c01c687af3b202e0a7d992" },
+      "recipe": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/81", "commit": "b53b5b7e1f7ff0f703c01c687af3b202e0a7d992" },
+      "visibility-rule": { "state": "n/a", "reason": "The Druid recipe has no detect or instance mode." },
+      "instance-registry": { "state": "n/a", "reason": "A Druid has no instance list." },
+      "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/96", "commit": "69e017406d95cee2dcf939e3f792f8d2e44eda90" },
+      "aura-routing": { "state": "planned", "issue": "https://github.com/Spotnick2/Wildly/issues/104", "pr": "https://github.com/Spotnick2/Wildly/pull/105", "note": "Only the refresh applies: no Druid buff has a detect mode, so nothing reopens or latches." },
+      "restock": { "state": "planned", "issue": "https://github.com/Spotnick2/Wildly/issues/50", "pr": "https://github.com/Spotnick2/Wildly/pull/103" }
+    }
+  },
+  "acceptance": [
+    {
+      "repo": "Buffy", "capability": "recipe", "state": "passed",
+      "scope": "The Druid recipe from Family/ in Buffy, on LibGroupBuffs r41",
+      "evidence": "https://github.com/Spotnick2/Buffy/blob/776093e5ccdead78e83b427f3ab5432ac29803a2/docs/ACCEPTANCE.md#the-druid-recipe-from-family-86-part-1-95-on-r41-2026-12-09"
+    },
+    {
+      "repo": "Wildly", "capability": "recipe", "state": "passed",
+      "scope": "Wildly on Buffy's Druid recipe (the #86 pilot), 2026-12-10",
+      "evidence": "https://github.com/Spotnick2/Wildly/issues/75"
+    },
+    {
+      "repo": "Buffy", "capability": "restock", "state": "passed",
+      "scope": "A Priest buying 41 Sacred Candles over the vendor's limit of 20, in purchases of 20, 20 and 1 (runs #899 and #907, LibGroupBuffs r49, F.PlanRestock)",
+      "evidence": "https://github.com/Spotnick2/Buffy/blob/776093e5ccdead78e83b427f3ab5432ac29803a2/docs/ACCEPTANCE.md#restocking-what-one-vendor-purchase-buys-130-2026-12-19"
+    },
+    {
+      "repo": "Buffy", "capability": "restock", "state": "pending",
+      "scope": "LibGroupBuffs r49's BagRoom against the probe's own count of the bags (BuffyProbe restock rev 5)",
+      "evidence": "https://github.com/Spotnick2/Buffy/issues/130"
+    },
+    {
+      "repo": "Buffy", "capability": "restock", "state": "pending",
+      "scope": "A Mage's purchase in Buffy",
+      "evidence": "https://github.com/Spotnick2/Buffy/issues/11"
+    },
+    {
+      "repo": "Buffy", "capability": "restock", "state": "pending",
+      "scope": "A Druid's purchase in Buffy",
+      "evidence": "https://github.com/Spotnick2/Buffy/issues/10"
+    },
+    {
+      "repo": "Buffy", "capability": "restock", "state": "pending",
+      "scope": "A reagent the client hasn't cached yet (stack size unknown) at the first vendor visit",
+      "evidence": "https://github.com/Spotnick2/Buffy/issues/142"
+    },
+    {
+      "repo": "Buffy", "capability": "restock", "state": "pending",
+      "scope": "One vendor visit with Buffy and a standalone loaded: only Buffy buys",
+      "evidence": "https://github.com/Spotnick2/LibGroupBuffs/issues/149"
+    },
+    {
+      "repo": "Buffy", "capability": "instance-registry", "state": "pending",
+      "scope": "An instance whose name differs from the registry's, matched by its map ID",
+      "evidence": "https://github.com/Spotnick2/Buffy/blob/776093e5ccdead78e83b427f3ab5432ac29803a2/docs/ACCEPTANCE.md#instance-ids-87-2026-12-10"
+    },
+    {
+      "repo": "Priestly", "capability": "settings-layer", "state": "pending",
+      "scope": "Priestly's shared options pages and left-click settings in game",
+      "evidence": "https://github.com/Spotnick2/priestly/pull/165"
+    },
+    {
+      "repo": "Magely", "capability": "aura-routing", "state": "pending",
+      "scope": "Amplify Magic on a Mage during a fight: the latch, then the reopen after combat",
+      "evidence": "https://github.com/Spotnick2/Magely/pull/111"
+    },
+    {
+      "repo": "Priestly", "capability": "restock", "state": "pending",
+      "scope": "Priestly's purchase over the vendor's limit, after its restock PR merges",
+      "evidence": "https://github.com/Spotnick2/priestly/pull/166"
+    },
+    {
+      "repo": "Magely", "capability": "restock", "state": "pending",
+      "scope": "Magely's purchase over the vendor's limit, after its restock PR merges",
+      "evidence": "https://github.com/Spotnick2/Magely/pull/114"
+    },
+    {
+      "repo": "Wildly", "capability": "restock", "state": "pending",
+      "scope": "Wildly's purchase over the vendor's limit, after its restock PR merges",
+      "evidence": "https://github.com/Spotnick2/Wildly/pull/103"
+    }
+  ]
+}

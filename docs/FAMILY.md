@@ -300,19 +300,23 @@ pet filters), apart from how they reach their settings. The exceptions:
 
 ### Host behaviour
 
+Which shared behaviour each standalone has adopted is recorded in `Tools/family/manifest.json` and
+reported by `Tools/family/drift.py` (see "The family manifest" below). This table keeps the
+differences that are the product's, and points to the manifest for the rest.
+
 | | Buffy | Priestly | Magely | Wildly | Column |
 |---|---|---|---|---|---|
-| Reopen a hidden window for a detected aura, combat latch | `F.AuraAction` (#128) | gated (`F.AuraMayReopen`); latches only while a buff is in detect mode | gated (`F.AuraMayReopen`, #92); latches on any relevant aura | n/a (no detect mode) | the decision is `Family/`'s (`F.AuraAction`), the latch each host's. Priestly and Magely adopt `F.AuraAction` at their next copy of `Family/` |
+| Reopen a hidden window for a detected aura, combat latch | `F.AuraAction` (#128) | gated (`F.AuraMayReopen`); `F.AuraAction` in priestly#167 | `F.AuraAction` (Magely #111); latches on any relevant aura | refresh only, no detect mode; `F.AuraAction` in Wildly #105 | the decision is `Family/`'s, the latch each host's. Adoption: the manifest's `aura-routing` |
 | Saved scope of settings | account, by class | account (and **`pos`** account-wide), legacy adoption | per character | per character | intentionally different |
 | Learned-duration key | Interface | build | build | build | planned adoption (priestly#151, Magely#92, Wildly#68: merged with the r40 pin before the pilot starts) |
 | Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |
-| Test preview, merchant restock, `showReagents`, `growDirection`, `frameScale`, GlassUI look | yes, **pending acceptance** (#7-#11: no Druid purchase was due on 70959). Restock over the vendor's limit checked on a Priest (run #899); the plan is `F.PlanRestock` since #130 step 4 | `frameScale` only (0.70-2.00) | no | no | planned, existing issues (priestly#119-122, Magely#57, Wildly#50) |
+| Test preview, merchant restock, `showReagents`, `growDirection`, `frameScale`, GlassUI look | yes, **pending acceptance** (#7-#11: no Druid purchase was due on 70959). Restock over the vendor's limit checked on a Priest (runs #899, #907), planned by `F.PlanRestock` (#130) | `frameScale` only (0.70-2.00); restock in priestly#166 | restock in Magely #114 | restock in Wildly #103 | restock: the manifest's `restock`; the rest planned, existing issues (priestly#119-121) |
 | Druid Mark of the Wild in game | confirmed on 70532; the five Thorns modes and Gift **pending acceptance** | | | in use | `docs/ACCEPTANCE.md` |
-| Instance matching | `mapID` from `Family/Instances.lua` (all 31 entries); name only for an entry still awaiting its ID (none), per check | `mapID` then name, per zone | name only, per zone | n/a | Buffy done (#87); Priestly and Magely adopt the registry in #151 and #92 |
+| Instance matching | `mapID` from `Family/Instances.lua` (all 31 entries); name only for an entry still awaiting its ID (none), per check | the registry (priestly #164) | the registry (Magely #108) | n/a | done; the manifest's `instance-registry` |
 | Instances tab: select/deselect all, reset | no | yes | reset | n/a | intentionally different, for now |
 | Slash: `opt` alias, detailed `pos`, live click legend in help, unknown word toggles | no | yes | yes | yes | product (adapter) |
 | Green `settingsLoaded` filter | no (the comment at `BuffyCompat.lua:37` says it should) | yes | yes | yes | product |
-| Class gate (nothing on another class) | yes | **no**: defaults, panel, instance detector and slash run on every class | yes | yes | Priestly's adapter, after the #151 migration: priestly #163 |
+| Class gate (nothing on another class) | yes | in priestly#168 (#163) | yes | yes | Priestly's adapter |
 | Opacity slider | 0-1 by 0.01 | 0.20-1 by 0.05 | same | same | product |
 
 ### Host events (#128)
@@ -411,12 +415,73 @@ fields).
   the registry's keys under #87, the Interface-keyed duration cache) is its own PR, with an
   idempotent migration that keeps the old keys for at least one release. Buffy's own #87 change
   touched none: its saved keys are the registry's keys.
+- **Rolling back an adoption** reverts the consumer's adoption PR whole: the adapter, the TOC, the
+  library pins and `Family/` together. Re-exporting an older Buffy commit alone is right only for
+  a PR that changed nothing but the pin; otherwise the adapter could call a function the older
+  `Family/` doesn't have, or the TOC list a file the export removed. A rollback that can't be a
+  plain revert restores the matching adapter, TOC and dependency changes in the same PR. The
+  consumer's family, adapter and package checks pass before it merges, and the saved-data rules
+  above still apply. Then a Buffy PR moves the behaviour back to `planned` in the manifest, with
+  the rollback PR or a follow-up issue as its link.
+
+## The family manifest (#89)
+
+`Tools/family/manifest.json` is the family's reviewed record. It holds only what the repos can't
+tell:
+- **`capabilities`:** the shared behaviours, each with the `Family/` functions or data it covers
+  (`pointers`), the Buffy commit from which every file it needs exists (`since`) and its issue.
+  A behaviour is what a host adopts, not a symbol: `F.AuraAction` also refreshes a visible window,
+  which concerns Wildly even though nothing there reopens.
+- **`adoption`:** for every consumer and every behaviour, one state. `adopted` names the merged
+  consumer PR and the commit it produced; `planned` an issue (and the open PR, once there is one);
+  `excluded` a reason and an issue; `n/a` a reason, scoped to the behaviour. `planned` is Buffy's
+  last reviewed state, so an open consumer PR, or one merged but not recorded yet, is ordinary
+  lag. Several adoptions go into one Buffy PR.
+- **`acceptance`:** the in-game checks, passed or pending, each with its scope (which addon, class
+  and case) and a link to its evidence: an issue, a PR, or `docs/ACCEPTANCE.md` at a commit.
+  Nothing offline counts as one.
+
+`Tools/family/reviewed.json` holds the revisions reviewed last: each repo's main, its latest
+stable release and that tag's commit, its LibGroupBuffs and LibGlass pins, its WowTestKit pin, and
+each consumer's `family.pin` commit. `drift.py --snapshot` writes it, from the same reads as the
+report, at an explicit review point (a Buffy PR, like the one that added the manifest).
+
+Everything else is read live, never copied into the manifest: `family.pin`, `.pkgmeta`,
+`tests/kit.pin`, the release tags, and LibGroupBuffs' `tests/consumers.txt`.
+
+**The drift report** (`python3 Tools/family/drift.py`; CI: `.github/workflows/family-drift.yml` on
+a push to main that touches `Family/` or the family tools, weekly, and by hand) reads every repo's
+main at one commit, each in its own scratch clone, and has three parts that prove different things:
+1. **Library compatibility:** each repo's library and WowTestKit pins against Buffy's, and how far
+   the host commit LibGroupBuffs' candidate CI tests (`consumers.txt`) is behind each main. A pin
+   difference is only a pin difference.
+2. **Source adoption:** each consumer's `family.pin` against Buffy's main, the files it carries
+   that changed since its pin, and each behaviour: carried or not, and its manifest state. When a
+   carried file or the verifier changed, it prints the `export.sh` command the update PR starts
+   with; a pin that only moved past commits touching nothing it carries needs no export.
+3. **Live acceptance:** the manifest's checks, and each repo's latest release with the commits on
+   main since.
+It ends with what moved since `reviewed.json`. Lag never fails the job. It fails on a
+contradiction (exit 1): a behaviour recorded `adopted` whose `since` the consumer's pin doesn't
+contain, an adoption commit not on the consumer's main, a `family.pin` that isn't on Buffy's main,
+or a manifest error. A repository it couldn't read is exit 3, with the report of the rest.
+`drift.py --check` validates the manifest offline, and `tests/test_family_manifest.py` (CI and
+`tests/run.ps1`) runs it and the report against local repositories.
+
+**Updating a consumer** (no step here tags, publishes or deploys):
+1. A behaviour is merged in Buffy (`Family/`, with its test). If it's a new behaviour, the same PR
+   adds it to `capabilities` and gives every consumer a state.
+2. The drift report shows each consumer's lag and the export command.
+3. The consumer's session runs it in its own PR, with the adapter change, its tests and its
+   coexistence check. That PR names its merge order when it depends on another.
+4. After it merges, a Buffy PR records it: `adopted`, with the PR and the commit. Several go into
+   one PR. An in-game check, once done, moves its `acceptance` entry to `passed` with its evidence.
 
 ## The contribution path
 
 1. A class or host-policy fix starts in Buffy: `Family/`, with its test, reviewed and merged.
-2. Each consumer bumps `family.pin` in its own PR, which can lag on purpose. The lag is recorded
-   in #89's manifest.
+2. Each consumer bumps `family.pin` in its own PR, which can lag on purpose. The lag shows in the
+   drift report, and what each consumer adopted is recorded in the manifest ("The family manifest").
 3. A consumer never edits `Family/`. A fix found in a standalone is filed on Buffy, or made there
    first.
 

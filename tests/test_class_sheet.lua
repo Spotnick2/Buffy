@@ -401,6 +401,13 @@ do
     local buffyBefore = B.Get("dampenInstances").Stratholme
     theirs.Save()
     H.eq(s.store.dampenInstances.Stratholme, true, "its Save writes its store")
+    -- A host may wrap picker.Save: the Save button calls it through the table (priestly #165).
+    local wrapped, realSave = 0, theirs.Save
+    theirs.Save = function(...) wrapped = wrapped + 1; return realSave(...) end
+    theirs.Open(dampen)
+    theirs.saveButton:GetScript("OnClick")(theirs.saveButton)
+    theirs.Save = realSave
+    H.eq(wrapped, 1, "the Save button calls a host's wrap of picker.Save")
     H.eq(B.Get("dampenInstances").Stratholme, buffyBefore, "and not Buffy's")
     H.openSettings("Buffs")
     H.eq(page:IsShown(), false, "Buffy's sheet shown, the standalone's hidden")

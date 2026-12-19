@@ -640,13 +640,16 @@ do
     for _, p in ipairs(WoW.purchases) do q[#q + 1] = p.quantity end
     H.eq(table.concat(q, ","), "20,20,1", "restock: Buffy buys 41 in calls of at most 20 (#137)")
     WoW.itemCounts[17029] = 92
+    WoW.money = WoW.money - 41 * 100   -- the stub takes no gold: the vendor's 100 a candle
     WoW.dispatch("BAG_UPDATE_DELAYED")
     WoW.flushTimers()
     local resB = waitStep(iArm + 2)
     H.eq(resB.check, "PASS", "restock: the split checked: " .. tostring(resB.checkDetail))
     H.check(tostring(resB.checkDetail):find("Buffy asked 41 in 3 calls, the largest 20; 41 arrived", 1, true) ~= nil,
         "restock: the detail: " .. tostring(resB.checkDetail))
-    H.check(tostring(BuffyProbeDB.restockSaid):find("Bought 41 Sacred Candles", 1, true) ~= nil,
+    H.check(tostring(resB.checkDetail):find("spent 4100 copper, listed 4100", 1, true) ~= nil,
+        "restock: the gold in the detail: " .. tostring(resB.checkDetail))
+    H.check(tostring(BuffyProbeDB.restockSaid):find("Restock: 41 more Sacred Candles in your bags.", 1, true) ~= nil,
         "restock: Buffy's message: " .. tostring(BuffyProbeDB.restockSaid))
     -- A second trial on the same vendor: arming clears the first's result, so Done on its
     -- unsettled wait fails, even though the first passed (Codex P2 on #138).
@@ -657,9 +660,17 @@ do
     H.eq(okDone, false, "restock: Done before Buffy bought anything doesn't pass: " .. tostring(detailDone))
     WoW.dispatch("MERCHANT_CLOSED")
     -- A call over the maximum fails the check.
-    BuffyProbeDB.restockBuffy = { asked = 41, largest = 41, calls = 1, gained = 0 }
+    BuffyProbeDB.restockBuffy = { asked = 41, largest = 41, calls = 1, gained = 0, spent = 0 }
     H.eq((T.buffySplitOK()), false, "restock: one call of 41 fails the check")
+    BuffyProbeDB.restockBuffy = { asked = 41, largest = 20, calls = 3, gained = 41, spent = 4100 }
+    H.eq((T.buffySplitOK()), true, "restock: the split, all arrived, the listed price spent")
+    -- Items that arrived some other way (bought by hand at another price, a trade) don't pass:
+    -- the gold must be the listed price of what Buffy asked (Codex on Magely #114).
+    BuffyProbeDB.restockBuffy = { asked = 41, largest = 20, calls = 3, gained = 41, spent = 2000 }
+    H.eq((T.buffySplitOK()), false, "restock: less gold than the listed price fails the check")
     BuffyProbeDB.restockBuffy = { asked = 41, largest = 20, calls = 3, gained = 41 }
+    H.eq((T.buffySplitOK()), false, "restock: gold not read fails the check")
+    BuffyProbeDB.restockBuffy = { asked = 41, largest = 20, calls = 3, gained = 41, spent = 4100 }
 
     -- The last step: run, then the host's check, which must PASS (Codex P2 on #136).
     local iBack = byButton("Put them back")

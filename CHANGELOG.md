@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Changed: after a vendor purchase, Buffy says "Restock: 60 more Holy Candles in your bags."
+  instead of "Bought 60 Holy Candles.". It counts what your bags gained, and the game doesn't say
+  which purchase an item came from: candles you bought by hand in the meantime count too, so
+  "Bought" could claim more than Buffy bought. Priestly, Magely and Wildly say it the same way (#130).
 - Fixed: vendor restocking could buy two reagents (Holy and Sacred Candles) for the same empty bag
   slot, and then one of them didn't fit. Each empty slot is now counted once across both (#130).
 - Fixed: vendor restocking no longer raises a Lua error when the game hides your gold. It buys
@@ -17,7 +21,7 @@
   up to the vendor's limit, in one visit (#130).
 - Fixed: vendor restocking could buy the same reagent twice. If your bags changed for another
   reason before a purchase arrived, Buffy forgot it was waiting, so a second visit to the vendor
-  bought again. The "Bought N" message could also go missing or count short. Each purchase now
+  bought again. The purchase message could also go missing or count short. Each purchase now
   waits until all of it has arrived, or 10 seconds, and reports what arrived (#130).
 - Fixed: right after you cast a buff in combat, Buffy no longer shows the people you just buffed
   as missing it. Buffs can't be read in combat, so the row now shows "?" until they can be read

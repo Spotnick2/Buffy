@@ -37,7 +37,7 @@ WoW.dispatch("MERCHANT_SHOW")
 H.eq(Total(), 50, "Gift rank 1 buys Wild Berries to target")
 WoW.itemCounts[17021] = 80
 WoW.dispatch("BAG_UPDATE_DELAYED")
-H.check(WoW.messages[#WoW.messages]:find("Bought 50 Wild Berries", 1, true),
+H.check(WoW.messages[#WoW.messages]:find("Restock: 50 more Wild Berries in your bags", 1, true),
     "Druid reports actual Berry gain")
 WoW.dispatch("MERCHANT_SHOW")
 H.eq(Total(), 50, "Druid repeat visit at target buys nothing")
@@ -88,7 +88,7 @@ WoW.dispatch("MERCHANT_SHOW")
 H.eq(WoW.purchases[1].quantity, 20, "Brilliance buys Powder to target")
 WoW.itemCounts[17020] = 80
 WoW.dispatch("BAG_UPDATE_DELAYED")
-H.check(WoW.messages[#WoW.messages]:find("Bought 20 Arcane Powder", 1, true),
+H.check(WoW.messages[#WoW.messages]:find("Restock: 20 more Arcane Powder in your bags", 1, true),
     "Mage reports actual Powder gain")
 WoW.dispatch("MERCHANT_SHOW")
 H.eq(#WoW.purchases, 1, "Mage repeat visit at target buys nothing")

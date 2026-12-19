@@ -40,7 +40,7 @@ WoW.itemCounts[17028] = 80
 WoW.dispatch("MERCHANT_SHOW")
 H.eq(Total(), 60, "repeated open after restock does not buy")
 WoW.dispatch("BAG_UPDATE_DELAYED")
-H.check(WoW.messages[#WoW.messages]:find("Bought 60 Holy Candles", 1, true), "reported once all 60 arrived")
+H.check(WoW.messages[#WoW.messages]:find("Restock: 60 more Holy Candles in your bags", 1, true), "reported once all 60 arrived")
 WoW.dispatch("BAG_UPDATE_DELAYED")
 WoW.flushTimers()
 H.eq(#WoW.messages, messageCount + 1, "a settled purchase is reported once")
@@ -76,7 +76,7 @@ WoW.dispatch("MERCHANT_SHOW")
 H.eq(Total(17029), 80, "Shadow Prayer buys Sacred Candles")
 WoW.itemCounts[17029] = 80
 WoW.dispatch("BAG_UPDATE_DELAYED")
-H.check(WoW.messages[#WoW.messages]:find("Bought 80 Sacred Candles", 1, true), "reports actual gain")
+H.check(WoW.messages[#WoW.messages]:find("Restock: 80 more Sacred Candles in your bags", 1, true), "reports actual gain")
 H.eq(#B.class.footerItems(), 2, "footer shows both candle types")
 WoW.purchases = {}
 WoW.merchantItems[1].hasExtendedCost = true
@@ -192,7 +192,7 @@ do -- A bag update from something else before the candles arrive keeps the recor
     H.eq(Total(), 60, "#130: an unrelated bag update doesn't allow a second purchase")
     WoW.itemCounts[17028] = 80
     WoW.dispatch("BAG_UPDATE_DELAYED")
-    H.check(Said("Bought 60 Holy Candles"), "#130: the delivery after it is still reported")
+    H.check(Said("Restock: 60 more Holy Candles in your bags"), "#130: the delivery after it is still reported")
 end
 
 do -- Part of the purchase arrives: reported at the timeout, with what arrived.
@@ -200,9 +200,9 @@ do -- Part of the purchase arrives: reported at the timeout, with what arrived.
     WoW.dispatch("MERCHANT_SHOW")
     WoW.itemCounts[17028] = 50
     WoW.dispatch("BAG_UPDATE_DELAYED")
-    H.check(not Said("Bought"), "#130: 30 of 60 arrived: not reported yet")
+    H.check(not Said("Restock:"), "#130: 30 of 60 arrived: not reported yet")
     WoW.flushTimers()
-    H.check(Said("Bought 30 Holy Candles"), "#130: at the timeout, the 30 that arrived")
+    H.check(Said("Restock: 30 more Holy Candles in your bags"), "#130: at the timeout, the 30 that arrived")
 end
 
 do -- An older purchase's timer doesn't settle a newer one.
@@ -210,7 +210,7 @@ do -- An older purchase's timer doesn't settle a newer one.
     WoW.dispatch("MERCHANT_SHOW")
     WoW.itemCounts[17028] = 80
     WoW.dispatch("BAG_UPDATE_DELAYED")
-    H.check(Said("Bought 60 Holy Candles"), "#130: the first purchase is reported")
+    H.check(Said("Restock: 60 more Holy Candles in your bags"), "#130: the first purchase is reported")
     WoW.flushTimers(3)
     WoW.itemCounts[17028] = 40
     WoW.messages, WoW.purchases = {}, {}
@@ -221,19 +221,30 @@ do -- An older purchase's timer doesn't settle a newer one.
     WoW.flushTimers(7.5)
     WoW.dispatch("MERCHANT_SHOW")
     H.eq(Total(), 40, "#130: the first purchase's timer left the second's record")
-    H.check(not Said("Bought"), "#130: and said nothing for it")
+    H.check(not Said("Restock:"), "#130: and said nothing for it")
     WoW.itemCounts[17028] = 80
     WoW.dispatch("BAG_UPDATE_DELAYED")
-    H.check(Said("Bought 40 Holy Candles"), "#130: the second purchase is reported when it arrives")
+    H.check(Said("Restock: 40 more Holy Candles in your bags"), "#130: the second purchase is reported when it arrives")
 end
 
-do -- The same candles bought by hand before the bag update aren't Buffy's (Codex on #135).
+do -- The client doesn't say which purchase an item came from, so the report is the bags'
+    -- gain, never "Bought": candles bought by hand count in it (Codex on Magely #114).
     HolyShop()
     WoW.dispatch("MERCHANT_SHOW")
     WoW.itemCounts[17028] = 85
     WoW.dispatch("BAG_UPDATE_DELAYED")
-    H.check(Said("Bought 60 Holy Candles"), "#130: reports the 60 Buffy bought")
-    H.check(not Said("Bought 65"), "#130: not the 5 bought by hand as well")
+    H.check(Said("Restock: 65 more Holy Candles in your bags"), "#130: the 60 bought and 5 by hand: the bags' gain")
+    H.check(not Said("Bought"), "#130: never says Buffy bought them")
+end
+
+do -- 40 of Buffy's 60 arrived and 20 bought by hand: the record settles on the bags' 60,
+    -- and the report says what the bags gained, not that Buffy bought 60.
+    HolyShop()
+    WoW.dispatch("MERCHANT_SHOW")
+    WoW.itemCounts[17028] = 20 + 40 + 20
+    WoW.dispatch("BAG_UPDATE_DELAYED")
+    H.check(Said("Restock: 60 more Holy Candles in your bags"), "#130: 40 bought and 20 by hand: the bags' gain")
+    H.check(not Said("Bought"), "#130: not Bought 60")
 end
 
 do -- Two candle types: each settles on its own.
@@ -247,14 +258,14 @@ do -- Two candle types: each settles on its own.
     H.check(Total(17028) == 60 and Total(17029) == 80, "#130: Holy and Sacred bought")
     WoW.itemCounts[17029] = 80
     WoW.dispatch("BAG_UPDATE_DELAYED")
-    H.check(Said("Bought 80 Sacred Candles"), "#130: Sacred reported when it arrives")
+    H.check(Said("Restock: 80 more Sacred Candles in your bags"), "#130: Sacred reported when it arrives")
     H.check(not Said("Holy Candles"), "#130: Holy, still on its way, isn't")
     WoW.itemCounts[17028] = 80
     WoW.dispatch("BAG_UPDATE_DELAYED")
     WoW.flushTimers()
-    H.check(Said("Bought 60 Holy Candles"), "#130: Holy reported when it arrives")
+    H.check(Said("Restock: 60 more Holy Candles in your bags"), "#130: Holy reported when it arrives")
     local n = 0
-    for _, m in ipairs(WoW.messages) do if m:find("Bought", 1, true) then n = n + 1 end end
+    for _, m in ipairs(WoW.messages) do if m:find("Restock:", 1, true) then n = n + 1 end end
     H.eq(n, 2, "#130: one report each")
 end
 
@@ -311,10 +322,10 @@ do -- A shortfall of 60 with a maximum of 20: three calls, one record, one repor
     H.eq(Calls(), "20,20,20", "#130: one record for all three: no second purchase")
     WoW.itemCounts[17028] = 60
     WoW.dispatch("BAG_UPDATE_DELAYED")
-    H.check(not Said("Bought"), "#130: 40 of 60 arrived: not reported yet")
+    H.check(not Said("Restock:"), "#130: 40 of 60 arrived: not reported yet")
     WoW.itemCounts[17028] = 80
     WoW.dispatch("BAG_UPDATE_DELAYED")
-    H.check(Said("Bought 60 Holy Candles"), "#130: reported once all three arrived")
+    H.check(Said("Restock: 60 more Holy Candles in your bags"), "#130: reported once all three arrived")
 end
 
 do -- Packs: a maximum that isn't a whole number of packs is rounded down to one.
@@ -357,7 +368,7 @@ do -- A call that raises a Lua error ends the purchase; the record is for what w
     H.eq(Calls(), "20", "#130: no call after one that raised an error")
     WoW.itemCounts[17028] = 40
     WoW.dispatch("BAG_UPDATE_DELAYED")
-    H.check(Said("Bought 20 Holy Candles"), "#130: the record is for the 20 asked")
+    H.check(Said("Restock: 20 more Holy Candles in your bags"), "#130: the record is for the 20 asked")
 end
 vendorMax = nil
 

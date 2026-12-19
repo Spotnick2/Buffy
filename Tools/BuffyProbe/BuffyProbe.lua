@@ -16,8 +16,8 @@
 --                         still cancel after both ways out of Options, the picker's own Escape
 --   /fp steps bf casting  the settings pages, step 3 (#116): Casting & Reagents, its choices,
 --                         examples and restocking; the settings put back as they were
---   /fp steps bf restock  what one vendor purchase buys (#130): one pack, the vendor's maximum,
---                         one pack over it, then Buffy's own restock; restocking put back
+--   /fp steps bf restock  vendor purchases (#130). rev 2: several purchases of up to the vendor's
+--                         maximum at once (rev 1 measured one each); restocking put back
 --
 -- Read-only towards Buffy, apart from the /buffy commands a step runs on the owner's click
 -- (help, show, test 5|8|off): the same commands the owner would type. The one exception is
@@ -1322,14 +1322,21 @@ local function newTrial(label, requested)
              money0 = moneyNow(), bagUpdates = 0, pushes = 0, merchantUpdates = 0, errors = {}, calls = "" }
 end
 
--- One BuyMerchantItem call, of `quantity(facts)` items.
+-- BuyMerchantItem calls, one after the other in the same frame: `quantity(facts)` is a number
+-- of items, or a list of them (rev 2: several calls in one visit, as a fixed restock makes).
 local function buyTrial(label, quantity)
     return function()
         local f = type(BuffyProbeDB) == "table" and BuffyProbeDB.restockFacts
         if type(f) ~= "table" then return false, "no vendor reading: go back to it" end
         if not merchantOpen then return false, "the vendor isn't open" end
-        local n = quantity(f)
-        if not n or n < 1 then return false, "no quantity to buy" end
+        local q = quantity(f)
+        local list = type(q) == "table" and q or { q }
+        local n = 0
+        for _, each in ipairs(list) do
+            if type(each) ~= "number" or each < 1 then return false, "no quantity to buy" end
+            n = n + each
+        end
+        if n < 1 then return false, "no quantity to buy" end
         local why, room, money, stock = buyBlockers(f, n)
         if #why > 0 then
             rtrial = nil
@@ -1338,9 +1345,13 @@ local function buyTrial(label, quantity)
         rtrial = newTrial(label, n)
         rtrial.room, rtrial.stock = room, stock
         rtrial.t0 = GetTime()
-        local ok, err = Probe:Try("BuyMerchantItem " .. n, rawget(_G, "BuyMerchantItem"), f.index, n)
-        rtrial.callOK = ok
-        return ok, label, n, err
+        local allOK, errs = true, {}
+        for _, each in ipairs(list) do
+            local ok, err = Probe:Try("BuyMerchantItem " .. each, rawget(_G, "BuyMerchantItem"), f.index, each)
+            if not ok then allOK = false; errs[#errs + 1] = tostring(err) end
+        end
+        rtrial.callOK = allOK
+        return allOK, label, table.concat(list, " + ") .. " = " .. n, #errs > 0 and table.concat(errs, "; ") or nil
     end
 end
 
@@ -1366,13 +1377,16 @@ local function trialWait()
 end
 
 -- Buffy's own restock: a target of the current count plus twice the vendor's maximum and a
--- pack (at most 200, the slider's top), the box on, then the vendor opened again.
+-- pack (at most 200, the slider's top), the box on. Armed with the vendor open, so the item at
+-- the index, room, money and stock are this vendor's (Codex P2 on #136: a closed vendor has no
+-- listing); then the vendor is closed and opened again, and Buffy buys as it opens.
 local function armBuffyRestock()
     local B = buffy()
     local r = restockOf(B)
     local f = type(BuffyProbeDB) == "table" and BuffyProbeDB.restockFacts
     if not (r and type(f) == "table" and f.maxStack) then return false, "no vendor reading" end
     if type(BuffyProbeDB.restockStart) ~= "table" then return false, "the start wasn't noted" end
+    if not merchantOpen then return false, "open the vendor first: its listing is read while it's open" end
     local count = itemCount(f.itemID) or 0
     local target = math.min(200, count + 2 * f.maxStack + f.pack)
     if target - count <= f.maxStack then
@@ -1466,13 +1480,18 @@ local function hookBuys()
 end
 hookBuys()
 
+-- rev 1 (run #892, ACCEPTANCE): one call of 1 or of the maximum (20) delivers in full; one
+-- call over the maximum buys nothing ("Internal Bag Error"), Buffy's own restock of 41 too.
+-- rev 2: several calls of up to the maximum, one after the other in the same frame, which is
+-- what a restock fixed to stay under the maximum would make. Buffy's own restock comes back
+-- in a later revision, to check that fix.
 Probe:Steps("restock", {
-    rev = 1,
-    title = "Restocking: what one vendor purchase buys (#130)",
+    rev = 2,
+    title = "Restocking: several vendor purchases at once (#130)",
     { text = "Out of combat, on a Priest, Mage or Druid that knows its group buff, next to a vendor that "
-          .. "sells its reagent. Don't open the vendor yet. This buys reagents: about two of the vendor's "
-          .. "full purchases plus a little, then Buffy's own restock of about the same. Press the button to "
-          .. "turn Buffy's restocking off for the test; it's put back at the end.", button = "Turn restocking off",
+          .. "sells its reagent. Don't open the vendor yet. This buys reagents: twice the vendor's full "
+          .. "purchase plus one. Press the button to turn Buffy's restocking off for the test; it's put back "
+          .. "at the end.", button = "Turn restocking off",
       run = restockOff,
       check = function()
           local B = buffy(); local r = restockOf(B)
@@ -1482,30 +1501,18 @@ Probe:Steps("restock", {
     { text = "Reading the reagent on this vendor: its price, pack, the vendor's maximum per purchase, your "
           .. "count and bag room. Check the cost in the panel before going on.", auto = true,
       run = readVendor, check = readVendor },
-    -- Each purchase checks first that the item at the index is still the reagent, and that bag
+    -- The purchase checks first that the item at the index is still the reagent, and that bag
     -- room, money and stock allow all of it; if not, it buys nothing and says why (Retry after
     -- making room). Its wait is passed over when nothing was bought.
-    { text = "Buy one pack.", button = "Buy one pack",
-      run = buyTrial("one pack", function(f) return f.pack end), check = watching("one pack") },
-    { text = "Waiting for it to arrive.", timeout = 30, wait = trialWait, when = watching("one pack") },
-    { text = "Buy exactly the vendor's maximum in one purchase.", button = "Buy the maximum",
-      run = buyTrial("the maximum", function(f) return f.maxStack end), check = watching("the maximum") },
-    { text = "Waiting for it to arrive.", timeout = 30, wait = trialWait, when = watching("the maximum") },
-    { text = "Buy one pack more than the vendor's maximum in one purchase.", button = "Buy the maximum and a pack",
-      run = buyTrial("one pack over", function(f) return f.maxStack and f.maxStack + f.pack end),
-      check = watching("one pack over") },
-    { text = "Waiting for it to arrive (or not).", timeout = 30, wait = trialWait, screenshot = "one pack over",
-      when = watching("one pack over") },
-    { text = "Did the game show an error message (red text at the top of the screen) for that last purchase?",
+    { text = "Buy three purchases at once: the vendor's maximum, the maximum again, then one pack.",
+      button = "Buy max + max + pack",
+      run = buyTrial("several", function(f) return f.maxStack and { f.maxStack, f.maxStack, f.pack } end),
+      check = watching("several") },
+    { text = "Waiting for them to arrive.", timeout = 30, wait = trialWait, screenshot = "several purchases",
+      when = watching("several") },
+    { text = "Did the game show an error message (red text at the top of the screen) for those purchases?",
       ask = true },
-    { text = "Now Buffy's own restock. Close the vendor.", event = "MERCHANT_CLOSED" },
-    { text = "Set Buffy's target above your count by more than the vendor's maximum, and turn restocking on.",
-      button = "Set the target", run = armBuffyRestock, check = watching("Buffy's restock") },
-    { text = "Open the vendor again. Buffy buys as you open it.", event = "MERCHANT_SHOW" },
-    { text = "Waiting for Buffy's purchase to arrive.", timeout = 60, wait = buffyRestockWait,
-      screenshot = "Buffy's restock", when = watching("Buffy's restock"), check = buffyOverMax },
-    { text = "Did Buffy say \"Bought ...\" in chat exactly once?", ask = true },
-    { text = "Put your restocking setting and target back as they were.", button = "Put them back",
+    { text = "Put your restocking setting back as it was.", button = "Put it back",
       run = putRestockBack, check = finishRestore },
 })
 

@@ -394,12 +394,17 @@ stock was unlimited.
 | one over the maximum | 21 | **0** | 0 | none; `UI_ERROR_MESSAGE` "Internal Bag Error" |
 | Buffy's own restock (shortfall 41) | 41 | **0** | 0 | none; "Internal Bag Error". Buffy said nothing |
 
-- **A call for more than the vendor's maximum buys nothing.** The client refuses it with "Internal
-  Bag Error", and no money is taken. Buffy buys a reagent's whole shortfall in one call, so **every
-  restock with a shortfall over 20 bought nothing**, silently. That's any target more than 20
-  above the count, for example the default target of 80 with fewer than 60 in the bags. It has
-  been like this since restocking shipped in v1.0.0. #135's report only says what arrived, so it
-  stays quiet then too.
+- **On this vendor, a call for more than the maximum bought nothing.** The client refused 21 and 41
+  with "Internal Bag Error", and took no money. It accepted 1 and 20.
+- **What Buffy sends:** one call per reagent, of its shortfall trimmed to bag room, money and stock
+  (`Buffy.lua`, `B.RestockReagents`). So **a restock whose trimmed request is over the vendor's
+  maximum buys nothing**, silently. With room and money that's a target more than 20 above the
+  count, for example the default 80 with fewer than 60 in the bags. A shortfall of 41 trimmed to
+  room for 20 sends 20, which this vendor accepted.
+  - It has been this way since restocking shipped in v1.0.0.
+  - #135's report only says what arrived, so it stays quiet then too.
+  - Measured on one vendor and reagent (Sacred Candles, maximum 20); the rule is the client's, and
+    other vendors are assumed to follow it.
 - A call up to the maximum delivers in full within a second, with one item push.
 - Not measured: several calls of up to the maximum in one visit (for 41: 20, 20, 1).
 - The probe's last step recorded a FAIL ("the start wasn't noted"). That was Codex's third P2 on

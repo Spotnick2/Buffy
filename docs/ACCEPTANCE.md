@@ -284,6 +284,23 @@ the one before.
 
 
 
+## The game's Escape after Buffy's settings (#121), 2026-12-18
+
+BuffyProbe `escape` rev 1, runs #828 to #831, client 1.60.1 build 71542, a Priest, on PR #122
+merged with #120 and LibGroupBuffs PR #134 (0dc91c4). **All 8 questions yes**, and Bugsy (this
+account's file, written at the run's last reload) has **no problem seen since the run began**:
+no forbidden or blocked action named Buffy, against three of each in sessions 873 and 875
+before the fix.
+- After visiting the class buffs page and closing Options with Close, Escape stopped a cast and
+  cleared the target.
+- The search box's Escape closed only the list, with Options still open, and the tick was
+  discarded. A bare Escape with the list open closed Options, and that tick was discarded too.
+- After a Save and Options' Close (the path through `ExitWithCommit` and `ToggleGameMenu` that
+  failed before), Escape still stopped a cast, and the saved change was there.
+- In a session where the page was first built in combat: it showed normally, Cancel and the
+  search box's Escape closed the list with no error, and after closing Options, Escape still
+  stopped a cast in combat.
+
 ## Instance IDs (#87), 2026-12-10
 
 "In selected instances" matches by map ID, the 8th value of `GetInstanceInfo()`, from

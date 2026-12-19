@@ -55,7 +55,8 @@ H.eq(#WoW.purchases, 0, "unreadable Gift rank buys nothing")
 
 B = H.load("DRUID")
 B.SetConfig("autoBuyGift", true)
-WoW.Know(21849, "Gift of the Wild", "Rank 2")
+WoW.Know(21849, "Gift of the Wild", "Rank 1")
+WoW.Know(21850, "Gift of the Wild", "Rank 2")   -- each rank its own spell (measured)
 WoW.dispatch("SPELLS_CHANGED")
 shop(17021)
 WoW.money = 100000
@@ -134,6 +135,27 @@ WoW.itemCounts[17021] = 30
 WoW.dispatch("MERCHANT_SHOW")
 H.eq(Total(17021), 50, "Druid: a rank read as 1 still buys Wild Berries")
 
+-- A "Rank 1" entry beside an empty one reads 1, "read" in r49 (it checks the number first),
+-- yet rank 2 may be the empty one: the highest rank known by ID decides (Codex P2 on #146).
+local function giftCase(entries, label, want)
+    B = H.load("DRUID")
+    WoW.merchantItems = {
+        { itemID = 17021, price = 100, numAvailable = -1, stackCount = 1, isPurchasable = true },
+        { itemID = 17026, price = 100, numAvailable = -1, stackCount = 1, isPurchasable = true },
+    }
+    WoW.money = 100000
+    for _, e in ipairs(entries) do WoW.Know(e[1], "Gift of the Wild", e[2]) end
+    WoW.dispatch("SPELLS_CHANGED")
+    B.SetConfig("autoBuyGift", true)
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(Total(17021) .. "," .. Total(17026), want, "Druid: " .. label)
+end
+giftCase({ { 21849, "Rank 1" }, { 21850, "" } }, "Rank 1, then an empty rank 2: nothing bought", "0,0")
+giftCase({ { 21850, "" }, { 21849, "Rank 1" } }, "an empty rank 2, then Rank 1: nothing bought", "0,0")
+giftCase({ { 21849, "Rank 2" } }, "text says rank 2, only rank 1 known by ID: nothing bought", "0,0")
+giftCase({ { 21849, "Rank 1" }, { 21850, "Rank 2" } }, "both ranks read: Thornroot", "0,80")
+giftCase({ { 21849, "Rank 1" } }, "rank 1 read and known by ID: Berries", "80,0")
+
 -- The Priest: an unconfirmed Fortitude rank buys no Holy Candles, and Sacred Candles still
 -- come from Spirit or Shadow Protection, which use them at every rank.
 local function candleShop()
@@ -169,5 +191,27 @@ WoW.dispatch("SPELLS_CHANGED")
 B.SetConfig("autoBuyCandles", true)
 WoW.dispatch("MERCHANT_SHOW")
 H.check(Total(17028) > 0, "Priest: a Fortitude rank read as 1 still buys Holy Candles")
+for _, case in ipairs({
+    { { 21562, "Rank 1" }, { 21564, "" }, label = "Rank 1, then an empty rank 2" },
+    { { 21564, "" }, { 21562, "Rank 1" }, label = "an empty rank 2, then Rank 1" },
+}) do
+    B = H.load("PRIEST")
+    candleShop()
+    WoW.money = 100000
+    for _, e in ipairs(case) do WoW.Know(e[1], "Prayer of Fortitude", e[2]) end
+    WoW.dispatch("SPELLS_CHANGED")
+    B.SetConfig("autoBuyCandles", true)
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(Total(17028) .. "," .. Total(17029), "0,0", "Priest: " .. case.label .. ": no candle bought for Fortitude")
+end
+B = H.load("PRIEST")
+candleShop()
+WoW.money = 100000
+WoW.Know(21562, "Prayer of Fortitude", "Rank 1")
+WoW.Know(21564, "Prayer of Fortitude", "Rank 2")
+WoW.dispatch("SPELLS_CHANGED")
+B.SetConfig("autoBuyCandles", true)
+WoW.dispatch("MERCHANT_SHOW")
+H.eq(Total(17028) .. "," .. tostring(Total(17029) > 0), "0,true", "Priest: both ranks read: Sacred Candles only")
 
 H.done("merchant classes")

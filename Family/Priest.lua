@@ -202,15 +202,28 @@ F.recipes.PRIEST = function(host)
         return API.GetSpellRank(fort.grp)
     end
 
-    -- The candles the group Prayers spend. forPurchase (the restock): Fortitude's rank
-    -- picks a candle only when it was read out of the spellbook. "unranked" answers 1 for a
-    -- Prayer with no rank text, which can't be told from a rank 2 whose text was empty, and
-    -- Holy Candles bought for it would be gold spent on the wrong candle (Codex P2 on Wildly
-    -- #103). The footer spends nothing and keeps the 1.
+    -- Prayer of Fortitude's raid rank IDs, lowest first (SpellName and Spell, build 71542;
+    -- 450086, also "Prayer of Fortitude", is a party-only spell). Each rank is its own spell,
+    -- and a lower rank stays known after a higher one is learned (measured,
+    -- PORTING-TBC-TO-FOREVER.md "Spell ranks").
+    local FORT_RANK_IDS = { 21562, 21564 }
+
+    -- The candles the group Prayers spend. forPurchase (the restock): Fortitude's rank picks
+    -- a candle only when the spellbook's text read it ("read") and the highest rank known by
+    -- ID is that same rank. "unranked" answers 1 for a Prayer with no rank text, and a
+    -- "Rank 1" entry beside an empty one reads 1 too (r49 checks the number first): either
+    -- could be a rank 2, and Holy Candles bought for it are gold spent on the wrong candle
+    -- (Codex P2s on Wildly #103 and Buffy #146). The footer spends nothing and keeps the read.
     local function CandleItems(forPurchase)
         local items = {}
         local fortRank, how = GetPrayerRank()
-        if forPurchase == true and how ~= "read" then fortRank = nil end
+        if forPurchase == true then
+            local byID = 0
+            for r, id in ipairs(FORT_RANK_IDS) do
+                if KnowsSpell(id) then byID = r end
+            end
+            if how ~= "read" or fortRank ~= byID then fortRank = nil end
+        end
         local trackFort = host.IsBuffEnabled("fort")
         if trackFort and fortRank == 1 then items[#items + 1] = HOLY_CANDLE_ID end
         -- Only Fortitude's rank picks the candle (rank 1 Holy, rank 2 Sacred). Spirit

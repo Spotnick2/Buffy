@@ -97,7 +97,8 @@ H.eq(#WoW.purchases, 0, "wrong vendor is ignored")
 
 B = H.load("PRIEST")
 B.SetConfig("autoBuyCandles", true)
-WoW.Know(21562, "Prayer of Fortitude", "Rank 2")
+WoW.Know(21562, "Prayer of Fortitude", "Rank 1")
+WoW.Know(21564, "Prayer of Fortitude", "Rank 2")   -- each rank its own spell (measured)
 H.eq(B.class.candleItems()[1], 17029, "Fortitude rank 2 needs Sacred Candle")
 shop(17028, 100, -1, 1)
 WoW.money = 100000

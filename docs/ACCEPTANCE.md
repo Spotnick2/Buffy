@@ -365,6 +365,20 @@ the 3 checks passed**, and Bugsy has no problem since the run began.
   Druid (their wording is tested offline), and rev 2's restore across a `/reload` (Codex on
   #125, tested offline).
 
+## The group minimum on LibGroupBuffs r48 (LibGroupBuffs #138), 2026-12-19
+
+On Forever a group spell reads no range to a unit (`IsSpellInRange` nil beside the single form's
+true, LibGroupBuffs run #862), so r45 to r47 counted nobody toward the minimum. r48 reads a
+raid-wide group form's reach from its single form (30 yd). Client 1.60.1 build 71542, Buffy main
+ebbbc5c with LibGroupBuffs d707643 (the code tagged r48, bfee100), deployed by the LibGroupBuffs
+session.
+- **Passed, by the owner's word** (relayed by the LibGroupBuffs session): Group buff at a set
+  minimum, at 1, with a member missing the buff, cast the group buff. Bugsy has no Buffy problem
+  in either account's last four sessions (read by this session).
+- **Not checked in game:** Arcane Brilliance and Gift of the Wild (the same table targets, so
+  predicted), the refresh and the Shadow Protection upgrade with Skip on, a full raid, and a
+  member between 30 and 40 yards (not counted).
+
 ## Instance IDs (#87), 2026-12-10
 
 "In selected instances" matches by map ID, the 8th value of `GetInstanceInfo()`, from

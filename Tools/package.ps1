@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 if (-not $Destination) { $Destination = Join-Path $repo '.work\package' }
-if (-not $Library) { $Library = Join-Path (Split-Path -Parent $repo) 'LibGroupBuffs' }
+if (-not $Library) { $Library = if ($env:LIBGROUPBUFFS) { $env:LIBGROUPBUFFS } else { Join-Path (Split-Path -Parent $repo) 'LibGroupBuffs' } }
 if (-not $LibGlass) { $LibGlass = if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path (Split-Path -Parent $repo) 'LibGlass' } }
 $Library = (Resolve-Path -LiteralPath $Library).Path
 $LibGlass = (Resolve-Path -LiteralPath $LibGlass).Path

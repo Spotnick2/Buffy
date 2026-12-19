@@ -154,7 +154,11 @@ README.curseforge.md changed, since the owner pastes it into CurseForge and Wago
 
 Remote creation, PRs, release tags, publishing, and game-folder deployment are separate actions.
 Do not deploy just to validate packaging; use a staging folder. Preserve original sibling work.
-Tools/deploy.ps1 targets the live `_forever_` client; pass `-AddOnsPath` for `_classic_beta_`.
+Tools/deploy.ps1 targets the live `_forever_` client; pass `-AddOnsPath` for another folder. It deploys
+the libraries at their `.pkgmeta` pins by default (#83): `Use-LibAt.ps1 -Pin -KeepSet -PassThru`
+returns clean cached copies and prints their commits, a pin it can't resolve stops the deploy, a
+`$env:LIBGROUPBUFFS`/`$env:LIBGLASS` already set is kept, and `-Library`/`-LibGlass` win. Only
+`-SiblingLibs` deploys the sibling checkouts as they are, to try local library work.
 `-Probe` also deploys ForeverProbe and BuffyProbe (`/fp bf`), through ForeverProbe's own
 `Tools/deploy.ps1 -Module Tools/BuffyProbe` (it checks the module, stamps its TOC with the commit
 and lints its globals). It runs after Buffy's package is built and before Buffy is copied, so a

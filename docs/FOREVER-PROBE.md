@@ -8,7 +8,7 @@ Nothing is pasted back. The client's own measurements live in Priestly's `docs/F
 ## Running it
 
 ```powershell
-pwsh Tools/deploy.ps1 -Library .work/LibGroupBuffs-r34 -LibGlass .work/LibGlass-r13 -Probe
+pwsh Tools/deploy.ps1 -Probe   # Buffy and its libraries at the .pkgmeta pins (#83), plus the probe
 ```
 
 Then, in game, `/reload` and `/fp steps bf pin`. `/fp bf state` and `/fp bf spells` are the two

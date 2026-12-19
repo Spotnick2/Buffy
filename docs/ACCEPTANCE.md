@@ -420,7 +420,7 @@ stock was unlimited.
   - Buffy said "Bought 41 Sacred Candles." once; the owner confirmed it, and no error message.
   - The setting and target were put back (restocking off, target 40), and the check passed.
     Bugsy had nothing from Buffy or the probe.
-- The probe's last step recorded a FAIL ("the start wasn't noted"). That was Codex's third P2 on
+- In run #892, the probe's last step recorded a FAIL ("the start wasn't noted"). That was Codex's third P2 on
   #136, fixed after this run. The setting was put back (restocking off, target 40), as
   BuffyAccountDB shows.
 

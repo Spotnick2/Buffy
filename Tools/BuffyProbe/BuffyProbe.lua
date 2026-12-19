@@ -1398,6 +1398,9 @@ local function armBuffyRestock()
     B.SetConfig(r.enabledKey, true)
     rtrial = newTrial("Buffy's restock", 0)
     rtrial.buffy, rtrial.room, rtrial.stock = true, room, stock
+    -- A new trial starts with no result: an earlier run's totals must never pass this one's
+    -- check, Done on an unsettled wait included (Codex P2 on #138).
+    BuffyProbeDB.restockBuffy, BuffyProbeDB.restockSaid = nil, nil
     saidByBuffy = {}
     if not sayHooked and type(B.Say) == "function" then
         sayHooked = true

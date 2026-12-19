@@ -627,6 +627,14 @@ do
         "restock: the detail: " .. tostring(resB.checkDetail))
     H.check(tostring(BuffyProbeDB.restockSaid):find("Bought 41 Sacred Candles", 1, true) ~= nil,
         "restock: Buffy's message: " .. tostring(BuffyProbeDB.restockSaid))
+    -- A second trial on the same vendor: arming clears the first's result, so Done on its
+    -- unsettled wait fails, even though the first passed (Codex P2 on #138).
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq((T.armBuffyRestock()), true, "restock: a second trial armed")
+    H.eq(BuffyProbeDB.restockBuffy, nil, "restock: the first trial's result is cleared")
+    local okDone, detailDone = steps[iArm + 3].check()
+    H.eq(okDone, false, "restock: Done before Buffy bought anything doesn't pass: " .. tostring(detailDone))
+    WoW.dispatch("MERCHANT_CLOSED")
     -- A call over the maximum fails the check.
     BuffyProbeDB.restockBuffy = { asked = 41, largest = 41, calls = 1, gained = 0 }
     H.eq((T.buffySplitOK()), false, "restock: one call of 41 fails the check")

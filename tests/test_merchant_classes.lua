@@ -105,4 +105,69 @@ shop(17056)
 WoW.dispatch("MERCHANT_SHOW")
 H.eq(#WoW.purchases, 0, "Mage ignores unrelated vendor items")
 
+-- A rank that wasn't read out of the spellbook buys nothing (Codex P2 on Wildly #103).
+-- API.GetSpellRank answers 1, "unranked" for an empty rank text, which can't be told from a
+-- rank 2 whose text was empty: Wild Berries bought then could be gold spent on the wrong
+-- reagent. The footer spends nothing and still shows the rank-1 reagent.
+for _, case in ipairs({ { sub = "", what = "an empty rank text" }, { sub = "Rang ?", what = "an unreadable rank text" } }) do
+    B = H.load("DRUID")
+    shop(17021)
+    WoW.money = 100000
+    WoW.Know(21849, "Gift of the Wild", case.sub)
+    WoW.dispatch("SPELLS_CHANGED")
+    B.SetConfig("autoBuyGift", true)
+    WoW.itemCounts[17021] = 30
+    WoW.dispatch("MERCHANT_SHOW")
+    H.eq(Total(), 0, "Druid: " .. case.what .. " buys no Gift reagent")
+    if case.sub == "" then
+        local footer = B.class.footerItems()
+        H.eq(footer[1] and footer[1].itemID, 17021, "Druid: the footer still shows Wild Berries for an empty rank text")
+    end
+end
+B = H.load("DRUID")
+shop(17021)
+WoW.money = 100000
+WoW.Know(21849, "Gift of the Wild", "Rank 1")
+WoW.dispatch("SPELLS_CHANGED")
+B.SetConfig("autoBuyGift", true)
+WoW.itemCounts[17021] = 30
+WoW.dispatch("MERCHANT_SHOW")
+H.eq(Total(17021), 50, "Druid: a rank read as 1 still buys Wild Berries")
+
+-- The Priest: an unconfirmed Fortitude rank buys no Holy Candles, and Sacred Candles still
+-- come from Spirit or Shadow Protection, which use them at every rank.
+local function candleShop()
+    WoW.merchantItems = {
+        { itemID = 17028, price = 100, numAvailable = -1, stackCount = 1, isPurchasable = true },
+        { itemID = 17029, price = 100, numAvailable = -1, stackCount = 1, isPurchasable = true },
+    }
+end
+B = H.load("PRIEST")
+candleShop()
+WoW.money = 100000
+WoW.Know(21562, "Prayer of Fortitude", "")
+WoW.dispatch("SPELLS_CHANGED")
+B.SetConfig("autoBuyCandles", true)
+WoW.dispatch("MERCHANT_SHOW")
+H.eq(Total(17028), 0, "Priest: an empty Fortitude rank text buys no Holy Candles")
+H.eq(B.class.candleItems()[1], 17028, "Priest: the footer still shows Holy Candles for it")
+B = H.load("PRIEST")
+candleShop()
+WoW.money = 100000
+WoW.Know(21562, "Prayer of Fortitude", "")
+WoW.Know(27681, "Prayer of Spirit", "Rank 1")
+WoW.dispatch("SPELLS_CHANGED")
+B.SetConfig("autoBuyCandles", true)
+WoW.dispatch("MERCHANT_SHOW")
+H.eq(Total(17028), 0, "Priest: still no Holy Candles with Spirit known")
+H.check(Total(17029) > 0, "Priest: Sacred Candles for Spirit, whatever Fortitude's rank")
+B = H.load("PRIEST")
+candleShop()
+WoW.money = 100000
+WoW.Know(21562, "Prayer of Fortitude", "Rank 1")
+WoW.dispatch("SPELLS_CHANGED")
+B.SetConfig("autoBuyCandles", true)
+WoW.dispatch("MERCHANT_SHOW")
+H.check(Total(17028) > 0, "Priest: a Fortitude rank read as 1 still buys Holy Candles")
+
 H.done("merchant classes")

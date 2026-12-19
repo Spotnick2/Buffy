@@ -187,15 +187,20 @@ F.recipes.DRUID = function(host)
         [2] = 17026,   -- Wild Thornroot
     }
 
+    -- The Gift's rank, and how it was known (LibGroupBuffs' API.GetSpellRank: "read",
+    -- "unranked", "unreadable" or "absent"). Only a purchase needs a rank read out of the
+    -- spellbook: "unranked" answers 1 for a spell with no rank text, which can't be told from
+    -- a rank 2 whose text was empty, and buying the wrong reagent spends gold (Codex P2 on
+    -- Wildly #103). The footer and the settings examples spend nothing and keep the 1.
     local function FindGiftRank()
-        if not MARK.hasGroup then return 0 end
-        return (API.GetSpellRank(MARK.grp))
+        if not MARK.hasGroup then return 0, "absent" end
+        return API.GetSpellRank(MARK.grp)
     end
 
     local function GetGiftRank() return g_GiftRank or 0 end
 
     RefreshDerived = function()
-        g_GiftRank = FindGiftRank()
+        g_GiftRank = (FindGiftRank())
         g_SpecIcon = FindSpecIcon()
     end
 
@@ -223,7 +228,9 @@ F.recipes.DRUID = function(host)
         label = "Buy Gift of the Wild reagents at vendors", targetLabel = "Gift reagent target",
         items = function()
             if not host.IsBuffEnabled("mark") or not MARK.hasGroup then return {} end
-            local itemID = GIFT_REAGENTS[FindGiftRank()]
+            local rank, how = FindGiftRank()
+            if how ~= "read" then return {} end
+            local itemID = GIFT_REAGENTS[rank]
             return itemID and { itemID } or {}
         end,
         names = { [17021] = "Wild Berries", [17026] = "Wild Thornroot" },
@@ -231,7 +238,7 @@ F.recipes.DRUID = function(host)
     -- The reagent a group cast spends, for a host's settings (Buffy's Casting & Reagents
     -- examples): by the Gift's rank, read now, else said generically.
     C.groupReagent = function()
-        local itemID = GIFT_REAGENTS[FindGiftRank()]
+        local itemID = GIFT_REAGENTS[(FindGiftRank())]
         if itemID then return { name = C.restock.names[itemID], icon = ItemIcon(itemID) } end
         return { name = (MARK.grp or "Gift of the Wild") .. "'s reagent", icon = ItemIcon(nil) }
     end

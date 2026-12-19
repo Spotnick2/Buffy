@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: vendor restocking no longer buys a rank-dependent reagent (Wild Berries, Holy Candles)
+  when the game shows no rank for Gift of the Wild or Prayer of Fortitude. The footer still
+  shows it. Buying it then could spend gold on the wrong reagent (#130).
 - Fixed: vendor restocking could buy two reagents (Holy and Sacred Candles) for the same empty bag
   slot, and then one of them didn't fit. Each empty slot is now counted once across both (#130).
 - Fixed: vendor restocking no longer raises a Lua error when the game hides your gold. It buys

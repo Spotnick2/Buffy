@@ -261,6 +261,23 @@ do
     H.eq(B.ui.main:GetFrameStrata(), "DIALOG", "Show 8 groups above the panel too")
     off:GetScript("OnClick")(off)
     H.eq(B.previewActive, nil, "ended again")
+    -- A preview started or ended elsewhere reaches the buttons (Codex P2 on #120).
+    SlashCmdList.BUFFY("test 8")
+    H.eq(B.previewActive, true, "/buffy test 8 with the overview open")
+    H.eq(off:IsEnabled(), true, "End test window follows it")
+    SlashCmdList.BUFFY("test off")
+    H.eq(B.previewActive, nil, "/buffy test off")
+    H.eq(off:IsEnabled(), false, "greys End test window")
+    show5:GetScript("OnClick")(show5)
+    WoW.combat = true
+    WoW.dispatch("PLAYER_REGEN_DISABLED")
+    SlashCmdList.BUFFY("test off")
+    H.eq(B.previewActive, true, "in combat, the end waits for combat's end")
+    H.eq(off:IsEnabled(), true, "End stays on while it waits")
+    WoW.combat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    H.eq(B.previewActive, nil, "it ends with combat")
+    H.eq(off:IsEnabled(), false, "and End greys then")
 end
 
 -- ─── A standalone's host, on the same Family/ files ─────────────────────────

@@ -98,6 +98,9 @@ function O.BuildOverviewPage()
                 end
             end
         end
+        -- A preview started or ended anywhere else (/buffy test, an end deferred to combat's end)
+        -- reaches the buttons too (Codex P2 on #120); a hidden page refreshes when it shows.
+        B.OnPreviewChanged = function() if page:IsVisible() then page.UpdateTest() end end
         local events = CreateFrame("Frame", nil, page)
         B.RegisterEvents(events, "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED")
         events:SetScript("OnEvent", function() if page:IsVisible() then page.UpdateTest() end end)

@@ -997,10 +997,11 @@ local function castingRestored()
 end
 
 Probe:Steps("casting", {
-    rev = 2,                                   -- 2: the start kept across /reload; Done checks it (Codex on #125)
+    rev = 3,                                   -- 2: the start kept across /reload; Done checks it (Codex on #125)
+                                               -- 3: each yes/no step ends on its question
     title = "Buffy's settings pages, step 3: Casting & Reagents (#116)",
-    { text = "Out of combat, on a Priest, Mage or Druid. Open Esc > Options > AddOns > Buffy. Is there a "
-          .. "page \"Casting & Reagents\" between your class's buffs page and Window? Click it.",
+    { text = "Out of combat, on a Priest, Mage or Druid. Open Esc > Options > AddOns > Buffy and click "
+          .. "\"Casting & Reagents\". Is it listed between your class's buffs page and Window?",
       ask = true, check = noteCastingStart, screenshot = "casting page" },
     { text = "Left: \"Left-click in a group\", three choices with a line each naming your reagent (a "
           .. "candle, Arcane Powder or a Gift reagent), one chosen. Right: \"Example clicks\", your buff "
@@ -1023,8 +1024,8 @@ Probe:Steps("casting", {
     { text = "Choose \"Prefer the group buff\" and tick \"Skip unnecessary group recasts\". Does \"When "
           .. "nobody needs it - nothing to cast\" appear in the examples? Hover Skip: does its tooltip "
           .. "explain it?", ask = true },
-    { text = "Under Vendor restocking, tick the buy box. Does the target appear at once? Untick it: does "
-          .. "it go away? (Nothing is bought here; buying only happens when you open a vendor.)",
+    { text = "Nothing is bought here: buying only happens when you open a vendor. Under Vendor "
+          .. "restocking, tick the buy box. Does the target appear at once? Untick it: does it go away?",
       ask = true, screenshot = "restocking" },
     { text = "Optional, skip unless you're in a group with someone who can take your group buff, and you "
           .. "know the group spell: on this page choose \"Prefer the group buff\", close Options and "
@@ -1080,8 +1081,10 @@ local function watchPickerInCombat(phase, settingsOpen)
 end
 
 Probe:Steps("escape", {
-    rev = 2,                                   -- 2: undo only the trial's tick; the list kept for the
+    rev = 3,                                   -- 2: undo only the trial's tick; the list kept for the
                                                -- combat phase, its actions seen in combat (Codex on #122)
+                                               -- 3: the question apart from the undo; the setting to put
+                                               -- back said plainly (the owner's run #850)
     title = "Escape after Buffy's settings (#121)",
     { text = "A Priest or a Mage, out of combat. This run starts from a fresh session: press Reload now.",
       reload = true },
@@ -1091,7 +1094,8 @@ Probe:Steps("escape", {
           .. "Did the cast stop?", ask = true },
     { text = "Target someone (yourself is fine), close every window, then press Escape. Did your target "
           .. "clear?", ask = true },
-    { text = "Open your class's buffs page again. Note a buff's \"Appears\" setting, then set it to "
+    { text = "Open your class's buffs page again. Note how a buff's \"Appears\" was before you began "
+          .. "testing (Shadow Protection's default is \"When detected on a group member\"), then set it to "
           .. "\"In selected instances\" and press Edit instances. Tick or untick one instance, click in "
           .. "the list's search box and press Escape. Did only the list close, with Options still "
           .. "open?", ask = true },
@@ -1104,9 +1108,10 @@ Probe:Steps("escape", {
     { text = "Start a spell with a cast time and press Escape during the cast. Did the cast stop?",
       ask = true, screenshot = "after both exits" },
     { text = "Open your class's buffs page: does the buff show your saved change (the instance count "
-          .. "moved by one)? Then undo only that: Edit instances, tick or untick the instance you noted "
-          .. "back, and Save. Leave \"Appears\" on \"In selected instances\" for now. Close Options.",
-      ask = true },
+          .. "moved by one)?", ask = true },
+    { text = "Undo only that change: Edit instances, tick or untick the instance you noted back, and "
+          .. "Save. Leave \"Appears\" on \"In selected instances\" for now. Close Options, then press "
+          .. "Next." },
     { text = "Now a session where the page is first built in combat: press Reload now.", reload = true },
     { text = "Without opening Options, enter combat (a training dummy or a mob).", timeout = 600,
       wait = function() if combatState() then return true end; return false, "not in combat yet" end },
@@ -1124,8 +1129,9 @@ Probe:Steps("escape", {
       check = function() return combatState(), combatState() and "in combat" or "out of combat" end },
     { text = "Leave combat.", timeout = 600,
       wait = function() if not combatState() then return true end; return false, "still in combat" end },
-    { text = "Put the buff's \"Appears\" back to what you noted at the start, and close Options. Then "
-          .. "press Next." },
+    { text = "Out of combat: set the buff's \"Appears\" back to how it was before you began testing, "
+          .. "the setting you noted at the start (Shadow Protection's default is \"When detected on a "
+          .. "group member\"), and close Options. Then press Next." },
     { text = "Type /reload (or press Reload now) to save the results.", reload = true },
 })
 

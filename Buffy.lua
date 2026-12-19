@@ -378,7 +378,7 @@ SlashCmdList.BUFFY = function(message)
         B.Say("Last restore: " .. tostring(ui:RestoreInfo().log) .. "; locked: " .. tostring(B.Get("lockFrame")))
     elseif cmd == "help" then
         B.Say("/buffy [toggle||show||hide||config||reset||pos||test||help]")
-        B.Say("Left-click: group buff when learned and your casting settings allow it, otherwise single. Right-click: single buff. Hover: member list.")
+        B.Say("Left-click: group buff when learned and your casting settings allow it, otherwise single. Right-click: single buff. A group buff whose single you haven't learned is cast as the group buff whenever a click casts it, solo too. Hover: member list.")
         B.Say("Timer: green >50%, yellow 10-50%, red <10%.")
         B.Say("? beside the class icon: spell range unknown. ? instead of a timer: buff state unreadable, with no cached reading.")
         local lib, minor = LibStub("LibGroupBuffs-1.0", true)

@@ -379,6 +379,33 @@ session.
   predicted), the refresh and the Shadow Protection upgrade with Skip on, a full raid, and a
   member between 30 and 40 yards (not counted).
 
+## Restocking: what one vendor purchase buys (#130), 2026-12-19
+
+BuffyProbe `restock` rev 1, run #892, client 1.60.1 build 71542, a level 60 Priest (Prayer of
+Fortitude rank 2, so Sacred Candles), Buffy main 03f4687 (#135) with LibGroupBuffs r48. The
+vendor sold Sacred Candles at 810 copper each, in packs of 1. `GetMerchantItemMaxStack` returned
+20, and `GetItemMaxStackSizeByID` 20. The probe had 269 in bag room and plenty of money, and the
+stock was unlimited.
+
+| One `BuyMerchantItem` call | Asked | Arrived | Spent | Events |
+|---|---|---|---|---|
+| one pack | 1 | 1, within 1 s | 810 | first `BAG_UPDATE_DELAYED` at 0.27 s, 1 `ITEM_PUSH`, 1 `MERCHANT_UPDATE` |
+| the vendor's maximum | 20 | 20, within 1 s | 16200 | first `BAG_UPDATE_DELAYED` at 0.20 s (2 in all), 1 push, 1 merchant update |
+| one over the maximum | 21 | **0** | 0 | none; `UI_ERROR_MESSAGE` "Internal Bag Error" |
+| Buffy's own restock (shortfall 41) | 41 | **0** | 0 | none; "Internal Bag Error". Buffy said nothing |
+
+- **A call for more than the vendor's maximum buys nothing.** The client refuses it with "Internal
+  Bag Error", and no money is taken. Buffy buys a reagent's whole shortfall in one call, so **every
+  restock with a shortfall over 20 bought nothing**, silently. That's any target more than 20
+  above the count, for example the default target of 80 with fewer than 60 in the bags. It has
+  been like this since restocking shipped in v1.0.0. #135's report only says what arrived, so it
+  stays quiet then too.
+- A call up to the maximum delivers in full within a second, with one item push.
+- Not measured: several calls of up to the maximum in one visit (for 41: 20, 20, 1).
+- The probe's last step recorded a FAIL ("the start wasn't noted"). That was Codex's third P2 on
+  #136, fixed after this run. The setting was put back (restocking off, target 40), as
+  BuffyAccountDB shows.
+
 ## Instance IDs (#87), 2026-12-10
 
 "In selected instances" matches by map ID, the 8th value of `GetInstanceInfo()`, from

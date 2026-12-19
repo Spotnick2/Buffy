@@ -237,20 +237,47 @@ do
     H.check(page:IsVisible() and page.built, "the overview builds")
     H.check(page.scopeText:GetText():find("shared by every", 1, true) ~= nil, "it says where settings are saved")
     H.check(page.lookText:GetText():find("Buffy's own", 1, true) ~= nil, "and the look, not following Glass UI")
-    -- No button opens the test window here: it would open under Options (Codex P2 on #118).
-    H.eq(page.testButtons, nil, "no test window buttons")
-    local said = false
-    local function walk(w)
-        for _, r in ipairs(w._regions or {}) do
-            local t = r._type == "FontString" and r:GetText()
-            if type(t) == "string" and t:find("/buffy test 5", 1, true) and t:find("Close Options first", 1, true) then
-                said = true
-            end
-        end
-        for _, c in ipairs(w._children or {}) do walk(c) end
-    end
-    walk(page)
-    H.check(said, "the overview gives the command, and says to close Options first")
+    -- The test window buttons (LibGroupBuffs r46, #131): a preview shows above the Settings
+    -- panel (HIGH), so it opens in view; ending it puts the window back under the panels.
+    local show5, show8, off = page.testButtons[1], page.testButtons[2], page.testButtons[3]
+    H.eq(off:IsEnabled(), false, "nothing to end yet")
+    show5:GetScript("OnClick")(show5)
+    H.eq(B.previewActive, true, "Show 5 groups starts the test window")
+    H.eq(B.ui:IsPreview(), true, "the library shows its preview")
+    H.eq(B.ui.main:GetFrameStrata(), "DIALOG", "above the Settings panel, not under it")
+    H.eq(off:IsEnabled(), true, "which can be ended here")
+    off:GetScript("OnClick")(off)
+    H.eq(B.previewActive, nil, "and ends")
+    H.eq(B.ui.main:GetFrameStrata(), "LOW", "the window back under bags and panels")
+    WoW.combat = true
+    WoW.dispatch("PLAYER_REGEN_DISABLED")
+    H.eq(show8:IsEnabled(), false, "in combat the test buttons are off")
+    show8:GetScript("OnClick")(show8)
+    H.eq(B.previewActive, nil, "and start nothing")
+    WoW.combat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    H.eq(show8:IsEnabled(), true, "back after combat")
+    show8:GetScript("OnClick")(show8)
+    H.eq(B.ui.main:GetFrameStrata(), "DIALOG", "Show 8 groups above the panel too")
+    off:GetScript("OnClick")(off)
+    H.eq(B.previewActive, nil, "ended again")
+    -- A preview started or ended elsewhere reaches the buttons (Codex P2 on #120).
+    SlashCmdList.BUFFY("test 8")
+    H.eq(B.previewActive, true, "/buffy test 8 with the overview open")
+    H.eq(off:IsEnabled(), true, "End test window follows it")
+    SlashCmdList.BUFFY("test off")
+    H.eq(B.previewActive, nil, "/buffy test off")
+    H.eq(off:IsEnabled(), false, "greys End test window")
+    show5:GetScript("OnClick")(show5)
+    WoW.combat = true
+    WoW.dispatch("PLAYER_REGEN_DISABLED")
+    SlashCmdList.BUFFY("test off")
+    H.eq(B.previewActive, true, "in combat, the end waits for combat's end")
+    H.eq(off:IsEnabled(), true, "End stays on while it waits")
+    WoW.combat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    H.eq(B.previewActive, nil, "it ends with combat")
+    H.eq(off:IsEnabled(), false, "and End greys then")
 end
 
 -- ─── A standalone's host, on the same Family/ files ─────────────────────────

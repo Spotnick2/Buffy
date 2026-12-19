@@ -131,6 +131,13 @@ local function Initialize()
     })
 end
 
+-- Whoever shows the preview's state (the overview's End test window button) hears every real
+-- start and end, from a button, /buffy test, another command or an end deferred to combat's end
+-- (Codex P2 on #120).
+local function PreviewChanged()
+    if B.OnPreviewChanged then B.OnPreviewChanged() end
+end
+
 local function EndPreview()
     if not B.previewActive then return end
     if InCombatLockdown() then
@@ -156,6 +163,7 @@ local function EndPreview()
     B.previewJoinedPending = nil
     B.visibility:RosterChanged()
     B.visibility:ContentChanged()
+    PreviewChanged()
 end
 
 local function StartPreview(groups)
@@ -164,7 +172,11 @@ local function StartPreview(groups)
     B.ui:SetPreview(groups)
     B.ui:Update()
     B.Say("Test mode: " .. groups .. " groups. Use /buffy test off to return to live data.")
+    PreviewChanged()
 end
+-- The settings overview's test window buttons use these, as /buffy test does. Since
+-- LibGroupBuffs r46 (#131) a preview shows above the Settings panel, so they open it in view.
+B.StartPreview, B.EndPreview = StartPreview, EndPreview
 
 function B.RestockReagents()
     local restock = B.class and B.class.restock

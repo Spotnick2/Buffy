@@ -53,12 +53,12 @@ do
     H.check(sheet.petNote:GetText():find("Power Word: Fortitude", 1, true) ~= nil,
         "Priest: the pets note names the buffs pets never take")
     H.check(c.trackPets ~= nil, "Priest: Include eligible pets")
-    H.check(c.buffDuration and c.groupMode and c.groupMinCount and c.autoBuyCandles and c.candleTarget,
-        "Priest: Buffy's casting and restock rows under the sheet until step 3")
-    H.eq(c.groupMinCount:GetParent():IsShown(), B.Get("groupMode") == "min", "Priest: the member count follows the mode")
-    H.check(H.pick(c.groupMode, "Only when enough members need them"), "Priest: pick min")
-    H.eq(B.Get("groupMode"), "min", "Priest: groupMode written")
-    H.check(c.groupMinCount:GetParent():IsShown(), "Priest: the member count shows for min")
+    -- Step 3: the casting and restock rows left the sheet for their own page. Checked before
+    -- that page is ever built, since every page shares O.controls (Codex F3 on step 3).
+    H.eq(B.Options.pages.Casting.built, nil, "Priest: the Casting page isn't built yet")
+    for _, key in ipairs({ "buffDuration", "groupMode", "groupMinCount", "autoBuyCandles", "candleTarget" }) do
+        H.eq(c[key], nil, "Priest: no " .. key .. " on the class sheet")
+    end
 end
 
 do
@@ -78,7 +78,7 @@ do
     local note = sheet.petNote:GetText()
     H.check(note:find("Mark of the Wild", 1, true) and note:find("Thorns includes pets only with Everyone", 1, true),
         "Druid: the pets note covers Mark and Thorns")
-    H.check(c.autoBuyGift and c.giftTarget, "Druid: Gift restock rows")
+    H.check(c.autoBuyGift == nil and c.giftTarget == nil, "Druid: the Gift restock rows are on the Casting page")
 end
 
 do
@@ -98,7 +98,7 @@ do
     H.check(damp.mode:GetParent():IsShown(), "Mage: Dampen's stay")
     amp.row.check:SetChecked(true); amp.row.check:GetScript("OnClick")(amp.row.check)
     H.check(amp.mode:GetParent():IsShown(), "Mage: tracked again, back")
-    H.check(c.autoBuyPowder and c.powderTarget, "Mage: Arcane Powder restock rows")
+    H.check(c.autoBuyPowder == nil and c.powderTarget == nil, "Mage: the Powder restock rows are on the Casting page")
 end
 
 -- ─── The instance picker (D4) ───────────────────────────────────────────────

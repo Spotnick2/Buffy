@@ -1,7 +1,5 @@
--- The settings pages (#116). This step: the Window page, with a picture of the window, and the
--- Buffs page, which for now holds every control not moved yet under "More settings", built with
--- the earlier single page's builders so nothing is lost until the Buffs and Casting & Reagents
--- pages replace it.
+-- Buffy's own settings pages (#116): the Window page, with a picture of the window, and the
+-- Casting & Reagents page. The class sheet and the widgets are Family/'s (BuffyOptions.lua).
 local B = Buffy
 if not B.API then return end
 local O = B.Options
@@ -431,44 +429,243 @@ function O.BuildWindowPage()
 end
 
 ------------------------------------------------------------
--- Buffy's own rows under the class sheet, until step 3 (#116)
+-- The Casting & Reagents page (#116 step 3, D5)
 ------------------------------------------------------------
--- Casting and restock: Buffy's host settings, not class data, so they stay out of
--- Family/ClassSheet.lua (Codex F5). Step 3 moves them to the Casting & Reagents page.
-local CASTING_TIP = "As in PallyPower. Off: a group buff row's left click always casts the group spell, "
-    .. "unless \"Group buffs\" says otherwise, so you can recast it at will, for a reagent each time. On: "
-    .. "only when someone is missing the buff or its group form has under 10 minutes left. Solo, the "
-    .. "left click casts the single spell either way, except Shadow Protection, whose 20-minute Prayer it "
-    .. "can still cast for a candle when \"Group buffs\" allows it."
-local MIN_TIP = "With \"Only when enough members need them\": below this many, the left click casts the "
-    .. "single buff instead, without a reagent. Only members in range of the group spell whose buffs can be "
-    .. "read count, when they are missing the buff, have under 10 minutes of it left (single or group), or, "
-    .. "for Shadow Protection, only have the shorter single."
+-- Buffy's own settings, not class data (Codex F5 on step 2), so the page is Buffy's and not
+-- Family/'s: when a group buff row's left click spends a reagent (groupMode, groupMinCount,
+-- buffDuration: the window's inputs, Buffy.lua), and the class's vendor restock. The class's
+-- reagent wording comes from its recipe (C.groupReagent). The examples are text: they read no
+-- roster and no aura, and the page casts nothing and buys nothing.
+local MIN_TIP = "Below this many, the left click casts the single buff instead, without a reagent. "
+    .. "Only members in range of the group spell whose buffs can be read count: those missing the "
+    .. "buff, those with under 10 minutes of it left (single or group), and, for Shadow Protection, "
+    .. "those who only have the shorter single."
+-- Skip governs only a click that has already chosen the group form: at a minimum, a click below it
+-- casts the single buff first (LibGroupBuffs r47 LeftForm, before RaidPick; Codex on #125).
+local SKIP_TIP = "For a left click that casts the group buff: with Prefer the group buff, or at or above "
+    .. "the set minimum. Below the minimum the click casts a single buff whatever this says.\nOn: that "
+    .. "click casts the group buff only when someone is missing it or has under 10 minutes of it left; "
+    .. "otherwise there's nothing to cast. Shadow Protection's 20-minute Prayer is also offered when the "
+    .. "group only has the 10-minute single.\nOff: it recasts the group buff whenever you click, for a "
+    .. "reagent each time.\nSolo, the left click casts the single buff either way, except Shadow "
+    .. "Protection, whose Prayer it can still cast when the choice above allows it."
+local COMBAT_NOTE = "In combat, a change here reaches the buttons after the fight: the game keeps the "
+    .. "spell a button held when combat started."
+local DASH = " \226\128\147 "
 
-function O.MoreSettings(col, list)
-    local whole = function(v) return tostring(math.floor(v + 0.5)) end
-    O.Section(col, "More settings")
-    local box = O.Group(col)
-    O.Desc(box, "These move to the Casting & Reagents page in the next step of the settings redesign.",
-        { separator = false })
-    list[#list + 1] = O.Check(box, "buffDuration", "Buff Duration: group buffs only when needed",
-        { tooltip = CASTING_TIP })
-    local function relayout() if O.pages.Buffs then O.pages.Buffs.Relayout() end end
-    list[#list + 1] = O.Dropdown(box, "groupMode", "Group buffs", {
-        { "always", "Whenever the left click would cast them" },
-        { "never", "Never: single buffs only" },
-        { "min", "Only when enough members need them" },
-    }, { width = 240, onChange = relayout,
-        tooltip = "They cost a reagent. In combat, a change to this or to Buff Duration reaches the "
-            .. "buttons only after the fight: the game keeps the spell a button held when combat started." })
-    list[#list + 1] = O.Slider(box, "groupMinCount", "Members who must need it",
-        { min = 1, max = 40, steps = 39, default = 3, format = whole,
-          shown = function() return B.Get("groupMode") == "min" end })
-    O.Desc(box, MIN_TIP, { shown = function() return B.Get("groupMode") == "min" end })
-    local restock = B.class.restock
-    if restock then
-        list[#list + 1] = O.Check(box, restock.enabledKey, restock.label)
-        list[#list + 1] = O.Slider(box, restock.targetKey, restock.targetLabel,
-            { min = 1, max = 200, steps = 199, default = 80, format = whole })
+-- The buff the examples use: the class's first with both a single and a group form
+-- (Priest Fortitude, Mage Intellect, Druid Mark).
+local function ExampleDef(C)
+    for _, def in ipairs(C.defs or {}) do
+        if def.snglID and def.grpID then return def end
     end
+end
+
+-- What a group cast spends, from the recipe; "reagent" for one without it.
+local function Reagent(C)
+    local r = type(C.groupReagent) == "function" and C.groupReagent() or nil
+    if type(r) ~= "table" or type(r.name) ~= "string" then r = { name = "reagent" } end
+    return r
+end
+
+-- The example lines for the saved choice. `def` may be nil (no buff with both forms).
+function O.CastingExamples(def, reagent, mode, count, skip)
+    local lines = {}
+    if not def then
+        lines[1] = "Right-click: always a single buff."
+        return lines
+    end
+    local single, group, r = def.sngl, def.grp, reagent.name
+    if not def.hasGroup then
+        lines[#lines + 1] = group .. " isn't learned yet: a left click casts " .. single .. "."
+    elseif mode == "never" then
+        lines[#lines + 1] = "Always" .. DASH .. single .. ", no " .. r
+    elseif mode == "min" then
+        count = math.max(1, math.min(40, math.floor(tonumber(count) or 3)))
+        if count == 1 then
+            lines[#lines + 1] = "Nobody needs it" .. DASH .. single .. ", no " .. r
+            lines[#lines + 1] = "1 or more need it" .. DASH .. group .. ", 1 " .. r
+        else
+            lines[#lines + 1] = (count - 1) .. " need it" .. DASH .. single .. ", no " .. r
+            lines[#lines + 1] = count .. " or more need it" .. DASH .. group .. ", 1 " .. r
+        end
+    else
+        lines[#lines + 1] = "In a group" .. DASH .. group .. ", 1 " .. r
+        if skip then lines[#lines + 1] = "When nobody needs it" .. DASH .. "nothing to cast" end
+    end
+    lines[#lines + 1] = "Right-click: always a single buff."
+    return lines
+end
+
+-- Radio cards for one saved choice: each a radio, its label and a line under it (D5). One
+-- control in O.controls[key], with Refresh, as a dropdown would be. Clicking the chosen one
+-- keeps it chosen.
+local function RadioCards(group, key, cards, onChange)
+    local ctl = { buttons = {} }
+    function ctl.Refresh()
+        local v = B.Get(key)
+        for _, rb in ipairs(ctl.buttons) do rb:SetChecked(rb.value == v) end
+    end
+    for i, card in ipairs(cards) do
+        local holder = CreateFrame("Frame", nil, group.frame)
+        local rb = CreateFrame("CheckButton", nil, holder, "UIRadioButtonTemplate")
+        rb:SetSize(20, 20)
+        rb:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -6)
+        rb.text:SetText(card.label)
+        rb.text:SetFontObject("GameFontHighlight")
+        rb.value, rb.label = card.value, card.label
+        rb:SetScript("OnClick", function()
+            B.SetConfig(key, card.value)
+            ctl.Refresh()
+            if onChange then onChange() end
+        end)
+        if card.tooltip then O.Tooltip(rb, card.label, card.tooltip) end
+        local desc = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        desc:SetJustifyH("LEFT")
+        desc:SetPoint("TOPLEFT", holder, "TOPLEFT", 25, -28)
+        rb.desc = desc
+        ctl.buttons[i] = rb
+        group:Add(holder, function(w)
+            desc:SetText(card.desc())
+            local h = 28 + O.TextHeight(desc, w - 25) + 8
+            holder:SetHeight(h)
+            return h
+        end)
+        if card.after then card.after() end
+    end
+    O.controls[key] = ctl
+    ctl.Refresh()
+    return ctl
+end
+
+function O.BuildCastingPage()
+    return O.NewPage("Casting", function(page, content)
+        local C = B.class
+        local list = {}
+        local def = ExampleDef(C)
+        page.reagent = Reagent(C)
+        local function Relayout() page.Relayout() end
+        local function R() return page.reagent.name end
+        local whole = function(v) return tostring(math.floor(v + 0.5)) end
+
+        local left = O.Column(content)
+        O.Section(left, "Left-click in a group")
+        local modes = O.Group(left)
+        page.modes = RadioCards(modes, "groupMode", {
+            { value = "always", label = "Prefer the group buff",
+              desc = function() return "Uses one " .. R() .. " per cast." end },
+            { value = "min", label = "Group buff at a set minimum", tooltip = MIN_TIP,
+              desc = function() return "Casts a single buff below this number." end,
+              after = function()
+                  list[#list + 1] = O.Slider(modes, "groupMinCount", "Members who must need it",
+                      { min = 1, max = 40, steps = 39, default = 3, format = whole, onChange = Relayout,
+                        shown = function() return B.Get("groupMode") == "min" end })
+              end },
+            { value = "never", label = "Single buffs only",
+              desc = function() return "Spends no " .. R() .. "." end },
+        }, Relayout)
+        list[#list + 1] = page.modes
+        list[#list + 1] = O.Check(modes, "buffDuration", "Skip unnecessary group recasts",
+            { tooltip = SKIP_TIP, onChange = Relayout,
+              shown = function() return B.Get("groupMode") ~= "never" end })
+        page.combatNote = O.Desc(modes, COMBAT_NOTE)
+
+        local right = O.Column(content)
+        O.Section(right, "Example clicks")
+        local examples = O.Group(right)
+        local head = CreateFrame("Frame", nil, examples.frame)
+        local icon = head:CreateTexture(nil, "ARTWORK")
+        icon:SetSize(24, 24)
+        icon:SetPoint("TOPLEFT", head, "TOPLEFT", 0, -6)
+        local api = B.API
+        if def then
+            icon:SetTexture(api and api.SpellIcon and api.SpellIcon(def.grpID or def.grp, def.fallbackIcon)
+                or def.fallbackIcon)
+        end
+        local name = head:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        name:SetJustifyH("LEFT")
+        name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, -1)
+        name:SetPoint("RIGHT", head, "RIGHT", 0, 0)
+        local assume = head:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        assume:SetJustifyH("LEFT")
+        assume:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -2)
+        assume:SetPoint("RIGHT", head, "RIGHT", 0, 0)
+        assume:SetText("Out of combat, with members in range and able to take the buff.")
+        page.exampleHead = { icon = icon, name = name, assume = assume }
+        examples:Add(head, function(w)
+            name:SetText(def and (def.grp .. " / " .. def.sngl) or "")
+            local h = 6 + math.max(24, O.TextHeight(name, w - 32) + 2 + O.TextHeight(assume, w - 32)) + 6
+            head:SetHeight(h)
+            return h
+        end)
+        page.exampleText = O.Desc(examples, function()
+            return table.concat(O.CastingExamples(def, page.reagent, B.Get("groupMode"),
+                B.Get("groupMinCount"), B.Get("buffDuration") == true), "\n")
+        end, { font = "GameFontHighlight" })
+        page.reagentNote = O.Desc(examples, function()
+            return page.reagent.note and (page.reagent.name:gsub("^%l", string.upper) .. ": "
+                .. page.reagent.note .. ".") or ""
+        end, { shown = function() return page.reagent.note ~= nil end })
+
+        -- Vendor restocking, under both columns: the class's own item, label and target.
+        local bottom
+        local restock = C.restock
+        if restock then
+            bottom = O.Column(content)
+            O.Section(bottom, "Vendor restocking")
+            local shop = O.Group(bottom)
+            local item = CreateFrame("Frame", nil, shop.frame)
+            local itemIcon = item:CreateTexture(nil, "ARTWORK")
+            itemIcon:SetSize(24, 24)
+            itemIcon:SetPoint("LEFT", item, "LEFT", 0, 0)
+            local itemText = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            itemText:SetJustifyH("LEFT")
+            itemText:SetPoint("LEFT", itemIcon, "RIGHT", 8, 0)
+            itemText:SetPoint("RIGHT", item, "RIGHT", 0, 0)
+            page.restockItem = { icon = itemIcon, text = itemText }
+            local names = {}
+            for _, n in pairs(restock.names or {}) do names[#names + 1] = n end
+            table.sort(names)
+            shop:Add(item, function(w)
+                itemIcon:SetTexture(page.reagent.icon)
+                itemText:SetText(table.concat(names, " and "))
+                local h = math.max(30, O.TextHeight(itemText, w - 32) + 8)
+                item:SetHeight(h)
+                return h
+            end)
+            list[#list + 1] = O.Check(shop, restock.enabledKey, restock.label, { onChange = Relayout })
+            list[#list + 1] = O.Slider(shop, restock.targetKey, restock.targetLabel,
+                { min = 1, max = 200, steps = 199, default = 80, format = whole,
+                  shown = function() return B.Get(restock.enabledKey) == true end })
+        end
+
+        page.columns = { left = left, right = right, bottom = bottom }
+        page.panels = { modes = modes, examples = examples }
+        function page.Refresh()
+            page.reagent = Reagent(C)
+            O.RefreshControls(list)
+        end
+        return function(width)
+            local top
+            left.frame:ClearAllPoints()
+            right.frame:ClearAllPoints()
+            left.frame:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
+            if width >= TWO_COLUMNS then
+                local lw = math.floor((width - 24) * 0.55)
+                local hl, hr = left:Layout(lw), right:Layout(width - 24 - lw)
+                right.frame:SetPoint("TOPLEFT", content, "TOPLEFT", lw + 24, 0)
+                top, page.stacked = math.max(hl, hr), false
+            else
+                local hl = left:Layout(width)
+                local hr = right:Layout(width)
+                right.frame:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(hl + 16))
+                top, page.stacked = hl + 16 + hr, true
+            end
+            if not bottom then return top end
+            local hb = bottom:Layout(width)
+            bottom.frame:ClearAllPoints()
+            bottom.frame:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -(top + 16))
+            return top + 16 + hb
+        end
+    end, { title = "Buffy" .. DASH .. "Casting & Reagents" })
 end

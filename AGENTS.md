@@ -43,14 +43,16 @@ Author: Spotnick. CurseForge project: 1760483. Lua 5.1 only; Vanilla content on 
   - **BuffyOptions.lua** is Buffy's adapter. It holds:
     - the host (`Get`, `SetConfig`, `SetInstance`, `Stores`, `title`, `scope`, `icon`);
     - the overview page;
-    - the class sheet's page, with Buffy's casting and restock rows under it until step 3;
+    - the class sheet's page;
     - the registration: "Buffy", then "<Class> buffs" (only the current class's sheet: it
-      reads the character's spells), then "Window". Each is its own canvas, and none
+      reads the character's spells), then "Casting & Reagents", then "Window". Each is its own canvas, and none
       redirects with `Settings.OpenToCategory`, which wipes pending changes;
     - `B.OpenConfig`, in place with `SettingsPanel:SelectCategory` when Settings is open.
-  - **BuffyOptionsSheets.lua** builds the Window page, with its picture of the window (Buffy's
-    own textures from `B.ui:Appearance()`, never the library's window, no secure frame), and
-    those interim rows.
+  - **BuffyOptionsSheets.lua** builds Buffy's own pages: Casting & Reagents (the group-buff
+    choice as radio cards, text-only example clicks from the recipe's `C.groupReagent()`, vendor
+    restocking; it reads no unit or aura and never casts or buys) and Window, with its picture of
+    the window (Buffy's own textures from `B.ui:Appearance()`, never the library's window, no
+    secure frame).
 - BuffyAppearance.lua asks GlassUI.Suite API 1 after saved variables load, before creating
   material. Theme/look changes require reload. Never mutate LibGroupBuffs' shared material.
 - Buff engine, aura handling, secure click mappings, UI, and visibility policy belong in

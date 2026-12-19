@@ -9,26 +9,26 @@
 - The Buffy settings page has its Show 5 groups, Show 8 groups and End test window buttons again.
   The test window now opens above Options instead of behind it, and goes back under your bags and
   panels when it ends (LibGroupBuffs r46, #131). Buffy now needs LibGroupBuffs r46.
-- Changed: the settings are becoming three pages under Buffy in Esc > Options > AddOns (#116). The
+- Changed: the settings are now four pages under Buffy in Esc > Options > AddOns (#116). The
   first is **Window**: visibility, the member list side and growth as dropdowns, scale and opacity
   as sliders with steppers, and a picture of the window in your colours, for 5 or 8 groups. Each
   section's settings sit in a bordered panel, and Opacity shows a lock ("Managed by Glass UI")
-  while Buffy follows Glass UI. The picture's footer counts the reagents your window counts, from your bags. Next to it, the **Buffy** page is now an overview (where settings are saved, Glass UI, the test window and the other commands), and **<Class> buffs** ("Priest buffs") holds the buffs: what is tracked, when a situational buff appears and in which instances (a searchable list with the recommended ones a click away, saved only when you press Save), Thorns' targets and pets. Buff Duration, the group buffs rule and restocking sit under it until their own page. `/buffy config` (and
+  while Buffy follows Glass UI. The picture's footer counts the reagents your window counts, from your bags. Next to it, the **Buffy** page is now an overview (where settings are saved, Glass UI, the test window and the other commands), and **<Class> buffs** ("Priest buffs") holds the buffs: what is tracked, when a situational buff appears and in which instances (a searchable list with the recommended ones a click away, saved only when you press Save), Thorns' targets and pets. **Casting & Reagents** holds when a group buff's left click spends a reagent (Prefer the group buff, Group buff at a set minimum, Single buffs only, and Skip unnecessary group recasts), with example clicks for your class's buff that follow your choice, and vendor restocking, whose target shows only while restocking is on. `/buffy config` (and
   Glass UI's Settings button for Buffy) now switches to Buffy in place when Options is already
   open, so a pending change such as a graphics setting waiting for Apply is no longer lost.
-- New: choose when the group buffs that cost a reagent are used (a player's request). Whenever the
-  left click would cast them (the default), never (single buffs only), or only when at least a
-  number of members you set (3 by default) need the buff; below that the left click casts the
-  single buff, without a reagent (LibGroupBuffs r45, #126). Buffy now needs LibGroupBuffs r45.
+- New: choose when the group buffs that cost a reagent are used (a player's request), on the
+  Casting & Reagents page: Prefer the group buff (the default), Single buffs only, or Group buff
+  at a set minimum, when at least a number of members you set (3 by default) need the buff;
+  below that the left click casts the single buff, without a reagent (LibGroupBuffs r45, #126). Buffy now needs LibGroupBuffs r45.
 - Changed: the left click on a group buff row (Prayer of Fortitude, Arcane Brilliance, Gift of the
   Wild, ...) now always casts the group spell in a group, so you can recast it whenever you like,
-  as with PallyPower. Each cast spends a reagent. The new "Buff Duration" option, off by
+  as with PallyPower. Each cast spends a reagent. The new "Skip unnecessary group recasts" option (PallyPower's "Buff Duration"), off by
   default, goes back to casting only when someone is missing the buff or the group buff has under
   10 minutes left. Solo, the left click now casts the single spell: on Forever both last an hour,
   so the group spell only cost a reagent and twice the mana (LibGroupBuffs r44). The exception is
   Prayer of Shadow Protection, which lasts 20 minutes to the single's 10: solo it can still cast
   the Prayer, for a candle, when the group buffs setting allows it.
-- With "Buff Duration" on, the left click also offers Prayer of Shadow Protection (20 minutes) when
+- With "Skip unnecessary group recasts" on, the left click also offers Prayer of Shadow Protection (20 minutes) when
   the group only has the single Shadow Protection (10 minutes). It's the only group buff that
   outlasts its single; for the others, someone with the single counts as buffed.
 - Buffy's Mage rules, and when Amplify Magic, Dampen Magic and Shadow Protection show, are now code

@@ -253,6 +253,12 @@ F.recipes.PRIEST = function(host)
         items = CandleItems,
         names = { [HOLY_CANDLE_ID] = "Holy Candles", [SACRED_CANDLE_ID] = "Sacred Candles" },
     }
+    -- The reagent a group cast spends, for a host's settings (Buffy's Casting & Reagents
+    -- examples). Which candle depends on the Prayer and its rank (CandleItems), so it's said
+    -- generically.
+    C.groupReagent = function()
+        return { name = "candle", icon = ItemIcon(SACRED_CANDLE_ID), note = "Holy or Sacred, by Prayer and rank" }
+    end
     C.previewFooterItems = function()
         return {
             { itemID = HOLY_CANDLE_ID, icon = ItemIcon(HOLY_CANDLE_ID), usedBy = "Prayer of Fortitude" },

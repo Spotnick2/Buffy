@@ -353,4 +353,35 @@ do
     WoW.instanceName, WoW.instanceType, WoW.instanceMapID = "Elwynn Forest", "none", 0
 end
 
+-- C.groupReagent (#116 step 3): what a group cast spends, for a host's settings. Read through
+-- each call's own host: the Druid's by the Gift's rank, at call time.
+do
+    local B = H.load("DRUID")
+    local F = H.ns.family
+    local function api(rank)
+        return { KnowsSpell = function() return true end, ItemIcon = function(id) return "icon:" .. tostring(id) end,
+            GetSpellRank = function() return rank end, SpellIcon = function() return "spell" end }
+    end
+    local function host(a) return { Get = function() end, IsBuffEnabled = function() return true end, API = a } end
+    local a1, a2 = api(1), api(2)
+    local D1, D2 = F.recipes.DRUID(host(a1)), F.recipes.DRUID(host(a2))
+    D1.defs[1].hasGroup, D2.defs[1].hasGroup = true, true
+    H.eq(D1.groupReagent().name, "Wild Berries", "Druid rank 1: Wild Berries")
+    H.eq(D1.groupReagent().icon, "icon:17021", "with its icon")
+    H.eq(D2.groupReagent().name, "Wild Thornroot", "another host's rank 2: Wild Thornroot")
+    a1.GetSpellRank = function() return nil end
+    H.eq(D1.groupReagent().name, "Gift of the Wild's reagent", "rank unreadable: said generically")
+    H.eq(D1.groupReagent().icon, "icon:nil", "with the API's icon for no item")
+    D2.defs[1].hasGroup = false
+    H.eq(D2.groupReagent().name, "Gift of the Wild's reagent", "Gift unlearned: said generically")
+    local M = F.recipes.MAGE(host(api(1)))
+    H.eq(M.groupReagent().name, "Arcane Powder", "Mage: Arcane Powder")
+    H.eq(M.groupReagent().icon, "icon:17020", "with its icon")
+    local P = F.recipes.PRIEST(host(api(1)))
+    local pr = P.groupReagent()
+    H.eq(pr.name, "candle", "Priest: a candle, said generically")
+    H.eq(pr.icon, "icon:17029", "with the Sacred Candle's icon")
+    H.check(pr.note and pr.note:find("Holy or Sacred", 1, true) ~= nil, "and its note")
+end
+
 H.done("family")

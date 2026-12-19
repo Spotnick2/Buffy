@@ -145,7 +145,11 @@ end
   (the Mage recipe colours `host.title`: `Buffy`, or `Magely` in the same spec colour) and the unknown-instance and spell warnings: the shared rule reports the
   name and map id once, and the adapter writes the sentence. A class's own labels and reagent
   descriptions (the restock label, "group Prayers", "Holy Candles") travel with the recipe, like
-  the Mage's: they describe the class, not the product.
+  the Mage's: they describe the class, not the product. So does `C.groupReagent()` (#116 step
+  3): `{ name, icon, note }`, the reagent a group cast spends, for a host's settings. The icon is
+  a texture from the recipe's `ItemIcon`; the Druid's follows the Gift's rank, read when it's
+  called, and an unknown rank is said generically. Buffy's Casting & Reagents examples read it;
+  a standalone doesn't have to.
 - **Allowed differences are declared, not forked.** A product difference is either an option
   the recipe reads through `host` with a declared default, or a row in the table below with its
   issue. Anything else is drift, and the byte check stops it at the source.
@@ -177,8 +181,9 @@ navigation, storage and wording stay each product's.
   - Thorns' targets (`thornsModes`);
   - eligible pets, with the buffs pets never take (`C.petFiltered`).
 
-  `opts.extra(col, list)` is the adapter's own rows under it. Buffy uses it for its casting
-  and restock rows until its Casting & Reagents page lands.
+  `opts.extra(col, list)` is the adapter's own rows under it. Buffy used it for its casting
+  and restock rows until its Casting & Reagents page (#116 step 3) and no longer passes it;
+  the option stays for a standalone.
 - **`Family/InstancePicker.lua`:** `F.InstancePicker(O, host, C, canvas)`, the dialog for a
   buff's instances.
   - It reads `C.instances`, the class's list with its recommendations and notes, never the
@@ -260,7 +265,9 @@ pet filters), apart from how they reach their settings. The exceptions:
 - **The rank is read even with Fortitude untracked** (`C.refresh`), where Priestly skips the read.
   The candles chosen are the same. Priestly's adapter keeps its own rule that the rank warning
   stays quiet while Fortitude is untracked, and `/priestly help` still reports the rank. Its tests
-  call `GetPrayerRank` directly (`tests/test_frames.lua`); they go through `C.refresh` instead.
+  call `GetPrayerRank` directly (`tests/test_frames.lua`). `C.refresh()` returns nothing, so they
+  assert the candles chosen (`C.candleItems()`) and the library's rank diagnostics after a refresh
+  instead (Codex on Buffy #124).
 - **An invalid `shadowMode` reads as `detect`** (`F.Mode`), where Priestly hid the row.
 - **Priestly's `host.Get` must return nil for a key Priestly doesn't support**, `shadowInBG`
   included, even when an old saved table still holds it. Otherwise a leftover value would turn the

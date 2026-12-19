@@ -14,10 +14,10 @@ LibGroupBuffs engine and LibGlass window.
 
 Left-click a row to cast a group buff when learned, or a single buff otherwise. In a group, the
 left click casts the group spell even when everyone has it, so you can recast it whenever you
-like, as with PallyPower (see *Buff Duration* below). Solo it casts the single spell, which lasts
+like, as with PallyPower (see *Skip unnecessary group recasts* below). Solo it casts the single spell, which lasts
 as long for less mana and no reagent. The exception is Shadow Protection: its Prayer lasts 20
 minutes to the single's 10, so solo the left click can still cast Prayer of Shadow Protection,
-for a candle, when *Group buffs* allows it. Right-click casts a single buff on the first eligible
+for a candle, when your *Left-click in a group* choice allows it. Right-click casts a single buff on the first eligible
 member missing it, else the one with the least time left. Hover for individual member
 buttons. Reagent counters appear for the spells you know. Secure window changes wait until
 combat ends. Unsupported classes create no buff window.
@@ -37,16 +37,16 @@ if you turn it off in combat the live group returns when combat ends. It also op
 minimized window, which minimizes again when the preview ends.
 
 The settings are in **Esc > Options > AddOns > Buffy** (`/buffy config` opens them on your class's
-buffs page, in place if Options is already open). They're being split into pages (#116):
+buffs page, in place if Options is already open). They're on four pages (#116):
 
 - **Buffy:** where your settings are saved, whether Buffy follows Glass UI, how to show the
   test window, and the commands and clicks.
 - **<Class> buffs** ("Priest buffs" on a Priest): the buffs Buffy tracks; for a buff that only
   matters sometimes (Shadow Protection, Amplify and Dampen Magic), when it appears, and the
   instances it's tracked in, picked in a list you can search and filter, with the
-  recommended ones a click away; Thorns' targets; and eligible pets. Buff Duration, the group
-  buffs rule and restocking sit under it, under *More settings*, until they move to their own
-  page.
+  recommended ones a click away; Thorns' targets; and eligible pets.
+- **Casting & Reagents:** when a group buff row's left click spends a reagent, with example
+  clicks for your class's buff that change as you choose, and vendor restocking.
 - **Window:** show while solo, lock the window, click hints, reagent counts at the foot of the
   window, the member list side, the growth (down keeps the header in place as rows appear, up
   keeps the footer in place), scale and opacity. While Buffy follows Glass UI, Opacity shows a
@@ -55,18 +55,18 @@ buffs page, in place if Options is already open). They're being split into pages
 
 Among them:
 
-- **Buff Duration** (off by default, as in PallyPower): when on, a group buff row's left click
-  casts only when someone is missing the buff or its group form has under 10 minutes left, and
-  for Shadow Protection also when the group only has the 10-minute single (Prayer of Shadow
-  Protection lasts 20). Off, every left click in a group casts the group spell, for a reagent,
-  unless *Group buffs* below says otherwise.
-- **Group buffs (they cost a reagent):** whenever the left click would cast them (the default),
-  never (single buffs only, no reagent), or only when at least the number of members you set
-  (3 by default) need the buff. Below it, the left click casts the single buff. Only members in
-  range of the group spell whose buffs can be read count, when they are missing the buff, have
-  under 10 minutes of it left (single or group), or, for Shadow Protection, only have the shorter
-  single. In combat, a change to this or to *Buff Duration* reaches the buttons only after the
-  fight: the game keeps the spell a button held when combat started.
+- **Left-click in a group** (group buffs cost a reagent): *Prefer the group buff* (the default),
+  *Group buff at a set minimum* (the number of members you set, 3 by default, must need the
+  buff; below it the left click casts the single buff), or *Single buffs only* (no reagent). Only
+  members in range of the group spell whose buffs can be read count, when they are missing the
+  buff, have under 10 minutes of it left (single or group), or, for Shadow Protection, only have
+  the shorter single. In combat, a change here reaches the buttons only after the fight: the
+  game keeps the spell a button held when combat started.
+- **Skip unnecessary group recasts** (off by default, PallyPower's *Buff Duration*): when on, a
+  group buff row's left click casts only when someone is missing the buff or its group form has
+  under 10 minutes left, and for Shadow Protection also when the group only has the 10-minute
+  single (Prayer of Shadow Protection lasts 20). Off, every left click in a group casts the group
+  spell, for a reagent, unless your choice above says otherwise.
 - **Priest:** *Always show Shadow Protection in battlegrounds*, whichever mode Shadow
   Protection otherwise uses.
 - **Vendor restocking** (off by default): the reagents for the group buffs you know and track.

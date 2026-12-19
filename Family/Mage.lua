@@ -239,6 +239,10 @@ F.recipes.MAGE = function(host)
         end,
         names = { [ARCANE_POWDER] = "Arcane Powder" },
     }
+    -- The reagent a group cast spends, for a host's settings (Buffy's Casting & Reagents examples).
+    C.groupReagent = function()
+        return { name = C.restock.names[ARCANE_POWDER], icon = ItemIcon(ARCANE_POWDER) }
+    end
     C.previewFooterItems = function()
         return { { itemID = ARCANE_POWDER, icon = ItemIcon(ARCANE_POWDER), usedBy = INTELLECT.grp } }
     end

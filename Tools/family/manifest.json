@@ -64,7 +64,7 @@
       "visibility-rule": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
       "instance-registry": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/165", "commit": "544544b5e281f63ddfce5e0286f5162f9afe7d0b" },
-      "aura-routing": { "state": "planned", "issue": "https://github.com/Spotnick2/Buffy/issues/128", "pr": "https://github.com/Spotnick2/priestly/pull/167", "note": "Priestly reopens through F.AuraMayReopen; the F.AuraAction routing is its next PR." },
+      "aura-routing": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/167", "commit": "070d61d352d3f75e9065c61ed4f9519048b23f4b" },
       "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/166", "commit": "97510cf72986d162ef6ca3f582831992a9cea5ca" }
     },
     "Magely": {
@@ -141,6 +141,11 @@
       "repo": "Magely", "capability": "aura-routing", "state": "pending",
       "scope": "Amplify Magic on a Mage during a fight: the latch, then the reopen after combat",
       "evidence": "https://github.com/Spotnick2/Magely/pull/111"
+    },
+    {
+      "repo": "Priestly", "capability": "aura-routing", "state": "pending",
+      "scope": "A Priest buff in detect mode during a fight: the latch, then the reopen after combat",
+      "evidence": "https://github.com/Spotnick2/priestly/pull/167"
     },
     {
       "repo": "Priestly", "capability": "restock", "state": "pending",

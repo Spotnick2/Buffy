@@ -306,7 +306,7 @@ differences that are the product's, and points to the manifest for the rest.
 
 | | Buffy | Priestly | Magely | Wildly | Column |
 |---|---|---|---|---|---|
-| Reopen a hidden window for a detected aura, combat latch | `F.AuraAction` (#128) | gated (`F.AuraMayReopen`); `F.AuraAction` in priestly#167 | `F.AuraAction` (Magely #111): latches only when it says so, for a learned, enabled buff in detect mode | `F.AuraAction` (Wildly #103): refresh only, no detect mode | the decision is `Family/`'s, the latch each host's. Adoption: the manifest's `aura-routing` |
+| Reopen a hidden window for a detected aura, combat latch | `F.AuraAction` (#128) | `F.AuraAction` (priestly #167) | `F.AuraAction` (Magely #111): latches only when it says so, for a learned, enabled buff in detect mode | `F.AuraAction` (Wildly #103): refresh only, no detect mode | the decision is `Family/`'s, the latch each host's. Adoption: the manifest's `aura-routing` |
 | Saved scope of settings | account, by class | account (and **`pos`** account-wide), legacy adoption | per character | per character | intentionally different |
 | Learned-duration key | Interface | build | build | build | planned adoption (priestly#151, Magely#92, Wildly#68: merged with the r40 pin before the pilot starts) |
 | Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |

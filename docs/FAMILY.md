@@ -2,7 +2,9 @@
 
 Decision record for [#85](https://github.com/Spotnick2/Buffy/issues/85), under the family audit
 [#84](https://github.com/Spotnick2/Buffy/issues/84). Status: **accepted**: the owner merged it on
-2026-12-09 (PR #90). The code moves in the milestones under "The pilot and the PRs", starting with #86.
+2026-12-09 (PR #90). The code moved in the milestones under "The pilot and the PRs", starting with
+#86; all of them are done, and #84 closed on 2026-12-20. What each standalone adopted is in
+`Tools/family/manifest.json` ("The family manifest").
 
 ## Why
 
@@ -249,25 +251,25 @@ standalone-shaped host, with Buffy's global removed while they build, checking:
 - Buffy and a Mage-shaped standalone in one client each close their own picker from its
   search box's Escape, and neither registers with the game menu's Escape (#121).
 
-## What differs today
+## What differed at the audit
 
-Read at Buffy b55379f, Wildly c29f92a, Magely 07fc580 and Priestly 4e299cf (#84's audited mains).
+A snapshot, kept as the audit's record: the current adoption is in the manifest. Read at Buffy b55379f, Wildly c29f92a, Magely 07fc580 and Priestly 4e299cf (#84's audited mains).
 The Druid part comes from the Wildly session's read
 ([Wildly#75 comment](https://github.com/Spotnick2/Wildly/issues/75#issuecomment-7559555577)).
 
-### Class rules that aren't in `Classes/` yet
+### Class rules that weren't in `Classes/` at the audit
 
-Buffy's class files aren't the whole class yet. These rules sit in Buffy's host and move into
+Buffy's class files weren't the whole class then. These rules sat in Buffy's host and moved into
 `Family/` with their class, or with the host-policy module:
 
 | Rule | Today | Moves to |
 |---|---|---|
 | always / detect / instance visibility, with the unknown-instance message | **moved** (Mage milestone): `Family/Family.lua` (`F.ShowRule`); the message's wording is the host's (`host.UnknownInstance`) | done |
 | Amplify/Dampen instance defaults | **moved**: data on each `Family/Mage.lua` row (`entry.amplify`, `entry.dampen`); a host seeds `<def.id>Instances[entry.key]` from `entry[def.id]`, else `entry.default` (Priest) | done |
-| `thornsMode` repair; Thorns on unless `"disabled"` | `BuffyConfig.lua:84`, `:134` | `Family/Druid.lua` (pilot) |
+| `thornsMode` repair; Thorns on unless `"disabled"` | **moved** (Druid pilot): `Family/Druid.lua` (`C.normalize.thornsMode`, `C.buffEnabled`) | done |
 | Shadow in battlegrounds (`shadowInBG`) | **moved** (Priest milestone): `F.ShowRule` reads the key `Family/Priest.lua` names in `C.bgKeys`, through `host.Get`; the setting's storage is the host's (Priestly doesn't store it) | done |
-| Spell name and rank warnings | `Buffy.lua:13-28` | host policy (wording stays the adapter's) |
-| Reopen a hidden window for an aura: only when a learned, detect-mode, enabled buff is now on the unit whose aura changed, after `vis:WantsOpen()`; the combat latch rechecks at `PLAYER_REGEN_ENABLED` (#96, as priestly#152) | **moved**: `Family/Family.lua` (`F.AuraMayReopen`, and the routing in `F.AuraAction`, #128); the latch stays each host's | done in Buffy; Priestly and Magely adopt `F.AuraAction` at their next copy of `Family/` |
+| Spell name and rank warnings | each host's own (`WarnSpells` in `Buffy.lua`), from the library's `SpellReport` | not moved: the wording is the adapter's |
+| Reopen a hidden window for an aura: only when a learned, detect-mode, enabled buff is now on the unit whose aura changed, after `vis:WantsOpen()`; the combat latch rechecks at `PLAYER_REGEN_ENABLED` (#96, as priestly#152) | **moved**: `Family/Family.lua` (`F.AuraMayReopen`, and the routing in `F.AuraAction`, #128); the latch stays each host's | done; adopted by all three (the manifest's `aura-routing`: priestly #167, Magely #111, Wildly #103) |
 
 So the host interface grows by milestone: `Get`, `IsBuffEnabled`, `API` for the Druid pilot, then
 `title`, `ReadAura`, `WantsOpen` and `UnknownInstance` with the Mage and the visibility rule.
@@ -391,19 +393,19 @@ fields).
   (`C_AddOns.IsAddOnLoaded("Buffy")`), a standalone's restock stays quiet, even with Buffy's
   restock off. All three standalones have it: priestly #166, Magely #114 and Wildly #103.
 
-### Loading them together today
+### Loading them together
 
-- LibStub runs one LibGroupBuffs: the newest loaded. With Buffy installed (r49), the three
-  standalones run r49 code, not their own pins. Shared library tables such as
+- LibStub runs one LibGroupBuffs: the newest loaded. With Buffy installed, the three
+  standalones run the newest library any of them embeds, not necessarily their own pin. Shared library tables such as
   `API.rankUnreadable` are keyed by spell name, so Buffy and Priestly both write Prayer of
   Fortitude there. That's the library's to keep correct (LibGroupBuffs #107's coexistence tests).
 - No global names collide. Each standalone defines `X_*` functions; Buffy defines none.
-- If a standalone loaded Buffy's `Classes/*.lua` unchanged, it would reuse the global `Buffy`
+- If a standalone loaded Buffy's class files as they were before `Family/` (`Classes/*.lua`), it would reuse the global `Buffy`
   table (`BuffyCompat.lua:22` does `Buffy = Buffy or {}`), and overwrite `Buffy.classes.<CLASS>`
   in the real Buffy. That's why a `Family/` file never creates or writes an addon-owned global
   (it still calls the client's API, such as `UnitExists`).
-- Wildly at r39: `Settings.New` fails without `measuredOnBuild`; only r40 accepts it missing.
-  Dropping the build notice (Wildly#68) therefore needs the r40 pin. The pilot starts once it is merged on Wildly's main (owner, 2026-12-09), not released.
+- Each addon pins its libraries in its own `.pkgmeta`; the drift report's first table compares
+  them.
 
 ## Running Buffy and a standalone together
 
@@ -413,7 +415,7 @@ fields).
   PriestlyDB, WildlyDB or MagelyDB stays.
 - Mixed `Family/` revisions are expected (Buffy ahead, a standalone pinned behind) and harmless,
   because no recipe state is shared. What the library shares (one LibStub copy, `lib.API`) is
-  covered by the library's own upgrade fixtures and, soon, LibGroupBuffs #107.
+  covered by the library's own upgrade fixtures and its coexistence check (LibGroupBuffs #107).
 
 ## Adopting it, and rolling back
 
@@ -501,6 +503,8 @@ Each addon's AGENTS.md points to this document once it's adopted (the five small
 acceptance list).
 
 ## The pilot and the PRs
+
+All done (the history of #84's migrations; the manifest links each consumer's PR).
 
 The pilot is **Druid/Wildly**: the smallest saved data (per character, no legacy adoption), and no
 instance list.

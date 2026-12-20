@@ -7,14 +7,16 @@ Author: Spotnick. CurseForge project: 1760483. Lua 5.1 only; Vanilla content on 
 
 - **Buffy leads the addon family** (Priestly, Magely, Wildly): [docs/FAMILY.md](docs/FAMILY.md) is
   the ownership decision (#85). Class behaviour and the common host policy are authored here
-  first. They're moving into `Family/`, which the standalones will hold as a pinned, verified
-  copy. A class fix found in a standalone is filed or made here. A class's data and rules stay
+  first, in `Family/`, which Priestly, Magely and Wildly hold as a pinned, verified copy
+  (`Tools/family/manifest.json` records what each adopted). A class fix found in a standalone is
+  filed or made here. A class's data and rules stay
   in its recipe, its restock and preview-footer data included (`C.restock`,
   `C.previewFooterItems`). Buffy's own controls and their integration (the test preview, the
-  merchant purchase, Personal buffs #92) stay outside `Family/`. `Family/` files never create or
+  merchant purchase itself, Personal buffs #92) stay outside `Family/`; what a vendor visit buys
+  is planned by the shared `F.PlanRestock`. `Family/` files never create or
   write an addon-owned global or saved variables. Calling the client's API (`UnitExists`,
   `UnitGroupRolesAssigned`) is fine.
-- BuffyCompat.lua is the only library bootstrap and reporter. It requires LibGroupBuffs minor 47 (`NEEDS_MINOR`, kept equal to the `.pkgmeta` pin).
+- BuffyCompat.lua is the only library bootstrap and reporter. It requires the LibGroupBuffs minor `NEEDS_MINOR` names, which equals the `.pkgmeta` pin's tag (tests/test_manifest.lua checks it).
 - Family/Druid.lua (#86), Family/Mage.lua (Magely #92) and Family/Priest.lua (priestly #151) contain definitions, defaults, instance
   recommendations, targeting rules, spec appearance, and reagent data adapted from the original
   addons. Family/Instances.lua (#87) is the instance registry both instance lists are built from:
@@ -80,11 +82,14 @@ frames in combat. Let the library defer the operation. Register events through B
 
 ## Validation
 
-Libraries are sibling checkouts or explicit paths, never committed in Libs/.
+Libraries are sibling checkouts or explicit paths, never committed in Libs/. Run at the
+`.pkgmeta` pins through the shared `Use-LibAt.ps1`, which sets `$env:LIBGROUPBUFFS` and
+`$env:LIBGLASS` for the command (a sibling checkout may be on another session's branch):
 
 ```powershell
-pwsh tests/run.ps1 -Library .work/LibGroupBuffs-r48 -LibGlass .work/LibGlass-r13
-pwsh Tools/package.ps1 -Library .work/LibGroupBuffs-r48 -LibGlass .work/LibGlass-r13
+$t = 'C:\Projects\WoW\References\Tools\Use-LibAt.ps1'
+pwsh -NoProfile -File $t -Repo $PWD -Pin -Run 'pwsh -NoProfile -File tests/run.ps1'
+pwsh -NoProfile -File $t -Repo $PWD -Pin -Run 'pwsh -NoProfile -File Tools/package.ps1'
 ```
 
 Family/'s copy tooling (docs/FAMILY.md): `bash Tools/family/export.sh <standalone> <CLASS>...
@@ -100,8 +105,8 @@ adoption is recorded in a later Buffy PR. `python3 Tools/family/drift.py` report
 (`--check`: the manifest alone, offline); tests/test_family_manifest.py tests both, and the
 `Family drift` workflow runs the report on main and weekly.
 
-The companion changes are merged (LibGroupBuffs #69 and #70, GlassUI #160). The .work
-worktrees above sit at the declared pins; any checkout at those pins will do, and the runner
+The companion changes are merged (LibGroupBuffs #69 and #70, GlassUI #160). Use-LibAt's copies
+sit at the declared pins; any checkout at those pins will do, and the runner
 reports whether each library matches its pin. tests/check_package.py (#88) checks a staged
 directory or a zip from either packager against git at `--ref`: the exact file set (the TOC's
 files, tests/package.txt's extras, each library's files and LICENSE), the TOC equal to the source
@@ -155,7 +160,8 @@ release.json on GitHub and uploads the same ZIP to Wago project QNl4o8Ne
 (https://addons.wago.io/addons/QNl4o8Ne; WAGO_API_TOKEN secret). Check CurseForge's ZIP afterwards, from main
 with the libraries at the tag's pins: `python tests/check_package.py <zip> --ref <tag> --version
 <tag>` (add `--extras tests/package.txt` for a tag older than that file). CI proves only the
-BigWigs build. README.curseforge.md is the CurseForge description and stays untracked.
+BigWigs build. README.curseforge.md is the CurseForge description: tracked, and never packaged
+(`.pkgmeta` ignores it).
 A release tag (`vX.Y.Z`, not an alpha or beta) updates README.md and README.curseforge.md in
 its prep PR so both describe that release (RELEASING.md §3); the PR says whether
 README.curseforge.md changed, since the owner pastes it into CurseForge and Wago afterwards.
@@ -172,5 +178,6 @@ returns clean cached copies and prints their commits, a pin it can't resolve sto
 and lints its globals). It runs after Buffy's package is built and before Buffy is copied, so a
 probe it refuses leaves Buffy untouched; a ForeverProbe checkout without `-Module` is refused first. BuffyProbe's `/fp steps bf pin` is the in-game check of a library pin; see docs/FOREVER-PROBE.md. Its test (`tests/test_probe.lua`) runs
 locally only, as ForeverProbe is private: CI sets `FOREVERPROBE_OPTIONAL=1`.
-The approved plan is docs/PLAN.md. Finish the current milestone and report tests and remaining
+docs/PLAN.md is the first milestone's plan, kept as history; the current architecture is this
+file and docs/FAMILY.md. Finish the current milestone and report tests and remaining
 in-game acceptance before starting another milestone.

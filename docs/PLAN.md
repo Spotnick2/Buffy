@@ -1,5 +1,10 @@
 # Buffy: merged Forever buff manager
 
+> **History.** This is the plan for the first milestone (v0.1.0), kept as it was approved. Much
+> of it has changed since: the class files are `Family/` recipes shared with the standalones, and
+> the libraries are pinned at newer tags. The current architecture is in `AGENTS.md` and
+> `docs/FAMILY.md`.
+
 ## Summary
 
 Deliver one working addon that automatically selects Priest, Druid, or Mage behavior from Priestly, Wildly, and Magely. Use LibGroupBuffs for buff logic, secure casting, window behavior, and settings infrastructure; use LibGlass for rendering.

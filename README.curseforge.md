@@ -11,8 +11,9 @@ click. It brings Priestly, Wildly and Magely together in one addon.
 ![Buffy tracking Arcane Intellect across two groups and pets, with individual member buff status](https://media.forgecdn.net/attachments/2092/945/buffy-mage-raid-png.png)
 
 One row per buff and per group, with the time left on it. **Left-click** a row to cast the group
-buff, or the single one before you've learned it. **Right-click** buffs the first member still
-missing it. **Hover** for every member and their own timer, and click one to buff just them.
+buff in a group (whenever you like, as with PallyPower, or only when it's needed: your choice), or
+the single one when you're solo and once you've learned it. **Right-click** buffs the first member still missing it.
+**Hover** for every member and their own timer, and click one to buff just them.
 
 ## Made for your class
 
@@ -28,24 +29,31 @@ missing it. **Hover** for every member and their own timer, and click one to buf
   groups, so you can move and size the window.
 - **Never short on reagents:** counters for the reagents your group buffs use, and
   optional restocking that buys them at the merchant, up to the amount you set.
+- **Spend reagents your way:** always use the group buff, only when enough members need it, or
+  single buffs only (a group buff whose single you haven't learned still costs a reagent).
 - **Safe in combat:** window changes wait until the fight ends.
 - **Fewer repeat refusals:** out of combat, when the game refuses your single-target buff
   because someone has a stronger one (a world buff, for example), the row skips them for up to
   30 seconds.
 
-## New in 1.1.0
+## New in 1.2.0
 
-- **"In selected instances" works everywhere.** Buffy now recognizes the instance itself, not its
-  name, so it works in any language. The Deadmines, The Stockade, The Temple of Atal'Hakkar,
-  Krol'Dok Stronghold and Shaper's Terrace were never recognized before. Your ticks are kept.
-- **Raid advice from real logs.** In a class you're setting up for the first time, Shadow
-  Protection is no longer pre-ticked for The Barrow Deeps, which showed no Shadow damage, and stays
-  on for Hyjal Summit. Dampen Magic is pre-ticked for both raids. Already set up? Your ticks are
-  kept, and the tooltips name the encounters if you want to change them.
-- **Sacred Candle counting fixed.** A Priest who knew Prayer of Spirit or Prayer of Shadow
-  Protection, but whose rank the game didn't report, could lose Sacred Candles from the counter
-  and from restocking. Knowing either Prayer is enough now.
-- **The preview opens from a minimized window**, and minimizes it again when you're done.
+- **Choose when a group buff spends a reagent:** always, only when at least a number of members
+  you set need it (casting the single buff below that), or never. Members in range count.
+- **Recast at will, PallyPower style:** in a group, a left click casts the group buff even when
+  everyone has it. Turn on *Skip unnecessary group recasts* to cast only when someone needs it.
+  Solo, it casts the single buff, which lasts as long for no reagent.
+- **Where a reagent is still spent:** a click on a group buff whose single form you haven't
+  learned casts the group buff whenever it casts, solo too, whatever you choose. Solo, Prayer of Shadow Protection (20
+  minutes, twice the single's) can still be cast, for a candle, when your choice allows it.
+- **New settings pages:** an overview, your class's buffs with a searchable instance list,
+  Casting & Reagents, and Window with a live picture of your window. Your settings are kept.
+- **Restocking fixed:** a purchase bigger than what a merchant sells at once (20 Sacred Candles,
+  for example) used to buy nothing. Buffy now buys in several purchases in one visit, doesn't buy
+  a reagent again while a purchase is still arriving, and tells you how many more are in your
+  bags.
+- **No false "missing" in combat:** after you buff someone mid-fight, Buffy shows `?` until it
+  can read their buffs again, instead of calling them unbuffed.
 
 ## Getting started
 

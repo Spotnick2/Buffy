@@ -60,8 +60,10 @@ Among them:
   buff; below it the left click casts the single buff), or *Single buffs only* (no reagent). Only
   members within range of the single buff (30 yards) whose buffs can be read count, when they are missing the
   buff, have under 10 minutes of it left (single or group), or, for Shadow Protection, only have
-  the shorter single. In combat, a change here reaches the buttons only after the fight: the
-  game keeps the spell a button held when combat started.
+  the shorter single. A click on a group buff whose single form you haven't learned casts the
+  group buff whenever it casts, whatever you choose here (*Skip unnecessary group recasts* can
+  still hold it back when nobody needs it). In combat, a change here reaches the buttons only after the
+  fight: the game keeps the spell a button held when combat started.
 - **Skip unnecessary group recasts** (off by default, PallyPower's *Buff Duration*): when on, a
   group buff row's left click casts only when someone is missing the buff or its group form has
   under 10 minutes left, and for Shadow Protection also when the group only has the 10-minute
@@ -76,32 +78,41 @@ Among them:
   Prayer of Shadow Protection at any rank, and for Prayer of Fortitude from rank 2), Druids the
   Gift of the Wild reagent for their rank, and Mages Arcane Powder once they know Arcane
   Brilliance. When you open a merchant who sells them for gold, Buffy buys up to the target you
-  set, within your money and bag space, and says what it bought.
+  set, within your money, bag space and the merchant's stock, in purchases of up to what the
+  merchant sells at once, and then says how many more are in your bags. A reagent that depends on
+  a spell's rank (Holy Candles, the Gift reagent) is bought only when the spellbook shows the
+  rank. When the game hides your gold, nothing is bought.
 
 Settings are shared by characters of the same class. Position and visibility are per character.
 Buffy starts with fresh settings and does not import settings from the original addons.
-Disable the matching original addon when using Buffy to avoid duplicate buff windows.
+Disable the matching original addon when using Buffy to avoid duplicate buff windows. If you keep
+it, it buys no reagents while Buffy is loaded: only Buffy restocks.
 
 ## Good to know
 
 - Checked on the live client (a Druid and a Mage): the window, the 5- and 8-group preview (from
   a minimized window too), both growth directions, the reagent footer, switching the Druid's
   Thorns mode, and closing and minimizing in combat. Who each Thorns mode targets has passed
-  offline tests only. Battleground Shadow
-  Protection and vendor restocking have passed offline tests but are still being checked in game.
-  Please report anything that misbehaves.
+  offline tests only. Vendor restocking was checked in game on a Priest (41 Sacred Candles, in
+  purchases of 20, 20 and 1); a Druid's and a Mage's restocking, and battleground Shadow
+  Protection, have passed offline tests only. Please report anything that misbehaves.
 - The window's text uses the font your client's language uses. Korean and Chinese clients should
   now see names instead of empty boxes (not yet checked on those clients). English and Russian
   clients see no change.
 - A `?` beside a member's class icon means the spell's range is unknown. A `?` instead of a
-  timer means Buffy can't read that aura right now and has no earlier reading to count down from.
+  timer means Buffy can't read that aura right now (the game hides buffs in combat) and has no
+  earlier reading to count down from. After you cast the buff on someone in combat, their timer
+  shows `?` if Buffy had no reading of them, remembered them missing, or their remembered timer
+  ran out; a remembered timer still running keeps counting down. A "missing" Buffy only remembers
+  from before combat is drawn muted.
 - Hunter and warlock pets don't count for Fortitude, Divine Spirit, Shadow Protection, Mark of
   the Wild or Arcane Intellect, and aren't offered as their targets. On Forever these pets scale
   from their master. Druid Thorns in *Everyone* mode includes pets when *Track eligible pets* is on.
 - When the game refuses a single-target buff with "A more powerful spell is already active" (a
   world buff such as Might of Stormwind or Warchief's Blessing, or Camp Benefits) out of combat,
-  the row's single-target click skips that member for up to 30 seconds: the left click, or the
-  right click once you know the group form. Entering combat forgets it, and so can a change to
+  any click on the row that casts the single buff skips that member for up to 30 seconds: the
+  right click, and the left click whenever it casts the single buff (before you know the group
+  form, solo, below your set minimum, or with *Single buffs only*). Entering combat forgets it, and so can a change to
   their buffs. Buffy can't tell in advance whose buff is stronger than yours, so the first cast on
   that member still fails, and when everyone left has been refused the click casts nothing. You
   can still pick them yourself from the member list.

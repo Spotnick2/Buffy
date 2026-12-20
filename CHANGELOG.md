@@ -1,78 +1,98 @@
 # Changelog
 
-## Unreleased
+## v1.2.0 - 2026-12-20
 
-- Changed: on a class Buffy has no buffs for, it now stops listening to the game's events once you
-  log in. It already showed no window and no settings; it was still called for every aura, cast,
-  bag and vendor event (the family's class gate, priestly #168).
-- Fixed: an error while adding Buffy's settings page no longer stops the login before the window is
-  built. The error is reported, and the window works (priestly #168).
-- Changed: after a vendor purchase, Buffy says "Restock: 60 more Holy Candles in your bags."
-  instead of "Bought 60 Holy Candles.". It counts what your bags gained, and the game doesn't say
-  which purchase an item came from: candles you bought by hand in the meantime count too, so
-  "Bought" could claim more than Buffy bought. Priestly, Magely and Wildly say it the same way (#130).
-- Fixed: vendor restocking buys a rank-dependent reagent (Wild Berries, Holy Candles) only when
-  Buffy is sure of the spell's rank: the spellbook shows it, and the game knows no higher rank of
-  Gift of the Wild or Prayer of Fortitude. An unshown rank could have spent gold on the wrong
-  reagent. The footer still shows it (#130).
-- Fixed: vendor restocking could buy two reagents (Holy and Sacred Candles) for the same empty bag
-  slot, and then one of them didn't fit. Each empty slot is now counted once across both (#130).
-- Fixed: vendor restocking no longer raises a Lua error when the game hides your gold. It buys
-  nothing then (#130).
-- Embeds LibGroupBuffs r49.
-- Changed: the Casting & Reagents page and `/buffy help` now say that a group buff whose single
-  form you haven't learned is always cast as the group buff, for a reagent, even with "Single
-  buffs only" or below the set minimum. Buffy has always done this; the page said otherwise.
-- Fixed: vendor restocking bought nothing when it asked for more than a vendor sells in one
-  purchase (20 Sacred Candles, for example). Buffy asks for your shortfall, limited by bag room,
-  gold and the vendor's stock: with the default target of 80 and room and gold to spare, that's
-  whenever you had fewer than 60. The game refused the purchase, and Buffy said nothing. Buffy now buys in purchases of
-  up to the vendor's limit, in one visit (#130).
-- Fixed: vendor restocking could buy the same reagent twice. If your bags changed for another
-  reason before a purchase arrived, Buffy forgot it was waiting, so a second visit to the vendor
-  bought again. The purchase message could also go missing or count short. Each purchase now
-  waits until all of it has arrived, or 10 seconds, and reports what arrived (#130).
-- Fixed: right after you cast a buff in combat, Buffy no longer shows the people you just buffed
-  as missing it. Buffs can't be read in combat, so the row now shows "?" until they can be read
-  again. A "missing" Buffy only remembers from before combat is drawn muted, and its tooltip says
-  so (LibGroupBuffs r47, #130). Buffy now needs LibGroupBuffs r47.
-- The Buffy settings page has its Show 5 groups, Show 8 groups and End test window buttons again.
-  The test window now opens above Options instead of behind it, and goes back under your bags and
-  panels when it ends (LibGroupBuffs r46, #131). Buffy now needs LibGroupBuffs r46.
-- Changed: the settings are now four pages under Buffy in Esc > Options > AddOns (#116). The
-  first is **Window**: visibility, the member list side and growth as dropdowns, scale and opacity
-  as sliders with steppers, and a picture of the window in your colours, for 5 or 8 groups. Each
-  section's settings sit in a bordered panel, and Opacity shows a lock ("Managed by Glass UI")
-  while Buffy follows Glass UI. The picture's footer counts the reagents your window counts, from your bags. Next to it, the **Buffy** page is now an overview (where settings are saved, Glass UI, the test window and the other commands), and **<Class> buffs** ("Priest buffs") holds the buffs: what is tracked, when a situational buff appears and in which instances (a searchable list with the recommended ones a click away, saved only when you press Save), Thorns' targets and pets. **Casting & Reagents** holds when a group buff's left click spends a reagent (Prefer the group buff, Group buff at a set minimum, Single buffs only, and Skip unnecessary group recasts), with example clicks for your class's buff that follow your choice, and vendor restocking, whose target shows only while restocking is on. `/buffy config` (and
-  Glass UI's Settings button for Buffy) now switches to Buffy in place when Options is already
-  open, so a pending change such as a graphics setting waiting for Apply is no longer lost.
-- New: choose when the group buffs that cost a reagent are used (a player's request), on the
-  Casting & Reagents page: Prefer the group buff (the default), Single buffs only, or Group buff
-  at a set minimum, when at least a number of members you set (3 by default) need the buff;
-  below that the left click casts the single buff, without a reagent (LibGroupBuffs r45, #126).
-  Members count when they're within the single buff's range: on Forever a group spell has no
-  range to a target (LibGroupBuffs r48, #138). Buffy now needs LibGroupBuffs r48.
-- Changed: the left click on a group buff row (Prayer of Fortitude, Arcane Brilliance, Gift of the
-  Wild, ...) now always casts the group spell in a group, so you can recast it whenever you like,
-  as with PallyPower. Each cast spends a reagent. The new "Skip unnecessary group recasts" option (PallyPower's "Buff Duration"), off by
-  default, goes back to casting only when someone is missing the buff or the group buff has under
-  10 minutes left. Solo, the left click now casts the single spell: on Forever both last an hour,
+### New
+- **Choose when a group buff spends a reagent** (a player's request), on the new Casting &
+  Reagents page: *Prefer the group buff* (the default), *Single buffs only*, or *Group buff at a
+  set minimum*, when at least the number of members you set (3 by default) need the buff; below
+  that the left click casts the single buff, without a reagent (LibGroupBuffs r45, #126). Members
+  count when they're within the single buff's range: on Forever a group spell has no range to a
+  target (LibGroupBuffs r48, #138). A click on a group buff whose single form you haven't learned
+  casts the group buff, for a reagent, whenever it casts, whatever you choose; the page and
+  `/buffy help` say so.
+- **Recast a group buff whenever you like**, as with PallyPower: in a group, the left click on a
+  group buff row (Prayer of Fortitude, Arcane Brilliance, Gift of the Wild, ...) now always casts
+  the group spell, for a reagent each time. The new *Skip unnecessary group recasts* option
+  (PallyPower's "Buff Duration"), off by default, goes back to casting only when someone is
+  missing the buff or the group buff has under 10 minutes left; it covers only the row's own left
+  click, not a click on a member in the list (LibGroupBuffs r44).
+- With *Skip unnecessary group recasts* on, the left click also offers Prayer of Shadow
+  Protection (20 minutes) when the group only has the single Shadow Protection (10 minutes). It's
+  the only group buff that outlasts its single; for the others, someone with the single counts as
+  buffed.
+- **New settings, on four pages** under Buffy in Esc > Options > AddOns (#116):
+  - **Buffy**, an overview: where settings are saved, Glass UI, the test window (its Show 5
+    groups, Show 8 groups and End test window buttons are back) and the other commands;
+  - **<Class> buffs** ("Priest buffs"): what is tracked, when a situational buff appears and in
+    which instances (a searchable list with the recommended ones a click away, saved only when you
+    press Save), Thorns' targets and pets;
+  - **Casting & Reagents**: when a group buff's left click spends a reagent, with example clicks
+    for your class's buff that follow your choice, and vendor restocking, whose target shows only
+    while restocking is on;
+  - **Window**: visibility, the member list side and growth as dropdowns, scale and opacity as
+    sliders with steppers, and a picture of the window in your colours, for 5 or 8 groups, whose
+    footer counts your reagents from your bags. Opacity shows a lock ("Managed by Glass UI")
+    while Buffy follows Glass UI.
+
+  `/buffy config` (and Glass UI's Settings button for Buffy) now switches to Buffy in place when
+  Options is already open, so a pending change such as a graphics setting waiting for Apply is no
+  longer lost. Your settings are kept.
+
+### Changed
+- Solo, the left click on a group buff row casts the single spell: on Forever both last an hour,
   so the group spell only cost a reagent and twice the mana (LibGroupBuffs r44). The exception is
   Prayer of Shadow Protection, which lasts 20 minutes to the single's 10: solo it can still cast
-  the Prayer, for a candle, when the group buffs setting allows it.
-- With "Skip unnecessary group recasts" on, the left click also offers Prayer of Shadow Protection (20 minutes) when
-  the group only has the single Shadow Protection (10 minutes). It's the only group buff that
-  outlasts its single; for the others, someone with the single counts as buffed.
-- Buffy's Mage rules, and when Amplify Magic, Dampen Magic and Shadow Protection show, are now code
-  Buffy shares with Magely, which takes it in its next update. Nothing changes in game, and your
-  settings are kept (Magely #92).
-- Buffy's Priest rules, Shadow Protection's "always in battlegrounds" setting included, are now
-  shared code too, which Priestly takes in its next update. Nothing changes in game, and your
-  settings are kept (priestly #151).
+  the Prayer, for a candle, when your choice allows it.
+- After a vendor purchase, Buffy says "Restock: 60 more Holy Candles in your bags." instead of
+  "Bought 60 Holy Candles.". It counts what your bags gained, and the game doesn't say which
+  purchase an item came from: candles you bought by hand in the meantime count too, so "Bought"
+  could claim more than Buffy bought. Priestly, Magely and Wildly say it the same way (#130).
+- In combat, right after you cast a buff, Buffy no longer shows the people you just buffed as
+  missing it. Buffs can't be read in combat, so the row shows "?" until they can be read again. A
+  "missing" Buffy only remembers from before combat is drawn muted, and its tooltip says so
+  (LibGroupBuffs r47).
+- The test window now opens above Options instead of behind it, and goes back under your bags and
+  panels when it ends (LibGroupBuffs r46, #131).
+- On a class Buffy has no buffs for, it now stops listening to the game's events once you log in.
+  It already showed no window and no settings (the family's class gate, priestly #168).
 - While the window is closed because it has nothing to show, an aura changing on a group member
   no longer rebuilds it. Before, any aura gained, refreshed or lost by anyone (food, procs,
   debuffs) rebuilt the closed window and read the whole group's buffs again, out of combat. It
   still reopens when someone gains a buff set to show "When detected" (#96).
+- Buffy's Priest and Mage rules (Shadow Protection's "always in battlegrounds" setting, and when
+  Amplify Magic, Dampen Magic and Shadow Protection show, included) are now code Buffy shares with
+  Priestly, Magely and Wildly, so a fix reaches all four. Nothing changes in game, and your
+  settings are kept (priestly #151, Magely #92).
+- Priestly, Magely and Wildly can now restock their reagents too. While Buffy is loaded, they buy
+  nothing, even with Buffy's restocking off, so only Buffy buys (#130).
+- Embeds LibGroupBuffs r49 (was r42), and needs it.
+
+### Fixed
+- Vendor restocking bought nothing when it asked for more than a vendor sells in one purchase
+  (20 Sacred Candles, for example). Buffy asks for your shortfall, limited by bag room, gold and
+  the vendor's stock: with the default target of 80 and room and gold to spare, that's whenever
+  you had fewer than 60. The game refused the purchase, and Buffy said nothing. Buffy now buys in
+  purchases of up to the vendor's limit, in one visit (#130). Checked in game on a Priest: 41
+  Sacred Candles in purchases of 20, 20 and 1.
+- Vendor restocking could buy the same reagent twice. If your bags changed for another reason
+  before a purchase arrived, Buffy forgot it was waiting, so a second visit to the vendor bought
+  again. The purchase message could also go missing or count short. Each purchase now waits until
+  all of it has arrived, or 10 seconds, and reports what arrived (#130).
+- Vendor restocking could buy two reagents (Holy and Sacred Candles) for the same empty bag slot,
+  and then one of them didn't fit. Each empty slot is now counted once across both (#130).
+- Vendor restocking buys a rank-dependent reagent (Wild Berries, Holy Candles) only when Buffy is
+  sure of the spell's rank: the spellbook shows it, and the game knows no higher rank of Gift of
+  the Wild or Prayer of Fortitude. An unshown rank could have spent gold on the wrong reagent. The
+  footer still shows it (#130).
+- Vendor restocking no longer raises a Lua error when the game hides your gold. It buys nothing
+  then (#130).
+- Once you knew a group buff, the member list showed `?` beside every member: on Forever a group
+  spell has no range to a target, and Buffy read the range from it. It now reads the single
+  buff's (30 yards), so members in that range show as in range; anyone farther still shows `?`
+  (LibGroupBuffs r48, #138).
+- An error while adding Buffy's settings page no longer stops the login before the window is
+  built. The error is reported, and the window works (priestly #168).
 
 ## v1.1.0 - 2026-12-10
 

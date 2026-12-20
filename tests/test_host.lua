@@ -109,6 +109,8 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE", "WARRIOR" }) do
         local help = table.concat(WoW.messages, " | ")
         H.check(help:find("? beside the class icon: spell range unknown", 1, true) ~= nil, "help names the range ?")
         H.check(help:find("? instead of a timer: buff state unreadable", 1, true) ~= nil, "help names the aura ?")
+        -- r47's case: a remembered miss (or a run-out timer) the player has cast on since (#152).
+        H.check(help:find("missing or run out and cast on since", 1, true) ~= nil, "help names the ? after your own cast")
         H.check(help:find("could not be read", 1, true) == nil, "no unresolved count on a healthy client")
         H.check(help:find("unknown origin", 1, true) == nil, "no unknown-origin count on a healthy client")
         -- A bare "|" starts an escape in the client's chat (|h a hyperlink, |c a colour), so

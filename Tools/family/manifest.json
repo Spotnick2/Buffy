@@ -104,8 +104,8 @@
     },
     {
       "repo": "Buffy", "capability": "restock", "state": "pending",
-      "scope": "LibGroupBuffs r49's BagRoom against the probe's own count of the bags (BuffyProbe restock rev 5)",
-      "evidence": "https://github.com/Spotnick2/Buffy/issues/130"
+      "scope": "LibGroupBuffs r49's BagRoom against the probe's own count of the bags (BuffyProbe restock rev 6)",
+      "evidence": "https://github.com/Spotnick2/Buffy/blob/f7a0f0cc2aab46ce1aaaeb2693d3d0f3fe34ad75/docs/ACCEPTANCE.md#restocking-what-one-vendor-purchase-buys-130-2026-12-19"
     },
     {
       "repo": "Buffy", "capability": "restock", "state": "pending",
@@ -136,6 +136,16 @@
       "repo": "Priestly", "capability": "settings-layer", "state": "pending",
       "scope": "Priestly's shared options pages and left-click settings in game",
       "evidence": "https://github.com/Spotnick2/priestly/pull/165"
+    },
+    {
+      "repo": "Magely", "capability": "settings-layer", "state": "pending",
+      "scope": "Magely's shared options pages and left-click settings in game",
+      "evidence": "https://github.com/Spotnick2/Magely/pull/109"
+    },
+    {
+      "repo": "Wildly", "capability": "settings-layer", "state": "pending",
+      "scope": "Wildly's shared options page and left-click settings in game",
+      "evidence": "https://github.com/Spotnick2/Wildly/pull/96"
     },
     {
       "repo": "Magely", "capability": "aura-routing", "state": "pending",

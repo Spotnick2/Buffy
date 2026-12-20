@@ -160,7 +160,8 @@ release.json on GitHub and uploads the same ZIP to Wago project QNl4o8Ne
 (https://addons.wago.io/addons/QNl4o8Ne; WAGO_API_TOKEN secret). Check CurseForge's ZIP afterwards, from main
 with the libraries at the tag's pins: `python tests/check_package.py <zip> --ref <tag> --version
 <tag>` (add `--extras tests/package.txt` for a tag older than that file). CI proves only the
-BigWigs build. README.curseforge.md is the CurseForge description and stays untracked.
+BigWigs build. README.curseforge.md is the CurseForge description: tracked, and never packaged
+(`.pkgmeta` ignores it).
 A release tag (`vX.Y.Z`, not an alpha or beta) updates README.md and README.curseforge.md in
 its prep PR so both describe that release (RELEASING.md §3); the PR says whether
 README.curseforge.md changed, since the owner pastes it into CurseForge and Wago afterwards.

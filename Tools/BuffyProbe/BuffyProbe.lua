@@ -1476,7 +1476,8 @@ local function buffyRestockWait()
     if ok then
         local said = #saidByBuffy > 0 and table.concat(saidByBuffy, " / ") or "nothing"
         BuffyProbeDB.restockSaid = said
-        BuffyProbeDB.restockBuffy = { asked = requested, largest = largest, calls = calls, gained = t.gained }
+        BuffyProbeDB.restockBuffy = { asked = requested, largest = largest, calls = calls, gained = t.gained,
+            spent = t.spent }
         return true, detail, "Buffy said: " .. said
     end
     return false, detail
@@ -1502,15 +1503,21 @@ end)
 
 -- Buffy's restock with the fix (#137): its calls asked for more than the vendor's maximum in
 -- all (otherwise the trial didn't test the limit: its room and money clamps, Codex P2 on #136),
--- no single call was over the maximum, and everything asked arrived.
+-- no single call was over the maximum, everything asked arrived, and the gold spent is the
+-- listed price of what was asked: items gained some other way can't pass for the purchase
+-- (rev 6, from Codex on Magely #114).
 local function buffySplitOK()
     local r = type(BuffyProbeDB) == "table" and BuffyProbeDB.restockBuffy
     local f = type(BuffyProbeDB) == "table" and BuffyProbeDB.restockFacts
     local max = type(f) == "table" and f.maxStack
-    local detail = ("Buffy asked %s in %s calls, the largest %s; %s arrived; the vendor's maximum is %s"):format(
-        tostring(r and r.asked), tostring(r and r.calls), tostring(r and r.largest), tostring(r and r.gained), tostring(max))
+    local price = type(f) == "table" and type(f.price) == "number" and type(f.pack) == "number" and f.pack > 0
+        and type(r) == "table" and type(r.asked) == "number" and math.floor(f.price * r.asked / f.pack + 0.5)
+    local detail = ("Buffy asked %s in %s calls, the largest %s; %s arrived; the vendor's maximum is %s; "
+        .. "spent %s copper, listed %s"):format(tostring(r and r.asked), tostring(r and r.calls),
+        tostring(r and r.largest), tostring(r and r.gained), tostring(max), tostring(r and r.spent), tostring(price))
     if type(r) ~= "table" or type(max) ~= "number" or type(r.asked) ~= "number" then return false, detail end
-    return r.asked > max and (r.largest or 0) <= max and r.gained == r.asked, detail
+    return r.asked > max and (r.largest or 0) <= max and r.gained == r.asked
+        and type(r.spent) == "number" and r.spent == price, detail
 end
 local function watching(label)
     return function()
@@ -1549,8 +1556,10 @@ hookBuys()
 -- reading also records r49's BagRoom, MerchantItemMaxStack and Money beside the client's own.
 -- rev 5: r49's bag room checked against the probe's own count of the bags, and a mismatch fails
 -- the reading (Codex P2 on #141).
+-- rev 6: Buffy reports the bags' gain ("Restock: N more ... in your bags."), and the split's
+-- check also needs the gold spent to equal the listed price (Codex on Magely #114).
 Probe:Steps("restock", {
-    rev = 5,
+    rev = 6,
     title = "Restocking: Buffy's own restock over the vendor's limit (#130, #137)",
     { text = "Out of combat, on a Priest, Mage or Druid that knows its group buff, next to a vendor that "
           .. "sells its reagent. Don't open the vendor yet. Buffy will buy twice the vendor's full purchase "
@@ -1572,7 +1581,8 @@ Probe:Steps("restock", {
     { text = "Open the vendor again. Buffy buys as you open it.", event = "MERCHANT_SHOW" },
     { text = "Waiting for Buffy's purchases to arrive.", timeout = 60, wait = buffyRestockWait,
       screenshot = "Buffy's restock", when = watching("Buffy's restock"), check = buffySplitOK },
-    { text = "Did Buffy say \"Bought ...\" in chat exactly once, and no error message appear?", ask = true },
+    { text = "Did Buffy say \"Restock: ... more ... in your bags.\" in chat exactly once, and no error message appear?",
+      ask = true },
     { text = "Put your restocking setting and target back as they were.", button = "Put them back",
       run = putRestockBack, check = finishRestore },
 })

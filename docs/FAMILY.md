@@ -380,7 +380,9 @@ fields).
   - makes the calls, and stops an item's calls at a Lua error;
   - keeps one pending record per item, `{ before, requested }`, with its own timeout, which is
     also the guard against a second purchase;
-  - says what arrived, never more than it asked for.
+  - says what the bags gained since the purchase, `Restock: <N> more <item> in your bags.`, the
+    same words in all four: the client doesn't say which purchase an item came from (Codex on
+    Magely #114).
 - **Coexistence (owner, 2026-12-19): Buffy always.** When Buffy is loaded
   (`C_AddOns.IsAddOnLoaded("Buffy")`), a standalone's restock stays quiet, even with Buffy's
   restock off. The standalones adopt it in #130 step 6 (priestly #122, Magely #57, Wildly #50).

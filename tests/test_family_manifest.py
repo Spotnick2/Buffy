@@ -241,6 +241,26 @@ class Validate(unittest.TestCase):
         self.assertTrue(any("acceptance[0]: repo [] is not Buffy" in x for x in e), e)
         self.assertTrue(any("acceptance[1]: capability [] unknown" in x for x in e), e)
 
+    def test_check_reports_an_unreadable_snapshot(self):
+        # Codex P3 on #144 (a512f8d): --check reads reviewed.json through the live report's reader.
+        tmp = tempfile.mkdtemp(prefix="drift-bad-")
+        try:
+            path = os.path.join(tmp, "r.json")
+            for broken, want in (("{not json", "reviewed.json: can't be read"),
+                                 ("[]", "reviewed.json: expected an object with repos")):
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write(broken)
+                old_err, err = sys.stderr, io.StringIO()
+                sys.stderr = err
+                try:
+                    code = drift.main(["--check", "--reviewed", path])
+                finally:
+                    sys.stderr = old_err
+                self.assertEqual(code, 1)
+                self.assertIn(want, err.getvalue())
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
     def test_acceptance_entries(self):
         def f(m):
             m["acceptance"].append({"repo": "Elsewhere", "capability": "x", "state": "done",

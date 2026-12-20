@@ -212,6 +212,19 @@ def validate_reviewed(r, m):
     return errs
 
 
+def read_reviewed(path, m):
+    """Reads and checks reviewed.json: (snapshot or None, errors). One reader for --check and
+    the live report, so neither raises on a file that is missing a field or isn't JSON."""
+    if not path or not os.path.exists(path):
+        return None, []
+    try:
+        r = load_json(path)
+    except (OSError, ValueError) as e:
+        return None, ["reviewed.json: can't be read: %s" % e]
+    errs = validate_reviewed(r, m)
+    return (None if errs else r), errs
+
+
 # --- reading the repositories --------------------------------------------------------------
 
 def clone(work, name, url):
@@ -506,14 +519,7 @@ def report(m, base, snapshot_path=None):
             if name != "Buffy":
                 e["family"] = s["family"]
             snap["repos"][name] = e
-        old, old_errs = None, []
-        if snapshot_path and os.path.exists(snapshot_path):
-            try:
-                old = load_json(snapshot_path)
-            except (OSError, ValueError) as e:
-                old_errs = ["reviewed.json: can't be read: %s" % e]
-            else:
-                old_errs = validate_reviewed(old, m)
+        old, old_errs = read_reviewed(snapshot_path, m)
         if old_errs:
             # A broken snapshot is reported, never compared; --snapshot can still rewrite it.
             bad += old_errs
@@ -579,8 +585,8 @@ def main(argv=None):
         top = git(HERE, "rev-parse", "--show-toplevel").strip()
         errs = validate(m, top)
         # The snapshot is checked against the manifest, so only against a valid one.
-        if not errs and os.path.exists(args.reviewed):
-            errs += validate_reviewed(load_json(args.reviewed), m)
+        if not errs:
+            errs += read_reviewed(args.reviewed, m)[1]
         for e in errs:
             print("drift --check: " + e, file=sys.stderr)
         if not errs:

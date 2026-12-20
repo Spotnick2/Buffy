@@ -107,8 +107,9 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
   from their master. Druid Thorns in *Everyone* mode includes pets when *Track eligible pets* is on.
 - When the game refuses a single-target buff with "A more powerful spell is already active" (a
   world buff such as Might of Stormwind or Warchief's Blessing, or Camp Benefits) out of combat,
-  the row's single-target click skips that member for up to 30 seconds: the left click, or the
-  right click once you know the group form. Entering combat forgets it, and so can a change to
+  any click on the row that casts the single buff skips that member for up to 30 seconds: the
+  right click, and the left click whenever it casts the single buff (before you know the group
+  form, solo, below your set minimum, or with *Single buffs only*). Entering combat forgets it, and so can a change to
   their buffs. Buffy can't tell in advance whose buff is stronger than yours, so the first cast on
   that member still fails, and when everyone left has been refused the click casts nothing. You
   can still pick them yourself from the member list.

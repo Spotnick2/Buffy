@@ -65,7 +65,7 @@
       "instance-registry": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/165", "commit": "544544b5e281f63ddfce5e0286f5162f9afe7d0b" },
       "aura-routing": { "state": "planned", "issue": "https://github.com/Spotnick2/Buffy/issues/128", "pr": "https://github.com/Spotnick2/priestly/pull/167", "note": "Priestly reopens through F.AuraMayReopen; the F.AuraAction routing is its next PR." },
-      "restock": { "state": "planned", "issue": "https://github.com/Spotnick2/priestly/issues/122", "pr": "https://github.com/Spotnick2/priestly/pull/166" }
+      "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/166", "commit": "97510cf72986d162ef6ca3f582831992a9cea5ca" }
     },
     "Magely": {
       "family-source": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
@@ -74,7 +74,7 @@
       "instance-registry": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/109", "commit": "e4fae279150f876bcf883f1c01bc74455698cb92" },
       "aura-routing": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/111", "commit": "6eaf39f75903bd36c47e5bef66d9c7a9fb112272" },
-      "restock": { "state": "planned", "issue": "https://github.com/Spotnick2/Magely/issues/57", "pr": "https://github.com/Spotnick2/Magely/pull/114" }
+      "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/114", "commit": "056822e77c44031897afca5ae717c63bafe3fc72" }
     },
     "Wildly": {
       "family-source": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/81", "commit": "b53b5b7e1f7ff0f703c01c687af3b202e0a7d992" },
@@ -82,8 +82,8 @@
       "visibility-rule": { "state": "n/a", "reason": "The Druid recipe has no detect or instance mode." },
       "instance-registry": { "state": "n/a", "reason": "A Druid has no instance list." },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/96", "commit": "69e017406d95cee2dcf939e3f792f8d2e44eda90" },
-      "aura-routing": { "state": "planned", "issue": "https://github.com/Spotnick2/Wildly/issues/104", "pr": "https://github.com/Spotnick2/Wildly/pull/103", "note": "Only the refresh applies: no Druid buff has a detect mode, so nothing reopens or latches. Wildly #105 was folded into #103." },
-      "restock": { "state": "planned", "issue": "https://github.com/Spotnick2/Wildly/issues/50", "pr": "https://github.com/Spotnick2/Wildly/pull/103" }
+      "aura-routing": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/103", "commit": "e0220e78d24b527b85581c22407594259165e557", "note": "Only the refresh applies: no Druid buff has a detect mode, so nothing reopens or latches." },
+      "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/103", "commit": "e0220e78d24b527b85581c22407594259165e557" }
     }
   },
   "acceptance": [
@@ -144,17 +144,17 @@
     },
     {
       "repo": "Priestly", "capability": "restock", "state": "pending",
-      "scope": "Priestly's purchase over the vendor's limit, after its restock PR merges",
+      "scope": "Priestly's purchase over the vendor's limit",
       "evidence": "https://github.com/Spotnick2/priestly/pull/166"
     },
     {
       "repo": "Magely", "capability": "restock", "state": "pending",
-      "scope": "Magely's purchase over the vendor's limit, after its restock PR merges",
+      "scope": "Magely's purchase over the vendor's limit",
       "evidence": "https://github.com/Spotnick2/Magely/pull/114"
     },
     {
       "repo": "Wildly", "capability": "restock", "state": "pending",
-      "scope": "Wildly's purchase over the vendor's limit, after its restock PR merges",
+      "scope": "Wildly's purchase over the vendor's limit",
       "evidence": "https://github.com/Spotnick2/Wildly/pull/103"
     }
   ]

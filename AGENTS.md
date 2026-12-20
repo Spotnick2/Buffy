@@ -92,6 +92,14 @@ Family/'s copy tooling (docs/FAMILY.md): `bash Tools/family/export.sh <standalon
 on Buffy's main (`--settings`, #127: the shared settings layer too); the standalone's CI runs verify_family.sh. Both are tested by tests/test_family_tools.sh
 (run.ps1 and CI run it). Never edit Family/ in a standalone.
 
+The family manifest (#89, docs/FAMILY.md "The family manifest"): `Tools/family/manifest.json`
+records which shared behaviour each standalone adopted, the in-game acceptance and the exceptions;
+`Tools/family/reviewed.json` the revisions reviewed last. A new shared behaviour in Family/ adds
+its `capabilities` entry and a state for every consumer in the same PR; a consumer's merged
+adoption is recorded in a later Buffy PR. `python3 Tools/family/drift.py` reports the drift
+(`--check`: the manifest alone, offline); tests/test_family_manifest.py tests both, and the
+`Family drift` workflow runs the report on main and weekly.
+
 The companion changes are merged (LibGroupBuffs #69 and #70, GlassUI #160). The .work
 worktrees above sit at the declared pins; any checkout at those pins will do, and the runner
 reports whether each library matches its pin. tests/check_package.py (#88) checks a staged

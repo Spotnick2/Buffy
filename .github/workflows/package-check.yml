@@ -88,6 +88,7 @@ jobs:
         run: |
           bash tests/test_family_tools.sh
           python3 tests/test_check_package.py
+          python3 tests/test_family_manifest.py
       - name: Only the requested tag at HEAD
         if: inputs.tag != ''
         env:

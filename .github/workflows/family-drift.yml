@@ -1,0 +1,31 @@
+name: Family drift
+# The family's drift report (#89, docs/FAMILY.md "The family manifest"): library pins, the
+# Family/ revision each standalone carries and the behaviours it adopted, and the in-game
+# acceptance, read from every repo's main. It is information: lag never fails it. It fails on
+# a contradiction between Tools/family/manifest.json and the repos (exit 1), or when a repo
+# couldn't be read (exit 3). Separate from package-check, so a standalone's change never blocks
+# a Buffy pull request. It reads public repositories only and writes nothing anywhere.
+on:
+  push:
+    branches: [main]
+    paths:
+      - Family/**
+      - Tools/family/**
+      - .pkgmeta
+      - tests/kit.pin
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Drift report
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 Tools/family/drift.py --summary "$GITHUB_STEP_SUMMARY"

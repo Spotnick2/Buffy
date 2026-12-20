@@ -8,8 +8,9 @@
   set minimum*, when at least the number of members you set (3 by default) need the buff; below
   that the left click casts the single buff, without a reagent (LibGroupBuffs r45, #126). Members
   count when they're within the single buff's range: on Forever a group spell has no range to a
-  target (LibGroupBuffs r48, #138). A group buff whose single form you haven't learned is always
-  cast as the group buff, for a reagent, whatever you choose; the page and `/buffy help` say so.
+  target (LibGroupBuffs r48, #138). A click on a group buff whose single form you haven't learned
+  casts the group buff, for a reagent, whenever it casts, whatever you choose; the page and
+  `/buffy help` say so.
 - **Recast a group buff whenever you like**, as with PallyPower: in a group, the left click on a
   group buff row (Prayer of Fortitude, Arcane Brilliance, Gift of the Wild, ...) now always casts
   the group spell, for a reagent each time. The new *Skip unnecessary group recasts* option

@@ -60,8 +60,9 @@ Among them:
   buff; below it the left click casts the single buff), or *Single buffs only* (no reagent). Only
   members within range of the single buff (30 yards) whose buffs can be read count, when they are missing the
   buff, have under 10 minutes of it left (single or group), or, for Shadow Protection, only have
-  the shorter single. A group buff whose single form you haven't learned is always cast as the
-  group buff, whatever you choose. In combat, a change here reaches the buttons only after the
+  the shorter single. A click on a group buff whose single form you haven't learned casts the
+  group buff whenever it casts, whatever you choose here (*Skip unnecessary group recasts* can
+  still hold it back when nobody needs it). In combat, a change here reaches the buttons only after the
   fight: the game keeps the spell a button held when combat started.
 - **Skip unnecessary group recasts** (off by default, PallyPower's *Buff Duration*): when on, a
   group buff row's left click casts only when someone is missing the buff or its group form has

@@ -43,8 +43,8 @@ the single one when you're solo and once you've learned it. **Right-click** buff
 - **Recast at will, PallyPower style:** in a group, a left click casts the group buff even when
   everyone has it. Turn on *Skip unnecessary group recasts* to cast only when someone needs it.
   Solo, it casts the single buff, which lasts as long for no reagent.
-- **Where a reagent is still spent:** a group buff whose single form you haven't learned is always
-  cast as the group buff, solo too, whatever you choose. Solo, Prayer of Shadow Protection (20
+- **Where a reagent is still spent:** a click on a group buff whose single form you haven't
+  learned casts the group buff whenever it casts, solo too, whatever you choose. Solo, Prayer of Shadow Protection (20
   minutes, twice the single's) can still be cast, for a candle, when your choice allows it.
 - **New settings pages:** an overview, your class's buffs with a searchable instance list,
   Casting & Reagents, and Window with a live picture of your window. Your settings are kept.

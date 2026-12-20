@@ -206,7 +206,7 @@ navigation, storage and wording stay each product's.
   adapter does what it needs after it (Wildly's rebuild, Priestly's `playerChose`).
 - `Stores(key)`: whether the addon saves that key. It's the adapter's own explicit answer,
   never a truth test on `Get` and never only its defaults table. A control whose key isn't
-  stored is left out: Priestly doesn't store `shadowInBG`, Wildly has no restock.
+  stored is left out: Priestly doesn't store `shadowInBG`.
 - `title` (in each page's title), `scope` (the sentence under it, in the product's words) and
   optionally `icon` (the header's logo; a standalone may leave it out).
 
@@ -306,11 +306,11 @@ differences that are the product's, and points to the manifest for the rest.
 
 | | Buffy | Priestly | Magely | Wildly | Column |
 |---|---|---|---|---|---|
-| Reopen a hidden window for a detected aura, combat latch | `F.AuraAction` (#128) | gated (`F.AuraMayReopen`); `F.AuraAction` in priestly#167 | `F.AuraAction` (Magely #111); latches on any relevant aura | refresh only, no detect mode; `F.AuraAction` in Wildly #105 | the decision is `Family/`'s, the latch each host's. Adoption: the manifest's `aura-routing` |
+| Reopen a hidden window for a detected aura, combat latch | `F.AuraAction` (#128) | gated (`F.AuraMayReopen`); `F.AuraAction` in priestly#167 | `F.AuraAction` (Magely #111): latches only when it says so, for a learned, enabled buff in detect mode | `F.AuraAction` (Wildly #103): refresh only, no detect mode | the decision is `Family/`'s, the latch each host's. Adoption: the manifest's `aura-routing` |
 | Saved scope of settings | account, by class | account (and **`pos`** account-wide), legacy adoption | per character | per character | intentionally different |
 | Learned-duration key | Interface | build | build | build | planned adoption (priestly#151, Magely#92, Wildly#68: merged with the r40 pin before the pilot starts) |
 | Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |
-| Test preview, merchant restock, `showReagents`, `growDirection`, `frameScale`, GlassUI look | yes, **pending acceptance** (#7-#11: no Druid purchase was due on 70959). Restock over the vendor's limit checked on a Priest (runs #899, #907), planned by `F.PlanRestock` (#130) | `frameScale` only (0.70-2.00); restock in priestly#166 | restock in Magely #114 | restock in Wildly #103 | restock: the manifest's `restock`; the rest planned, existing issues (priestly#119-121) |
+| Test preview, merchant restock, `showReagents`, `growDirection`, `frameScale`, GlassUI look | yes, **pending acceptance** (#7-#11: no Druid purchase was due on 70959). Restock over the vendor's limit checked on a Priest (runs #899, #907), planned by `F.PlanRestock` (#130) | `frameScale` only (0.70-2.00); restock (priestly#166) | restock (Magely #114) | restock (Wildly #103) | restock: the manifest's `restock`; the rest planned, existing issues (priestly#119-121) |
 | Druid Mark of the Wild in game | confirmed on 70532; the five Thorns modes and Gift **pending acceptance** | | | in use | `docs/ACCEPTANCE.md` |
 | Instance matching | `mapID` from `Family/Instances.lua` (all 31 entries); name only for an entry still awaiting its ID (none), per check | the registry (priestly #164) | the registry (Magely #108) | n/a | done; the manifest's `instance-registry` |
 | Instances tab: select/deselect all, reset | no | yes | reset | n/a | intentionally different, for now |
@@ -353,8 +353,8 @@ Each host registers its own events and runs its own handler. `Family/` shares on
 - **`READY_CHECK`, `BAG_UPDATE`, the refusal events:** the same three lines in every host.
 
 The hosts differ, on purpose, in where these run. Magely and Priestly handle zones in their
-settings frame. Buffy has its preview, its restock and its spell warnings. Wildly has Thorns' role
-events and no aura reopen.
+settings frame. Buffy has its preview and its spell warnings; every host has its own restock. Wildly
+has Thorns' role events and no aura reopen.
 
 ### Restocking at a vendor (#130)
 
@@ -389,7 +389,7 @@ fields).
     Magely #114).
 - **Coexistence (owner, 2026-12-19): Buffy always.** When Buffy is loaded
   (`C_AddOns.IsAddOnLoaded("Buffy")`), a standalone's restock stays quiet, even with Buffy's
-  restock off. The standalones adopt it in #130 step 6 (priestly #122, Magely #57, Wildly #50).
+  restock off. All three standalones have it: priestly #166, Magely #114 and Wildly #103.
 
 ### Loading them together today
 

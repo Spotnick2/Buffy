@@ -178,6 +178,69 @@ class Validate(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_no_value_of_the_wrong_type_raises(self):
+        # Codex P3 on #144 (three rounds of one kind): the validator must report, never raise.
+        # Every node of the real manifest, in turn, is replaced by each JSON type.
+        def paths(node, path=()):
+            yield path
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    yield from paths(v, path + (k,))
+            elif isinstance(node, list):
+                for i, v in enumerate(node):
+                    yield from paths(v, path + (i,))
+        n = 0
+        for path in list(paths(self.m))[1:]:
+            for bad in ([], {}, None, 1, True, "", [[]], {"x": []}):
+                m = copy.deepcopy(self.m)
+                node = m
+                for k in path[:-1]:
+                    node = node[k]
+                node[path[-1]] = bad
+                try:
+                    drift.validate(m, None)
+                except Exception as e:  # noqa: BLE001
+                    self.fail("%s = %r raised %s: %s" % ("/".join(map(str, path)), bad, type(e).__name__, e))
+                n += 1
+        self.assertGreater(n, 500)
+        # A non-object manifest, too.
+        for bad in ([], None, 1, "x"):
+            self.assertEqual(drift.validate(bad, None), ["schema: expected 1"])
+
+    def test_no_snapshot_value_of_the_wrong_type_raises(self):
+        r = drift.load_json(drift.REVIEWED)
+        self.assertEqual(drift.validate_reviewed(r, self.m), [])
+
+        def paths(node, path=()):
+            yield path
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    yield from paths(v, path + (k,))
+        n = 0
+        for path in list(paths(r))[1:]:
+            for bad in ([], {}, None, 1, True, "", [[]]):
+                x = copy.deepcopy(r)
+                node = x
+                for k in path[:-1]:
+                    node = node[k]
+                node[path[-1]] = bad
+                try:
+                    drift.validate_reviewed(x, self.m)
+                except Exception as e:  # noqa: BLE001
+                    self.fail("%s = %r raised %s: %s" % ("/".join(map(str, path)), bad, type(e).__name__, e))
+                n += 1
+        self.assertGreater(n, 100)
+        for bad in ([], None, 1, "x"):
+            self.assertEqual(drift.validate_reviewed(bad, self.m), ["reviewed.json: expected an object with repos"])
+
+    def test_list_valued_acceptance_fields_are_reported(self):
+        def f(m):
+            m["acceptance"][0]["repo"] = []
+            m["acceptance"][1]["capability"] = []
+        e = self.errors(f)
+        self.assertTrue(any("acceptance[0]: repo [] is not Buffy" in x for x in e), e)
+        self.assertTrue(any("acceptance[1]: capability [] unknown" in x for x in e), e)
+
     def test_acceptance_entries(self):
         def f(m):
             m["acceptance"].append({"repo": "Elsewhere", "capability": "x", "state": "done",
@@ -352,6 +415,18 @@ class Report(unittest.TestCase):
         self.assertIn("| Buffy | unavailable | | | |", text)
         self.assertIn("Buffy unavailable.", text)
         self.assertIn("| Wildly | v1.0.0 | %s | 1 |" % self.w1[:7], text)
+
+    def test_a_broken_snapshot_is_reported_not_compared(self):
+        _, _, _, snap = self.report()
+        path = os.path.join(self.tmp, "reviewed.json")
+        for broken in ("{not json", json.dumps({"repos": {"Buffy": {"main": [], "release": "v1"}}})):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(broken)
+            lines, bad, incomplete, snap2 = self.report(reviewed=path)
+            self.assertIn("Not compared: reviewed.json is invalid (see Contradictions).", "\n".join(lines))
+            self.assertTrue(bad and all(x.startswith("reviewed.json:") for x in bad), bad)
+            self.assertEqual(incomplete, [])
+            self.assertEqual(snap2["repos"].keys(), snap["repos"].keys())   # --snapshot can repair it
 
     def test_a_buffy_without_main_is_incomplete_not_contradictory(self):
         # Codex P2 on #144 (second round): the clone succeeds, but refs/heads/main is missing.

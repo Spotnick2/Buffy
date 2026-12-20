@@ -105,6 +105,8 @@ def validate(m, buffy_git):
             errs.append(where + ": behaviour missing")
         if not isinstance(c.get("pointers"), list) or not c["pointers"]:
             errs.append(where + ": pointers missing")
+        elif not all(isinstance(p, str) and p.strip() for p in c["pointers"]):
+            errs.append(where + ": pointers must be names")
         files = c.get("files")
         if not isinstance(files, list) or not files:
             errs.append(where + ": files missing (the Family/ files a consumer must carry, or <class>)")
@@ -145,7 +147,7 @@ def validate(m, buffy_git):
                 errs.append(where + ": missing (adopted, planned, excluded or n/a)")
                 continue
             state = e.get("state")
-            if state not in STATES:
+            if not isinstance(state, str) or state not in STATES:
                 errs.append(where + ": state %r is not one of %s" % (state, ", ".join(STATES)))
                 continue
             if state == "adopted":
@@ -170,11 +172,12 @@ def validate(m, buffy_git):
         if not isinstance(a, dict):
             errs.append(where + ": not an object")
             continue
-        if a.get("repo") not in repos:
+        # A value is type-checked before any set or dict lookup: a list there would raise.
+        if not isinstance(a.get("repo"), str) or a["repo"] not in repos:
             errs.append(where + ": repo %r is not Buffy or a consumer" % a.get("repo"))
-        if a.get("capability") not in caps:
+        if not isinstance(a.get("capability"), str) or a["capability"] not in caps:
             errs.append(where + ": capability %r unknown" % a.get("capability"))
-        if a.get("state") not in ("passed", "pending"):
+        if not isinstance(a.get("state"), str) or a["state"] not in ("passed", "pending"):
             errs.append(where + ": state must be passed or pending")
         if not str(a.get("scope", "")).strip():
             errs.append(where + ": scope missing")
@@ -185,12 +188,14 @@ def validate(m, buffy_git):
 
 
 def validate_reviewed(r, m):
+    """reviewed.json's shape, against a manifest validate() accepted. Returns a list of errors;
+    like validate(), it reports a value of the wrong type and never raises on it."""
+    if not isinstance(r, dict) or not isinstance(r.get("repos"), dict):
+        return ["reviewed.json: expected an object with repos"]
     errs = []
-    if r is None:
-        return errs
     repos = ["Buffy"] + list(m.get("consumers", {}))
     for name in repos:
-        e = r.get("repos", {}).get(name)
+        e = r["repos"].get(name)
         if not isinstance(e, dict):
             errs.append("reviewed.json: %s missing" % name)
             continue
@@ -198,7 +203,10 @@ def validate_reviewed(r, m):
             errs.append("reviewed.json: %s.main is not a full commit" % name)
         if name != "Buffy" and not HEX40.match(str(e.get("family", ""))):
             errs.append("reviewed.json: %s.family is not a full commit" % name)
-    lgb = r.get("repos", {}).get("LibGroupBuffs")
+        rel = e.get("release")
+        if not isinstance(rel, dict) or not isinstance(rel.get("tag"), (str, type(None))):
+            errs.append("reviewed.json: %s.release must be {tag, commit}" % name)
+    lgb = r["repos"].get("LibGroupBuffs")
     if not isinstance(lgb, dict) or not HEX40.match(str(lgb.get("main", ""))):
         errs.append("reviewed.json: LibGroupBuffs.main (the consumers.txt revision) is not a full commit")
     return errs
@@ -498,8 +506,22 @@ def report(m, base, snapshot_path=None):
             if name != "Buffy":
                 e["family"] = s["family"]
             snap["repos"][name] = e
+        old, old_errs = None, []
         if snapshot_path and os.path.exists(snapshot_path):
-            old = load_json(snapshot_path)
+            try:
+                old = load_json(snapshot_path)
+            except (OSError, ValueError) as e:
+                old_errs = ["reviewed.json: can't be read: %s" % e]
+            else:
+                old_errs = validate_reviewed(old, m)
+        if old_errs:
+            # A broken snapshot is reported, never compared; --snapshot can still rewrite it.
+            bad += old_errs
+            out.append("## Since the reviewed snapshot")
+            out.append("")
+            out.append("Not compared: reviewed.json is invalid (see Contradictions).")
+            out.append("")
+        elif old is not None:
             out.append("## Since the reviewed snapshot (%s)" % old.get("read", "?"))
             out.append("")
             moved = []
@@ -514,7 +536,7 @@ def report(m, base, snapshot_path=None):
                 if name == "LibGroupBuffs":
                     continue
                 if e["release"] != o.get("release"):
-                    moved.append("%s release: %s -> %s" % (name, (o.get("release") or {}).get("tag"),
+                    moved.append("%s release: %s -> %s" % (name, o["release"].get("tag"),
                                                            e["release"]["tag"]))
                 if e["libs"] != o.get("libs"):
                     moved.append("%s libraries: %s -> %s" % (name, o.get("libs"), e["libs"]))

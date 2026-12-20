@@ -5,9 +5,14 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE", "WARRIOR" }) do
     if class == "WARRIOR" then
         H.eq(B.engine, nil, "unsupported: no engine")
         H.eq(B.ui, nil, "unsupported: no window")
+        for _, e in ipairs({ "UNIT_AURA", "BAG_UPDATE", "MERCHANT_SHOW", "SPELLS_CHANGED", "GROUP_ROSTER_UPDATE" }) do
+            H.check(not B.events:IsEventRegistered(e), "unsupported: no " .. e .. " after login")
+        end
         SlashCmdList.BUFFY("show")
     else
         H.check(B.engine ~= nil and B.ui ~= nil and B.visibility ~= nil, "one active host")
+        H.check(B.events:IsEventRegistered("UNIT_AURA") and B.events:IsEventRegistered("MERCHANT_SHOW"),
+            "a supported class keeps its events")
         H.eq(B.engine.defs, B.classes[class].defs, "only selected definitions")
         local profiles = 0
         for _ in pairs(BuffyAccountDB.classes) do profiles = profiles + 1 end
@@ -137,5 +142,19 @@ for _, class in ipairs({ "PRIEST", "DRUID", "MAGE", "WARRIOR" }) do
         H.check(not B.ui:MainFrame().ftrLine:IsShown(), "combat footer change settles afterward")
         H.eq(#WoW.combatWrites, 0, "no secure writes in combat")
     end
+end
+
+-- An error while registering the settings page doesn't stop the login: it reaches the error
+-- handler, and the window is still built (Codex on priestly #168).
+do
+    local B = H.load("PRIEST", nil, function()
+        Buffy.RegisterOptions = function() error("options boom", 0) end
+    end)
+    H.eq(#H.handled, 1, "the settings error reached the error handler")
+    H.eq(H.handled[1], "options boom", "and it is that error")
+    H.check(B.ui ~= nil and B.ui:MainFrame() ~= nil, "the window is built after it")
+    B.SetConfig("showSolo", true)
+    WoW.flushTimers()
+    H.check(B.ui:IsVisible(), "and the window works")
 end
 H.done("host")

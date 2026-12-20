@@ -256,9 +256,14 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
     end
     if event == "PLAYER_LOGIN" then
         Initialize()
-        if not B.class then return end
+        -- A class Buffy has no recipe for gets no window and no settings, and from here on
+        -- no event either: auras, casts, bags and vendors aren't called for nothing
+        -- (Codex on priestly #168, the family's class gate).
+        if not B.class then events:UnregisterAllEvents(); return end
         loggedIn = true
-        B.RegisterOptions()
+        -- The settings page is not the window: an error in it goes to the error handler,
+        -- and the login goes on to build the window (Codex on priestly #168).
+        xpcall(B.RegisterOptions, geterrorhandler())
         if B.class.forgetRoster then B.class.forgetRoster() end
         RefreshSpells()
         B.ui:Init()

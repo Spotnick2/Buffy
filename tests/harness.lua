@@ -168,6 +168,11 @@ function H.load(class, suite, beforeLogin)
     WoW.allowMethod("SetNormalTexture", "SetPushedTexture", "SetHighlightTexture", "SetCheckedTexture", "EnableKeyboard")
     WoW.SetPlayerDefaults({ class = class or "PRIEST", name = "Buffy Test", level = 60 })
     WoW.reset()
+    -- WowTestKit #158: the kit has no geterrorhandler. The client's reports the error and the
+    -- caller goes on; here it is recorded in H.handled.
+    WoW.allowGlobal("geterrorhandler")
+    H.handled = {}
+    geterrorhandler = function() return function(e) H.handled[#H.handled + 1] = e end end
     installSettings()
     Buffy, LibStub, BuffyDB, BuffyAccountDB = nil, nil, nil, nil
     GlassUI = suite and { Suite = suite } or nil

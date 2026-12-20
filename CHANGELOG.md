@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Changed: on a class Buffy has no buffs for, it now stops listening to the game's events once you
+  log in. It already showed no window and no settings; it was still called for every aura, cast,
+  bag and vendor event (the family's class gate, priestly #168).
+- Fixed: an error while adding Buffy's settings page no longer stops the login before the window is
+  built. The error is reported, and the window works (priestly #168).
 - Changed: after a vendor purchase, Buffy says "Restock: 60 more Holy Candles in your bags."
   instead of "Bought 60 Holy Candles.". It counts what your bags gained, and the game doesn't say
   which purchase an item came from: candles you bought by hand in the meantime count too, so

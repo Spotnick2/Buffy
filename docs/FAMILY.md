@@ -306,7 +306,7 @@ differences that are the product's, and points to the manifest for the rest.
 
 | | Buffy | Priestly | Magely | Wildly | Column |
 |---|---|---|---|---|---|
-| Reopen a hidden window for a detected aura, combat latch | `F.AuraAction` (#128) | gated (`F.AuraMayReopen`); `F.AuraAction` in priestly#167 | `F.AuraAction` (Magely #111): latches only when it says so, for a learned, enabled buff in detect mode | `F.AuraAction` (Wildly #103): refresh only, no detect mode | the decision is `Family/`'s, the latch each host's. Adoption: the manifest's `aura-routing` |
+| Reopen a hidden window for a detected aura, combat latch | `F.AuraAction` (#128) | `F.AuraAction` (priestly #167) | `F.AuraAction` (Magely #111): latches only when it says so, for a learned, enabled buff in detect mode | `F.AuraAction` (Wildly #103): refresh only, no detect mode | the decision is `Family/`'s, the latch each host's. Adoption: the manifest's `aura-routing` |
 | Saved scope of settings | account, by class | account (and **`pos`** account-wide), legacy adoption | per character | per character | intentionally different |
 | Learned-duration key | Interface | build | build | build | planned adoption (priestly#151, Magely#92, Wildly#68: merged with the r40 pin before the pilot starts) |
 | Settings repair at init | type and range | nil only | nil, modes | nil, `thornsMode` | planned adoption |
@@ -316,7 +316,7 @@ differences that are the product's, and points to the manifest for the rest.
 | Instances tab: select/deselect all, reset | no | yes | reset | n/a | intentionally different, for now |
 | Slash: `opt` alias, detailed `pos`, live click legend in help, unknown word toggles | no | yes | yes | yes | product (adapter) |
 | Green `settingsLoaded` filter | no (the comment at `BuffyCompat.lua:37` says it should) | yes | yes | yes | product |
-| Class gate (nothing on another class) | yes | in priestly#168 (#163) | yes | yes | Priestly's adapter |
+| Class gate (nothing on another class, no event either) | yes; no event after login (#148) | yes (priestly #168, #163): events registered at login | yes; events at login in Magely #117 | yes; events at login in Wildly #109 | Codex on priestly #168: a class without a recipe isn't called for any gameplay event |
 | Opacity slider | 0-1 by 0.01 | 0.20-1 by 0.05 | same | same | product |
 
 ### Host events (#128)

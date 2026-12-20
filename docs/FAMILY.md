@@ -316,7 +316,7 @@ differences that are the product's, and points to the manifest for the rest.
 | Instances tab: select/deselect all, reset | no | yes | reset | n/a | intentionally different, for now |
 | Slash: `opt` alias, detailed `pos`, live click legend in help, unknown word toggles | no | yes | yes | yes | product (adapter) |
 | Green `settingsLoaded` filter | no (the comment at `BuffyCompat.lua:37` says it should) | yes | yes | yes | product |
-| Class gate (nothing on another class) | yes | in priestly#168 (#163) | yes | yes | Priestly's adapter |
+| Class gate (nothing on another class, no event either) | yes; no event after login (#148) | yes (priestly #168, #163): events registered at login | yes; events at login in Magely #117 | yes; events at login in Wildly #109 | Codex on priestly #168: a class without a recipe isn't called for any gameplay event |
 | Opacity slider | 0-1 by 0.01 | 0.20-1 by 0.05 | same | same | product |
 
 ### Host events (#128)

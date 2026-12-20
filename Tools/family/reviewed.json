@@ -2,10 +2,10 @@
   "read": "2026-12-20",
   "repos": {
     "LibGroupBuffs": {
-      "main": "99c2139fd8045010074b9c2ad69249a2552072ca"
+      "main": "c7344d0c961f64201c09b8c8b1ece3dc60474675"
     },
     "Buffy": {
-      "main": "5a87bbee5915c39cbba86311542bffb549e648d3",
+      "main": "eff1cdb0b95a6e7ca57cc99b087548b41661b4e6",
       "release": {
         "tag": "v1.1.0",
         "commit": "c454d09d3d4faa56b987670131ab80f858744d68"
@@ -20,7 +20,7 @@
       }
     },
     "Priestly": {
-      "main": "070d61d352d3f75e9065c61ed4f9519048b23f4b",
+      "main": "4871f81a6f17f46032e6f13c898a14315214490b",
       "release": {
         "tag": "v2.2.0",
         "commit": "431d444627fb265aa8f0f1844fb42a6e938bb9db"
@@ -36,7 +36,7 @@
       "family": "e8f0f9a34e75ccf0f8478a8b6168cf055ae9a78f"
     },
     "Magely": {
-      "main": "056822e77c44031897afca5ae717c63bafe3fc72",
+      "main": "2b68b05886ba344e3825e4859cf9d4c03e46ba70",
       "release": {
         "tag": "v1.2.0",
         "commit": "556a56c0bdcab7b879996ef9a19501412bcb091e"
@@ -52,7 +52,7 @@
       "family": "776093e5ccdead78e83b427f3ab5432ac29803a2"
     },
     "Wildly": {
-      "main": "a26eb22458c7a7608dd1edd05a40e1f6142123a8",
+      "main": "84cf44c7a55737ee07452c2825defddc5b4fab71",
       "release": {
         "tag": "v1.2.0",
         "commit": "43cb6374dcdabe2177db9330e4cad794d91ab59e"

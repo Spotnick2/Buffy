@@ -362,6 +362,13 @@ events and no aura reopen.
 it reads nothing, buys nothing and keeps no state (its header in `Family/Family.lua` has the
 fields).
 
+- **What to buy** is the recipe's `C.restock.items()`. A reagent that depends on a spell's rank
+  (the Druid's Gift, the Priest's Fortitude candle) is bought only for a confirmed rank: the
+  spellbook's text read it (`API.GetSpellRank`'s `"read"`), and the highest rank known by its own
+  spell ID is the same rank (each rank is its own spell, and a lower one stays known: measured).
+  `"unranked"` answers 1 for a spell with no rank text, and r49 reads 1 from a "Rank 1" entry
+  beside an empty one; either could be a rank 2 (Codex P2s on Wildly #103 and Buffy #146). The
+  footer and the settings examples spend nothing and use the rank as read.
 - **The host gathers,** on `MERCHANT_SHOW`, for each item it wants and isn't already waiting for:
   the vendor's index and item info (`API.MerchantItem`), the count in the bags, the bag room's
   parts (`API.BagRoom`), and the vendor's per-purchase limit (`API.MerchantItemMaxStack`). It adds

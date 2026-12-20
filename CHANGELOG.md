@@ -6,6 +6,10 @@
   instead of "Bought 60 Holy Candles.". It counts what your bags gained, and the game doesn't say
   which purchase an item came from: candles you bought by hand in the meantime count too, so
   "Bought" could claim more than Buffy bought. Priestly, Magely and Wildly say it the same way (#130).
+- Fixed: vendor restocking buys a rank-dependent reagent (Wild Berries, Holy Candles) only when
+  Buffy is sure of the spell's rank: the spellbook shows it, and the game knows no higher rank of
+  Gift of the Wild or Prayer of Fortitude. An unshown rank could have spent gold on the wrong
+  reagent. The footer still shows it (#130).
 - Fixed: vendor restocking could buy two reagents (Holy and Sacred Candles) for the same empty bag
   slot, and then one of them didn't fit. Each empty slot is now counted once across both (#130).
 - Fixed: vendor restocking no longer raises a Lua error when the game hides your gold. It buys

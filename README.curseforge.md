@@ -12,7 +12,7 @@ click. It brings Priestly, Wildly and Magely together in one addon.
 
 One row per buff and per group, with the time left on it. **Left-click** a row to cast the group
 buff in a group (whenever you like, as with PallyPower, or only when it's needed: your choice), or
-the single one when you're solo. **Right-click** buffs the first member still missing it.
+the single one when you're solo and once you've learned it. **Right-click** buffs the first member still missing it.
 **Hover** for every member and their own timer, and click one to buff just them.
 
 ## Made for your class
@@ -30,7 +30,7 @@ the single one when you're solo. **Right-click** buffs the first member still mi
 - **Never short on reagents:** counters for the reagents your group buffs use, and
   optional restocking that buys them at the merchant, up to the amount you set.
 - **Spend reagents your way:** always use the group buff, only when enough members need it, or
-  single buffs only.
+  single buffs only (a group buff whose single you haven't learned still costs a reagent).
 - **Safe in combat:** window changes wait until the fight ends.
 - **Fewer repeat refusals:** out of combat, when the game refuses your single-target buff
   because someone has a stronger one (a world buff, for example), the row skips them for up to
@@ -43,6 +43,9 @@ the single one when you're solo. **Right-click** buffs the first member still mi
 - **Recast at will, PallyPower style:** in a group, a left click casts the group buff even when
   everyone has it. Turn on *Skip unnecessary group recasts* to cast only when someone needs it.
   Solo, it casts the single buff, which lasts as long for no reagent.
+- **Where a reagent is still spent:** a group buff whose single form you haven't learned is always
+  cast as the group buff, solo too, whatever you choose. Solo, Prayer of Shadow Protection (20
+  minutes, twice the single's) can still be cast, for a candle, when your choice allows it.
 - **New settings pages:** an overview, your class's buffs with a searchable instance list,
   Casting & Reagents, and Window with a live picture of your window. Your settings are kept.
 - **Restocking fixed:** a purchase bigger than what a merchant sells at once (20 Sacred Candles,

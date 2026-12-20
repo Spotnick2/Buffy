@@ -349,14 +349,16 @@ def report(m, base, snapshot_path=None):
                     state[name] = {"main": sha}
             except Incomplete as e:
                 incomplete.append("%s: %s" % (name, e))
-        buffy = repos.get("Buffy")
+        # Buffy counts as read only once its main resolved: a clone without refs/heads/main is
+        # incomplete (exit 3), never a list of contradictions against a main that isn't there.
+        b = state.get("Buffy")
+        buffy = repos["Buffy"] if b else None
         if buffy:
             for e in validate(m, None):
                 bad.append("manifest: " + e)
             for cid, c in m["capabilities"].items():
-                if HEX40.match(c.get("since", "")) and not is_ancestor(buffy, c["since"], "refs/heads/main"):
+                if HEX40.match(c.get("since", "")) and not is_ancestor(buffy, c["since"], b["main"]):
                     bad.append("manifest: capabilities.%s.since %s is not on Buffy's main" % (cid, c["since"][:7]))
-        b = state.get("Buffy")
         consumers = [n for n in m["consumers"] if n in state]
 
         out.append("# Family drift report")
@@ -554,7 +556,8 @@ def main(argv=None):
     if args.check:
         top = git(HERE, "rev-parse", "--show-toplevel").strip()
         errs = validate(m, top)
-        if os.path.exists(args.reviewed):
+        # The snapshot is checked against the manifest, so only against a valid one.
+        if not errs and os.path.exists(args.reviewed):
             errs += validate_reviewed(load_json(args.reviewed), m)
         for e in errs:
             print("drift --check: " + e, file=sys.stderr)

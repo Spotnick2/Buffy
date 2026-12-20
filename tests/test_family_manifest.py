@@ -7,6 +7,7 @@ The real manifest is validated against this checkout. The report runs against sm
 repositories (Buffy, one consumer, LibGroupBuffs), never the network.
 """
 import copy
+import io
 import json
 import os
 import shutil
@@ -153,6 +154,27 @@ class Validate(unittest.TestCase):
                 sys.stderr.close()
                 sys.stderr = old_err
             self.assertEqual(code, 1)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_check_reports_an_invalid_manifest_before_the_snapshot(self):
+        # Codex P3 on #144 (second round): with reviewed.json present, "consumers": null is
+        # reported as a manifest error; validate_reviewed() never runs on it.
+        m = copy.deepcopy(self.m)
+        m["consumers"] = None
+        tmp = tempfile.mkdtemp(prefix="drift-bad-")
+        try:
+            path = os.path.join(tmp, "m.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(m, f)
+            old_err, err = sys.stderr, io.StringIO()
+            sys.stderr = err
+            try:
+                code = drift.main(["--check", "--manifest", path, "--reviewed", drift.REVIEWED])
+            finally:
+                sys.stderr = old_err
+            self.assertEqual(code, 1)
+            self.assertIn("consumers", err.getvalue())
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
@@ -330,6 +352,16 @@ class Report(unittest.TestCase):
         self.assertIn("| Buffy | unavailable | | | |", text)
         self.assertIn("Buffy unavailable.", text)
         self.assertIn("| Wildly | v1.0.0 | %s | 1 |" % self.w1[:7], text)
+
+    def test_a_buffy_without_main_is_incomplete_not_contradictory(self):
+        # Codex P2 on #144 (second round): the clone succeeds, but refs/heads/main is missing.
+        # That is an unread Buffy (exit 3), not every `since` off a main that isn't there.
+        run(self.buffy, "git", "branch", "-m", "main", "trunk")
+        lines, bad, incomplete, snap = self.report()
+        self.assertEqual(bad, [], "\n".join(lines))
+        self.assertTrue(any(x.startswith("Buffy:") for x in incomplete), incomplete)
+        self.assertIsNone(snap)
+        self.assertIn("Buffy unavailable.", "\n".join(lines))
 
     def test_movement_since_the_snapshot(self):
         _, _, _, snap = self.report()

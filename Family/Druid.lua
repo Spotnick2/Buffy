@@ -187,15 +187,39 @@ F.recipes.DRUID = function(host)
         [2] = 17026,   -- Wild Thornroot
     }
 
+    -- The Gift's rank, and how it was known (LibGroupBuffs' API.GetSpellRank: "read",
+    -- "unranked", "unreadable" or "absent"). The footer and the settings examples spend
+    -- nothing and use it as it is.
     local function FindGiftRank()
-        if not MARK.hasGroup then return 0 end
-        return (API.GetSpellRank(MARK.grp))
+        if not MARK.hasGroup then return 0, "absent" end
+        return API.GetSpellRank(MARK.grp)
+    end
+
+    -- Gift of the Wild's rank IDs, lowest first (SpellName and Spell, build 71542). Each rank
+    -- is its own spell, and a lower rank stays known after a higher one is learned (measured,
+    -- PORTING-TBC-TO-FOREVER.md "Spell ranks").
+    local GIFT_RANK_IDS = { 21849, 21850 }
+
+    -- The rank a purchase may trust, or nil: the spellbook's text read a rank ("read"), and
+    -- the highest rank known by ID is that same rank. "unranked" answers 1 for a Gift with no
+    -- rank text, and a "Rank 1" entry beside an empty one reads 1 too (r49 checks the number
+    -- first): either could be a rank 2, and its reagent bought for rank 1 is gold spent on the
+    -- wrong one (Codex P2s on Wildly #103 and Buffy #146).
+    local function PurchaseGiftRank()
+        local rank, how = FindGiftRank()
+        if how ~= "read" then return nil end
+        local byID = 0
+        for r, id in ipairs(GIFT_RANK_IDS) do
+            if KnowsSpell(id) then byID = r end
+        end
+        if rank ~= byID then return nil end
+        return rank
     end
 
     local function GetGiftRank() return g_GiftRank or 0 end
 
     RefreshDerived = function()
-        g_GiftRank = FindGiftRank()
+        g_GiftRank = (FindGiftRank())
         g_SpecIcon = FindSpecIcon()
     end
 
@@ -223,7 +247,7 @@ F.recipes.DRUID = function(host)
         label = "Buy Gift of the Wild reagents at vendors", targetLabel = "Gift reagent target",
         items = function()
             if not host.IsBuffEnabled("mark") or not MARK.hasGroup then return {} end
-            local itemID = GIFT_REAGENTS[FindGiftRank()]
+            local itemID = GIFT_REAGENTS[PurchaseGiftRank() or 0]
             return itemID and { itemID } or {}
         end,
         names = { [17021] = "Wild Berries", [17026] = "Wild Thornroot" },
@@ -231,7 +255,7 @@ F.recipes.DRUID = function(host)
     -- The reagent a group cast spends, for a host's settings (Buffy's Casting & Reagents
     -- examples): by the Gift's rank, read now, else said generically.
     C.groupReagent = function()
-        local itemID = GIFT_REAGENTS[FindGiftRank()]
+        local itemID = GIFT_REAGENTS[(FindGiftRank())]
         if itemID then return { name = C.restock.names[itemID], icon = ItemIcon(itemID) } end
         return { name = (MARK.grp or "Gift of the Wild") .. "'s reagent", icon = ItemIcon(nil) }
     end

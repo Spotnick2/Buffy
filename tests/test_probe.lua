@@ -512,7 +512,8 @@ do
     WoW.allowGlobal("GetMerchantItemMaxStack")
     GetMerchantItemMaxStack = function() return 20 end
     WoW.groupMembers = 0                   -- solo (an earlier block leaves it nil)
-    WoW.Know(21562, "Prayer of Fortitude", "Rank 2")
+    WoW.Know(21562, "Prayer of Fortitude", "Rank 1")
+    WoW.Know(21564, "Prayer of Fortitude", "Rank 2")
     WoW.dispatch("SPELLS_CHANGED")
     H.eq(r.items()[1], 17029, "restock: rank 2 wants Sacred Candles")
     BuffyProbeDB.restockStart, BuffyProbeDB.restockTrials, BuffyProbeDB.restockFacts = nil, nil, nil

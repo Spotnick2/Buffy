@@ -18,7 +18,7 @@ local external = assert(P.externals())
 H.eq(external["Libs/LibGlass-1.0"].ref, "r13", "glass immutable release pin")
 local pin = external["Libs/LibGroupBuffs-1.0"]
 H.eq(pin.kind, "tag", "library pinned to a release tag")
-H.eq(pin.ref, "r50", "library pinned to tested source (r50 = 0a06291, a preview never moves the live window)")
+H.eq(pin.ref, "r51", "library pinned to tested source (r51 = c692e50, an estimated timer from your own cast)")
 -- The floor is the pin: restock calls r49's API.BagRoom and API.MerchantItemMaxStack, which an
 -- older active copy lacks (Codex P2 on #141).
 local floor = tonumber(H.read("BuffyCompat.lua"):match("local NEEDS_MINOR = (%d+)"))

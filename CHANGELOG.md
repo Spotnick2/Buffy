@@ -2,11 +2,20 @@
 
 ## Unreleased
 
+### Changed
+- **A grey timer instead of `?` after your own cast** (LibGroupBuffs r51, #155 there). While the
+  game hides buffs, a buff you cast shows a grey time estimated from your cast, and the first real
+  reading replaces it. A dispel can end it sooner. In Lower Blackrock Spire, Mor Grayhoof keeps
+  buffs hidden out of combat too until the group leaves, which used to leave Shadow Protection on
+  `?` for the rest of the run. A top-up click no longer aims again at someone you've just rebuffed
+  while buffs are hidden, and a member the library sees die reads as missing. Embeds
+  LibGroupBuffs r51 (was r49 in v1.2.0), and needs it.
+
 ### Fixed
 - **The test window no longer moves the real window** (LibGroupBuffs r50, #154 there). Opened
   before the window's first showing, with Window growth changed during a test, or with
   `/buffy reset` typed in one, the window used to come back hundreds of units away, and could
-  save that spot. Embeds LibGroupBuffs r50 (was r49), and needs it.
+  save that spot.
 - **A command typed during the test window acts on the real window** (#154). A bare `/buffy`
   ends the test and toggles the window as it was: it used to find it closed and open it. `hide`,
   `show`, `reset` or the bare command typed in combat during a test now runs when the fight ends,

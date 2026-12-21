@@ -100,11 +100,13 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
   now see names instead of empty boxes (not yet checked on those clients). English and Russian
   clients see no change.
 - A `?` beside a member's class icon means the spell's range is unknown. A `?` instead of a
-  timer means Buffy can't read that aura right now (the game hides buffs in combat) and has no
-  earlier reading to count down from. After you cast the buff on someone in combat, their timer
-  shows `?` if Buffy had no reading of them, remembered them missing, or their remembered timer
-  ran out; a remembered timer still running keeps counting down. A "missing" Buffy only remembers
-  from before combat is drawn muted.
+  timer means Buffy can't read that aura right now (the game hides buffs in combat) and has
+  nothing to count down from. After you cast the buff on someone while Buffy can't read it, their
+  timer turns **grey**: it's estimated from your cast, and the first real reading replaces it. It
+  can be wrong, since a dispel can end the buff sooner. A remembered timer that would outlast your
+  cast keeps counting down instead. Some bosses keep buffs hidden out of combat too until the group
+  leaves the dungeon (Mor Grayhoof in Lower Blackrock Spire), and there the grey timers are all
+  Buffy has. A "missing" Buffy only remembers from before combat is drawn muted.
 - Hunter and warlock pets don't count for Fortitude, Divine Spirit, Shadow Protection, Mark of
   the Wild or Arcane Intellect, and aren't offered as their targets. On Forever these pets scale
   from their master. Druid Thorns in *Everyone* mode includes pets when *Track eligible pets* is on.

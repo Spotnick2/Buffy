@@ -143,13 +143,23 @@ local function PreviewChanged()
     if B.OnPreviewChanged then B.OnPreviewChanged() end
 end
 
-local function EndPreview()
+-- `command` is the slash command that ends the test, nil for test off and the overview's
+-- button. In combat it waits with the exit and runs after it, or a window the player asked
+-- to hide would come back after the fight (#154).
+local function EndPreview(command)
     if not B.previewActive then return end
     if InCombatLockdown() then
         B.previewExitPending = true
-        B.Say("Test mode ends when combat ends.")
+        if command then
+            B.previewCommands = B.previewCommands or {}
+            B.previewCommands[#B.previewCommands + 1] = command
+        end
+        B.Say("Test mode ends when combat ends."
+            .. (command and " /buffy" .. (command ~= "" and " " .. command or "") .. " runs then." or ""))
         return
     end
+    local commands = B.previewCommands or {}
+    B.previewCommands = nil
     B.previewExitPending = nil
     B.previewRefreshPending = nil
     B.previewActive = nil
@@ -167,8 +177,11 @@ local function EndPreview()
     if B.previewJoinedPending then B.visibility:GroupJoined() end
     B.previewJoinedPending = nil
     B.visibility:RosterChanged()
-    B.visibility:ContentChanged()
+    -- At once, not on ContentChanged's timer: the command that ended the test may toggle the
+    -- real window, and would find it closed (#154).
+    if B.visibility:WantsOpen() then B.ui:Update() end
     PreviewChanged()
+    for _, waiting in ipairs(commands) do SlashCmdList.BUFFY(waiting) end
 end
 
 local function StartPreview(groups)
@@ -339,8 +352,10 @@ SlashCmdList.BUFFY = function(message)
         else B.Say("Use /buffy test [5||8||off].") end
         return
     end
+    -- Any other command is about the real window, so the test ends first. In combat both wait
+    -- for the end of the fight, and it says so (#154).
     if B.previewActive then
-        EndPreview()
+        EndPreview(cmd)
         if B.previewActive then return end
     end
     if cmd == "config" or cmd == "options" or cmd == "settings" then B.OpenConfig()

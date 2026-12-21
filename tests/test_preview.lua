@@ -150,4 +150,49 @@ H.eq(B.WindowState("pos"), nil, "#154: and forgets the saved position")
 open, reply, after = afterFight({ "reset", "hide" })
 H.check(not open and after:find("Window position reset.", 1, true) ~= nil, "#154: two commands both run, in order")
 
+-- A drag released in the fight is finished by the library when it ends, and saves a position:
+-- a waiting reset runs after that, so it is the reset that holds (Codex P2 on #155).
+open, reply, after = afterFight({ "reset" }, function() B.SetConfig("lockFrame", false) end)
+H.eq(B.WindowState("pos"), nil, "#154: reset with no drag leaves no saved position")
+B = H.load("PRIEST")
+B.SetConfig("lockFrame", false)
+WoW.groupMembers = 2
+WoW.SetUnit("party1", { name = "Member", class = "MAGE" })
+B.visibility:RosterChanged()
+WoW.flushTimers()
+SlashCmdList.BUFFY("test 5")
+WoW.inCombat = true
+B.ui:DragStop()
+SlashCmdList.BUFFY("reset")
+WoW.inCombat = false
+WoW.dispatch("PLAYER_REGEN_ENABLED")
+WoW.flushTimers()
+H.check(not B.ui:IsPreview(), "#154: a drag released in the fight: the test ends")
+H.eq(B.WindowState("pos"), nil, "#154: and the waiting reset comes after the drag's save")
+
+-- The other commands aren't about the real window: in combat they act at once, as without a
+-- test, and leave it up; nothing of theirs is left for after the fight (code review on #155).
+B = H.load("PRIEST")
+SlashCmdList.BUFFY("test 5")
+WoW.inCombat = true
+local opened = 0
+local openConfig = B.OpenConfig
+B.OpenConfig = function() opened = opened + 1 end
+local mark = #WoW.messages
+SlashCmdList.BUFFY("help")
+SlashCmdList.BUFFY("config")
+local now = saidSince(mark)
+H.check(now:find("/buffy [toggle", 1, true) ~= nil, "#154: help in combat during a test prints at once")
+H.eq(now:find("runs then", 1, true), nil, "#154: and waits for nothing: " .. now)
+H.eq(opened, 1, "#154: config opens the settings at once")
+H.check(B.previewActive and not B.previewExitPending, "#154: and the test stays up, its end not asked")
+WoW.inCombat = false
+mark = #WoW.messages
+WoW.dispatch("PLAYER_REGEN_ENABLED")
+WoW.flushTimers()
+H.eq(saidSince(mark):find("/buffy [toggle", 1, true), nil, "#154: help is not printed again after the fight")
+H.eq(opened, 1, "#154: nor the settings opened again")
+H.check(B.previewActive and B.ui:IsPreview(), "#154: the test goes on after the fight")
+B.OpenConfig = openConfig
+
 H.done("preview")

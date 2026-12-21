@@ -144,8 +144,10 @@ local function PreviewChanged()
 end
 
 -- `command` is the slash command that ends the test, nil for test off and the overview's
--- button. In combat it waits with the exit and runs after it, or a window the player asked
--- to hide would come back after the fight (#154).
+-- button. In combat it waits with the exit, or a window the player asked to hide would come
+-- back after the fight (#154). PLAYER_REGEN_ENABLED runs the waiting commands, after the
+-- library's own combat cleanup: a drag released in the fight is finished there and saves
+-- its position, which a waiting reset must come after (Codex P2 on #155).
 local function EndPreview(command)
     if not B.previewActive then return end
     if InCombatLockdown() then
@@ -158,8 +160,6 @@ local function EndPreview(command)
             .. (command and " /buffy" .. (command ~= "" and " " .. command or "") .. " runs then." or ""))
         return
     end
-    local commands = B.previewCommands or {}
-    B.previewCommands = nil
     B.previewExitPending = nil
     B.previewRefreshPending = nil
     B.previewActive = nil
@@ -181,7 +181,6 @@ local function EndPreview(command)
     -- real window, and would find it closed (#154).
     if B.visibility:WantsOpen() then B.ui:Update() end
     PreviewChanged()
-    for _, waiting in ipairs(commands) do SlashCmdList.BUFFY(waiting) end
 end
 
 local function StartPreview(groups)
@@ -326,8 +325,11 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
         ui:ApplyAppearance()
         if ui:IsVisible() and InCombatLockdown() then ui:RefreshFooter() else vis:ContentChanged() end
     elseif event == "PLAYER_REGEN_ENABLED" then
+        local waiting = B.previewCommands
+        B.previewCommands = nil
         if B.previewExitPending then EndPreview() end
         ui:OnCombatEnd()
+        for _, command in ipairs(waiting or {}) do SlashCmdList.BUFFY(command) end
         if B.previewActive and B.previewRefreshPending then
             B.previewRefreshPending = nil
             ui:Update()
@@ -352,11 +354,16 @@ SlashCmdList.BUFFY = function(message)
         else B.Say("Use /buffy test [5||8||off].") end
         return
     end
-    -- Any other command is about the real window, so the test ends first. In combat both wait
-    -- for the end of the fight, and it says so (#154).
+    -- Any other command ends the test first. In combat the test can't end: a command about the
+    -- real window waits with it, and says so (#154); the others act at once, as they do
+    -- without a test, and leave it up.
     if B.previewActive then
-        EndPreview(cmd)
-        if B.previewActive then return end
+        local window = cmd == "" or cmd == "toggle" or cmd == "show" or cmd == "hide"
+            or cmd == "close" or cmd == "reset"
+        if window or not InCombatLockdown() then
+            EndPreview(cmd)
+            if B.previewActive then return end
+        end
     end
     if cmd == "config" or cmd == "options" or cmd == "settings" then B.OpenConfig()
     elseif cmd == "hide" or cmd == "close" then ui:Close(true)

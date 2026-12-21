@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- **A command typed during the test window acts on the real window** (#154). A bare `/buffy`
+  ends the test and toggles the window as it was: it used to find it closed and open it. `hide`,
+  `show`, `reset` or the bare command typed in combat during a test now runs when the fight ends,
+  with the end of the test, instead of being lost: a window you asked to hide no longer comes
+  back. `/buffy test off` only ends the test. In combat, the other commands (`config`, `help`,
+  `pos`) act at once and leave the test up. The same fix as Priestly's (priestly#172).
+
 ## v1.2.0 - 2026-12-20
 
 ### New

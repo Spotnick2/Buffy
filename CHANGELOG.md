@@ -7,9 +7,11 @@
   game hides buffs, a buff you cast shows a grey time estimated from your cast, and the first real
   reading replaces it. A dispel can end it sooner. In Lower Blackrock Spire, Mor Grayhoof keeps
   buffs hidden out of combat too until the group leaves, which used to leave Shadow Protection on
-  `?` for the rest of the run. A top-up click no longer aims again at someone you've just rebuffed
-  while buffs are hidden, and a member the library sees die reads as missing. Embeds
-  LibGroupBuffs r51 (was r49 in v1.2.0), and needs it.
+  `?` for the rest of the run. While buffs are hidden, a top-up click moves on from someone you've
+  just rebuffed to the others Buffy read before; it still comes back to them over a member it never
+  read (still `?`), so click that member's name in the list meanwhile (LibGroupBuffs #163). A
+  member the library sees die reads as missing. Embeds LibGroupBuffs r51 (was r49 in v1.2.0), and
+  needs it.
 
 ### Fixed
 - **The test window no longer moves the real window** (LibGroupBuffs r50, #154 there). Opened

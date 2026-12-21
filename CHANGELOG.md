@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Fixed
+- **The test window no longer moves the real window** (LibGroupBuffs r50, #154 there). Opened
+  before the window's first showing, with Window growth changed during a test, or with
+  `/buffy reset` typed in one, the window used to come back hundreds of units away, and could
+  save that spot. Embeds LibGroupBuffs r50 (was r49), and needs it.
 - **A command typed during the test window acts on the real window** (#154). A bare `/buffy`
   ends the test and toggles the window as it was: it used to find it closed and open it. `hide`,
   `show`, `reset` or the bare command typed in combat during a test now runs when the fight ends,

@@ -55,6 +55,13 @@
       "files": ["Family/Family.lua"],
       "since": "776093e5ccdead78e83b427f3ab5432ac29803a2",
       "issue": "https://github.com/Spotnick2/Buffy/issues/130"
+    },
+    "reagent-count": {
+      "behaviour": "With none of a group buff's reagent in the bags, the left click casts the single form: the recipe's count, passed to LibGroupBuffs r52's groupReagentCount, with ui:RefreshFooter() called directly from BAG_UPDATE.",
+      "pointers": ["C.groupReagentCount", "F.ReagentFree"],
+      "files": ["Family/Family.lua", "<class>"],
+      "since": "4e60e17b5aa495ee3a352e242e194949f7410f9a",
+      "issue": "https://github.com/Spotnick2/Buffy/issues/18"
     }
   },
   "adoption": {
@@ -65,7 +72,8 @@
       "instance-registry": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/165", "commit": "544544b5e281f63ddfce5e0286f5162f9afe7d0b" },
       "aura-routing": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/167", "commit": "070d61d352d3f75e9065c61ed4f9519048b23f4b" },
-      "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/166", "commit": "97510cf72986d162ef6ca3f582831992a9cea5ca" }
+      "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/166", "commit": "97510cf72986d162ef6ca3f582831992a9cea5ca" },
+      "reagent-count": { "state": "planned", "issue": "https://github.com/Spotnick2/Buffy/issues/18" }
     },
     "Magely": {
       "family-source": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
@@ -74,7 +82,8 @@
       "instance-registry": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/109", "commit": "e4fae279150f876bcf883f1c01bc74455698cb92" },
       "aura-routing": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/111", "commit": "6eaf39f75903bd36c47e5bef66d9c7a9fb112272" },
-      "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/114", "commit": "056822e77c44031897afca5ae717c63bafe3fc72" }
+      "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/114", "commit": "056822e77c44031897afca5ae717c63bafe3fc72" },
+      "reagent-count": { "state": "planned", "issue": "https://github.com/Spotnick2/Buffy/issues/18" }
     },
     "Wildly": {
       "family-source": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/81", "commit": "b53b5b7e1f7ff0f703c01c687af3b202e0a7d992" },
@@ -83,7 +92,8 @@
       "instance-registry": { "state": "n/a", "reason": "A Druid has no instance list." },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/96", "commit": "69e017406d95cee2dcf939e3f792f8d2e44eda90" },
       "aura-routing": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/103", "commit": "e0220e78d24b527b85581c22407594259165e557", "note": "Only the refresh applies: no Druid buff has a detect mode, so nothing reopens or latches." },
-      "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/103", "commit": "e0220e78d24b527b85581c22407594259165e557" }
+      "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/103", "commit": "e0220e78d24b527b85581c22407594259165e557" },
+      "reagent-count": { "state": "planned", "issue": "https://github.com/Spotnick2/Buffy/issues/18" }
     }
   },
   "acceptance": [
@@ -171,6 +181,16 @@
       "repo": "Wildly", "capability": "restock", "state": "pending",
       "scope": "Wildly's purchase over the vendor's limit",
       "evidence": "https://github.com/Spotnick2/Wildly/pull/103"
+    },
+    {
+      "repo": "Buffy", "capability": "reagent-count", "state": "pending",
+      "scope": "No reagent left: the single form, its tooltip, the group form back after buying, and a pull right after the last one",
+      "evidence": "https://github.com/Spotnick2/Buffy/issues/18"
+    },
+    {
+      "repo": "Buffy", "capability": "reagent-count", "state": "pending",
+      "scope": "Reagent Economy with no reagent in the bags: the left click still casts the group form",
+      "evidence": "https://github.com/Spotnick2/priestly/issues/5"
     }
   ]
 }

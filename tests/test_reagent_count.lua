@@ -112,4 +112,23 @@ for class, s in pairs({ PRIEST = { 21562, FORT, 17028 }, DRUID = { 21849, GIFT, 
     end
 end
 
+-- The library asks for the count several times a rebuild, and finding a rank walks the whole
+-- spellbook: only C.refresh does (Wildly #116).
+for class, s in pairs({ PRIEST = { 21562, FORT, 17028 }, DRUID = { 21849, GIFT, 17021 },
+    MAGE = { 23028, "Arcane Brilliance", 17020 } }) do
+    local B = H.load(class)
+    WoW.Know(s[1], s[2], "Rank 1")
+    WoW.itemCounts[s[3]] = 2
+    WoW.dispatch("SPELLS_CHANGED")
+    local ranks, knows = 0, 0
+    local rank, know = B.API.GetSpellRank, B.API.KnowsSpell
+    B.API.GetSpellRank = function(...) ranks = ranks + 1; return rank(...) end
+    B.API.KnowsSpell = function(...) knows = knows + 1; return know(...) end
+    for _ = 1, 5 do for _, d in ipairs(B.class.defs) do B.class.groupReagentCount(d) end end
+    H.eq(ranks .. "," .. knows, "0,0", class .. ": counting reads no spell")
+    B.class.refresh()
+    H.eq(ranks, class == "MAGE" and 0 or 1, class .. ": a refresh finds the rank once")
+    B.API.GetSpellRank, B.API.KnowsSpell = rank, know
+end
+
 H.done("reagent_count")

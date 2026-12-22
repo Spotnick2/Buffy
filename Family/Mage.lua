@@ -150,7 +150,7 @@ F.recipes.MAGE = function(host)
     C.defs, C.defaults = DEFS, DEFAULTS
     local MAGE_ICON = "Interface\\Icons\\ClassIcon_Mage"
     local INTELLECT = DEFS[1]
-    local g_Spec
+    local g_Spec, g_ReagentFree
     local RefreshDerived
     local SPECS = {
         { id = 12042, key = "ARCANE", icon = "Interface\\Icons\\Spell_Nature_StarFall",
@@ -196,6 +196,7 @@ F.recipes.MAGE = function(host)
 
     RefreshDerived = function()
         g_Spec = FindSpec()
+        g_ReagentFree = F.ReagentFree(host)
     end
 
     local function FooterItems()
@@ -245,9 +246,10 @@ F.recipes.MAGE = function(host)
     end
     -- How many Arcane Powder are in the bags, for LibGroupBuffs' groupReagentCount (r52,
     -- Buffy #18): exactly 0 makes the left click cast the single. nil = unknown, or none is
-    -- spent (Amplify and Dampen have no group form): no change.
+    -- spent (Amplify and Dampen have no group form): no change. The library asks several times a
+    -- rebuild, so the perk is read in C.refresh.
     C.groupReagentCount = function(def)
-        if def.id ~= "intellect" or not def.hasGroup or F.ReagentFree(host) then return nil end
+        if def.id ~= "intellect" or not def.hasGroup or g_ReagentFree then return nil end
         return API.CountItem(ARCANE_POWDER)
     end
     C.previewFooterItems = function()

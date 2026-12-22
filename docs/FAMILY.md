@@ -164,6 +164,8 @@ end
   `BAG_UPDATE`. Exactly 0 casts the single form. It answers `nil` (no change) for a def with no
   learned group form, for a rank that isn't certain (Fortitude and the Gift, by the same check as
   restocking), and with Reagent Economy (`F.ReagentFree`, whose spell check isn't measured).
+  The library asks several times a rebuild, so `C.refresh()` picks the item and the count only reads
+  the bags: a new rank or the perk counts from the host's next `C.refresh()` (`SPELLS_CHANGED`).
 - **Allowed differences are declared, not forked.** A product difference is either an option
   the recipe reads through `host` with a declared default, or a row in the table below with its
   issue. Anything else is drift, and the byte check stops it at the source.

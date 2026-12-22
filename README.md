@@ -109,7 +109,7 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
   Buffy has. Between fights there, a click on the row that casts the single buff goes to a member
   still on `?` before one with a grey timer; a shorter remembered timer can still come first. In
   combat the row keeps the target it had when the fight began, so a second click can go to the
-  same member. Pets never get a grey timer: after a Thorns cast on a pet Buffy never read, the pet
+  same member. A single buff cast on a pet gives it no grey timer: after Thorns on a pet never read, it
   stays on `?`, and the row can keep choosing it. A "missing" Buffy only remembers from before
   combat is drawn muted.
 - Hunter and warlock pets don't count for Fortitude, Divine Spirit, Shadow Protection, Mark of

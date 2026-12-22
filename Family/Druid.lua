@@ -72,7 +72,7 @@ F.recipes.DRUID = function(host)
     C.defs, C.defaults = DEFS, DEFAULTS
     local DRUID_ICON = "Interface\\Icons\\ClassIcon_Druid"
     local MARK = DEFS[1]
-    local g_GiftRank, g_SpecIcon
+    local g_GiftRank, g_SpecIcon, g_CountedReagent
     local RefreshDerived
     local function IsPet(member)
         return type(member.class) == "string" and member.class:find("^PET") ~= nil
@@ -200,13 +200,13 @@ F.recipes.DRUID = function(host)
     -- PORTING-TBC-TO-FOREVER.md "Spell ranks").
     local GIFT_RANK_IDS = { 21849, 21850 }
 
-    -- The rank a purchase or the reagent count may trust, or nil: the spellbook's text read a rank ("read"), and
+    -- The rank a purchase or the reagent count may trust, or nil, from FindGiftRank's two
+    -- answers: the spellbook's text read a rank ("read"), and
     -- the highest rank known by ID is that same rank. "unranked" answers 1 for a Gift with no
     -- rank text, and a "Rank 1" entry beside an empty one reads 1 too (r49 checks the number
     -- first): either could be a rank 2, and its reagent bought for rank 1 is gold spent on the
     -- wrong one (Codex P2s on Wildly #103 and Buffy #146).
-    local function TrustedGiftRank()
-        local rank, how = FindGiftRank()
+    local function TrustedGiftRank(rank, how)
         if how ~= "read" then return nil end
         local byID = 0
         for r, id in ipairs(GIFT_RANK_IDS) do
@@ -219,7 +219,9 @@ F.recipes.DRUID = function(host)
     local function GetGiftRank() return g_GiftRank or 0 end
 
     RefreshDerived = function()
-        g_GiftRank = (FindGiftRank())
+        local rank, how = FindGiftRank()
+        g_GiftRank = rank
+        g_CountedReagent = not F.ReagentFree(host) and GIFT_REAGENTS[TrustedGiftRank(rank, how) or 0] or nil
         g_SpecIcon = FindSpecIcon()
     end
 
@@ -247,7 +249,7 @@ F.recipes.DRUID = function(host)
         label = "Buy Gift of the Wild reagents at vendors", targetLabel = "Gift reagent target",
         items = function()
             if not host.IsBuffEnabled("mark") or not MARK.hasGroup then return {} end
-            local itemID = GIFT_REAGENTS[TrustedGiftRank() or 0]
+            local itemID = GIFT_REAGENTS[TrustedGiftRank(FindGiftRank()) or 0]
             return itemID and { itemID } or {}
         end,
         names = { [17021] = "Wild Berries", [17026] = "Wild Thornroot" },
@@ -261,11 +263,11 @@ F.recipes.DRUID = function(host)
     end
     -- How many of the reagent the Gift spends are in the bags, for LibGroupBuffs'
     -- groupReagentCount (r52, Buffy #18): exactly 0 makes the left click cast the single.
-    -- nil = unknown, or none is spent: no change.
+    -- nil = unknown, or none is spent: no change. The library asks several times a rebuild, so
+    -- which item is C.refresh's work: finding a rank walks the whole spellbook (Wildly #116).
     C.groupReagentCount = function(def)
-        if def.id ~= "mark" or not def.hasGroup or F.ReagentFree(host) then return nil end
-        local itemID = GIFT_REAGENTS[TrustedGiftRank() or 0]
-        return itemID and API.CountItem(itemID)
+        if def.id ~= "mark" or not def.hasGroup or not g_CountedReagent then return nil end
+        return API.CountItem(g_CountedReagent)
     end
     C.previewFooterItems = function()
         return { { itemID = 17021, icon = ItemIcon(17021), usedBy = MARK.grp } }

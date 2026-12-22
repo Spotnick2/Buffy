@@ -116,7 +116,8 @@ do
         local stub = function() return {} end
         return { API = 1, instances = {}, recipes = { DRUID = stub, MAGE = stub, PRIEST = stub },
             ShowRule = function() return function() return true end end, AuraMayReopen = function() return false end,
-            AuraAction = function() return nil end, PlanRestock = function() return {} end }
+            AuraAction = function() return nil end, PlanRestock = function() return {} end,
+            ReagentFree = function() return false end }
     end
     local ok4, err4 = pcall(host, "Buffy", { family = Full() })
     H.check(ok4, "the host accepts a complete Family/: " .. tostring(err4))
@@ -128,6 +129,7 @@ do
         { "reopen gate", function(f) f.AuraMayReopen = nil end },
         { "aura routing", function(f) f.AuraAction = nil end },
         { "restock planner", function(f) f.PlanRestock = nil end },
+        { "reagent rule", function(f) f.ReagentFree = nil end },
     }) do
         local f = Full(); case[2](f)
         local ok5, err5 = pcall(host, "Buffy", { family = f })
@@ -350,8 +352,11 @@ do
     H.check(P.class.defs[1].names ~= nil, "Buffy's engine refreshed its own Priest definitions")
     H.eq(PA.defs[1].names, nil, "a fresh Priest call sees none of that refresh")
     -- Each call reads its own host: Fortitude rank 1 burns a Holy Candle when tracked.
+    PA.refresh()
+    PB.refresh()
     H.eq(PA.candleItems()[1], 17028, "host A: Fortitude tracked, rank 1: Holy Candle")
     H.eq(#PB.candleItems(), 0, "host B: Fortitude untracked: no candle")
+    H.eq(#hA.API.asked, 1, "listing the candles reads no rank: only refresh does (Buffy #160)")
     -- The rank read (Codex F1): C.refresh asks the library even with Fortitude
     -- untracked, by the definition's current name, through the API at call time.
     local before = #hB.API.asked

@@ -112,4 +112,42 @@ for class, s in pairs({ PRIEST = { 21562, FORT, 17028 }, DRUID = { 21849, GIFT, 
     end
 end
 
+-- The library asks for the count several times a rebuild, and finding a rank walks the whole
+-- spellbook: only C.refresh does (Wildly #116).
+for class, s in pairs({ PRIEST = { 21562, FORT, 17028 }, DRUID = { 21849, GIFT, 17021 },
+    MAGE = { 23028, "Arcane Brilliance", 17020 } }) do
+    local B = H.load(class)
+    WoW.Know(s[1], s[2], "Rank 1")
+    WoW.itemCounts[s[3]] = 2
+    WoW.dispatch("SPELLS_CHANGED")
+    local ranks, knows = 0, 0
+    local rank, know = B.API.GetSpellRank, B.API.KnowsSpell
+    B.API.GetSpellRank = function(...) ranks = ranks + 1; return rank(...) end
+    B.API.KnowsSpell = function(...) knows = knows + 1; return know(...) end
+    for _ = 1, 5 do for _, d in ipairs(B.class.defs) do B.class.groupReagentCount(d) end end
+    H.eq(ranks .. "," .. knows, "0,0", class .. ": counting reads no spell")
+    B.class.refresh()
+    H.eq(ranks, class == "MAGE" and 0 or 1, class .. ": a refresh finds the rank once")
+    -- The window itself, footer shown (the default): its reagents are listed at each rebuild.
+    WoW.SetUnit("player", { name = "Karuzo Elegia", guid = "P0", class = class })
+    WoW.SetUnit("party1", { name = "Sten Thornbeard", guid = "P1", class = "WARRIOR" })
+    WoW.groupMembers = 2
+    WoW.dispatch("GROUP_ROSTER_UPDATE")
+    WoW.flushTimers()
+    SlashCmdList.BUFFY("show")
+    local listed, footer = 0, B.class.footerItems
+    B.class.footerItems = function()
+        local items = footer()
+        listed = listed + 1
+        H.eq(items[1] and items[1].itemID, s[3], class .. ": the footer lists the group reagent")
+        return items
+    end
+    ranks = 0
+    for _ = 1, 5 do B.ui:Update() end
+    H.check(listed >= 5, class .. ": each rebuild lists the footer")
+    H.eq(ranks, 0, class .. ": a window rebuild finds no rank")
+    B.class.footerItems = footer
+    B.API.GetSpellRank, B.API.KnowsSpell = rank, know
+end
+
 H.done("reagent_count")

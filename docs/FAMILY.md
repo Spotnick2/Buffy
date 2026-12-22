@@ -164,6 +164,10 @@ end
   `BAG_UPDATE`. Exactly 0 casts the single form. It answers `nil` (no change) for a def with no
   learned group form, for a rank that isn't certain (Fortitude and the Gift, by the same check as
   restocking), and with Reagent Economy (`F.ReagentFree`, whose spell check isn't measured).
+  The library asks several times a rebuild, so `C.refresh()` picks the item and the count only reads
+  the bags: a new rank or the perk counts from the host's next `C.refresh()` (`SPELLS_CHANGED`).
+  The footer's items use that same stored rank (`C.footerItems`, the Priest's `C.candleItems`), so
+  a host, or a test that teaches a rank, calls `C.refresh()` before reading them.
 - **Allowed differences are declared, not forked.** A product difference is either an option
   the recipe reads through `host` with a declared default, or a row in the table below with its
   issue. Anything else is drift, and the byte check stops it at the source.
@@ -376,7 +380,8 @@ fields).
   spell ID is the same rank (each rank is its own spell, and a lower one stays known: measured).
   `"unranked"` answers 1 for a spell with no rank text, and r49 reads 1 from a "Rank 1" entry
   beside an empty one; either could be a rank 2 (Codex P2s on Wildly #103 and Buffy #146). The
-  footer and the settings examples spend nothing and use the rank as read.
+  footer and the settings examples spend nothing and use the rank as read (the footer, as
+  `C.refresh()` stored it); a purchase reads it live.
 - **The host gathers,** on `MERCHANT_SHOW`, for each item it wants and isn't already waiting for:
   the vendor's index and item info (`API.MerchantItem`), the count in the bags, the bag room's
   parts (`API.BagRoom`), and the vendor's per-purchase limit (`API.MerchantItemMaxStack`). It adds

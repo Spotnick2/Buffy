@@ -64,6 +64,7 @@ for _, class in ipairs({ "PRIEST", "MAGE", "DRUID" }) do
         class .. ": Skip's tooltip says the minimum comes first")
     c.buffDuration:GetScript("OnLeave")(c.buffDuration)
     H.check(has(page, "In a group \226\128\147 " .. group .. ", 1 " .. r), class .. ": always: " .. text(page))
+    H.check(has(page, "No " .. r .. " in your bags \226\128\147 " .. single), class .. ": always: out of the reagent")
     H.check(not has(page, "nothing to cast"), class .. ": Skip off: no 'nothing to cast'")
     H.check(has(page, "Right-click: always a single buff."), class .. ": the right-click line")
     H.eq(page.exampleHead.name:GetText(), group .. " / " .. single, class .. ": the example's buff")
@@ -74,6 +75,7 @@ for _, class in ipairs({ "PRIEST", "MAGE", "DRUID" }) do
     c.buffDuration:SetChecked(true); c.buffDuration:GetScript("OnClick")(c.buffDuration)
     H.eq(B.Get("buffDuration"), true, class .. ": Skip written")
     H.check(has(page, "When nobody needs it \226\128\147 nothing to cast"), class .. ": Skip on shows at once")
+    H.check(has(page, single .. ", even when nobody needs it"), class .. ": Skip on: but not without the reagent")
 
     -- The minimum's tooltip says who counts: members in reach of the single buff, since a group
     -- spell reads no range on Forever (LibGroupBuffs r48, #138; Wildly's wording, PR #96).
@@ -89,6 +91,7 @@ for _, class in ipairs({ "PRIEST", "MAGE", "DRUID" }) do
     H.eq(chosen(), "min", class .. ": only min chosen")
     H.eq(shown(c.groupMinCount), true, class .. ": the member count shows at once")
     H.check(has(page, "2 need it \226\128\147 " .. single .. ", no " .. r), class .. ": 3: " .. text(page))
+    H.check(has(page, "No " .. r .. " in your bags \226\128\147 " .. single), class .. ": 3: out of the reagent")
     H.check(has(page, "3 or more need it \226\128\147 " .. group .. ", 1 " .. r), class .. ": 3: the group line")
     H.slide(c.groupMinCount, 1)
     H.eq(B.Get("groupMinCount"), 1, class .. ": 1 written")
@@ -109,6 +112,7 @@ for _, class in ipairs({ "PRIEST", "MAGE", "DRUID" }) do
     H.eq(shown(c.groupMinCount), false, class .. ": the count hidden")
     H.eq(B.Get("groupMinCount"), 3, class .. ": and kept")
     H.check(has(page, "Always \226\128\147 " .. single .. ", no " .. r), class .. ": never: " .. text(page))
+    H.check(not has(page, "in your bags"), class .. ": never: no reagent line")
     H.check(page.combatNote:GetText():find("after the fight", 1, true) ~= nil and page.combatNote:IsShown(),
         class .. ": the combat note stays with Skip hidden")
 

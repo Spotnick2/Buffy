@@ -200,12 +200,12 @@ F.recipes.DRUID = function(host)
     -- PORTING-TBC-TO-FOREVER.md "Spell ranks").
     local GIFT_RANK_IDS = { 21849, 21850 }
 
-    -- The rank a purchase may trust, or nil: the spellbook's text read a rank ("read"), and
+    -- The rank a purchase or the reagent count may trust, or nil: the spellbook's text read a rank ("read"), and
     -- the highest rank known by ID is that same rank. "unranked" answers 1 for a Gift with no
     -- rank text, and a "Rank 1" entry beside an empty one reads 1 too (r49 checks the number
     -- first): either could be a rank 2, and its reagent bought for rank 1 is gold spent on the
     -- wrong one (Codex P2s on Wildly #103 and Buffy #146).
-    local function PurchaseGiftRank()
+    local function TrustedGiftRank()
         local rank, how = FindGiftRank()
         if how ~= "read" then return nil end
         local byID = 0
@@ -247,7 +247,7 @@ F.recipes.DRUID = function(host)
         label = "Buy Gift of the Wild reagents at vendors", targetLabel = "Gift reagent target",
         items = function()
             if not host.IsBuffEnabled("mark") or not MARK.hasGroup then return {} end
-            local itemID = GIFT_REAGENTS[PurchaseGiftRank() or 0]
+            local itemID = GIFT_REAGENTS[TrustedGiftRank() or 0]
             return itemID and { itemID } or {}
         end,
         names = { [17021] = "Wild Berries", [17026] = "Wild Thornroot" },
@@ -258,6 +258,14 @@ F.recipes.DRUID = function(host)
         local itemID = GIFT_REAGENTS[(FindGiftRank())]
         if itemID then return { name = C.restock.names[itemID], icon = ItemIcon(itemID) } end
         return { name = (MARK.grp or "Gift of the Wild") .. "'s reagent", icon = ItemIcon(nil) }
+    end
+    -- How many of the reagent the Gift spends are in the bags, for LibGroupBuffs'
+    -- groupReagentCount (r52, Buffy #18): exactly 0 makes the left click cast the single.
+    -- nil = unknown, or none is spent: no change.
+    C.groupReagentCount = function(def)
+        if def.id ~= "mark" or not def.hasGroup or F.ReagentFree(host) then return nil end
+        local itemID = GIFT_REAGENTS[TrustedGiftRank() or 0]
+        return itemID and API.CountItem(itemID)
     end
     C.previewFooterItems = function()
         return { { itemID = 17021, icon = ItemIcon(17021), usedBy = MARK.grp } }

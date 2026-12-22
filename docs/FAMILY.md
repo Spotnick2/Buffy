@@ -158,6 +158,12 @@ end
   a texture from the recipe's `ItemIcon`; the Druid's follows the Gift's rank, read when it's
   called, and an unknown rank is said generically. Buffy's Casting & Reagents examples read it;
   a standalone doesn't have to.
+- **`C.groupReagentCount(def)`** (#18) answers LibGroupBuffs r52's UI host function of the same
+  name: how many of the reagent this def's group form spends are in the bags. A host passes it as
+  it is (`groupReagentCount = C.groupReagentCount`) and calls `ui:RefreshFooter()` directly from
+  `BAG_UPDATE`. Exactly 0 casts the single form. It answers `nil` (no change) for a def with no
+  learned group form, for a rank that isn't certain (Fortitude and the Gift, by the same check as
+  restocking), and with Reagent Economy (`F.ReagentFree`, whose spell check isn't measured).
 - **Allowed differences are declared, not forked.** A product difference is either an option
   the recipe reads through `host` with a declared default, or a row in the table below with its
   issue. Anything else is drift, and the byte check stops it at the source.

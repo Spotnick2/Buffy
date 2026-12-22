@@ -64,6 +64,11 @@ Among them:
   group buff whenever it casts, whatever you choose here (*Skip unnecessary group recasts* can
   still hold it back when nobody needs it). In combat, a change here reaches the buttons only after the
   fight: the game keeps the spell a button held when combat started.
+- **Out of the reagent**, the left click casts the single buff, and the row's tooltip says why. It
+  casts even when nobody needs the buff, with *Skip unnecessary group recasts* on too. In
+  combat the game keeps the spell the button held, so running out then changes nothing until the
+  fight ends. Buffy keeps the group buff when it can't tell which reagent your rank uses, when you
+  haven't learned the single buff, or with the Reagent Economy perk (not checked in game yet).
 - **Skip unnecessary group recasts** (off by default, PallyPower's *Buff Duration*): when on, a
   group buff row's left click casts only when someone is missing the buff or its group form has
   under 10 minutes left, and for Shadow Protection also when the group only has the 10-minute

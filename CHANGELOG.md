@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### New
+- **Out of candles, Arcane Powder or the Gift's reagent, the left click casts the single buff**
+  (#18, LibGroupBuffs #159) instead of a group buff the game refuses. The row's tooltip says why. That
+  click casts even when nobody needs the buff, with *Skip unnecessary group recasts* on too,
+  and the group buff is back as soon as you have the reagent again. In combat the game keeps the
+  spell the button held when the fight began, so running out then changes nothing until it ends.
+  Buffy keeps the group buff when it can't tell which reagent your rank uses, when you haven't
+  learned the single buff, or with the Reagent Economy perk (not checked in game).
+
 ### Changed
 - **A grey timer instead of `?` after your own cast** (LibGroupBuffs #155 and #163). While the
   game hides buffs, a buff you cast shows a grey time estimated from your cast, and the first real

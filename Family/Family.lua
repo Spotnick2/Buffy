@@ -34,17 +34,13 @@ F.recipes = F.recipes or {}
 -- class abilities no longer require reagents purchaseable from vendors"). With it, no reagent
 -- in the bags must not turn the group buff into a single. 1225503 is the perk with that text;
 -- the other seven spells of that name in the client's tables (71542) have none. PortalRoulette
--- tests all eight too. NOT MEASURED on a character with the perk: which one reads as known, and
--- through which call, so both are asked (priestly #5). Restocking doesn't read it yet.
+-- tests all eight too. NOT MEASURED on a character with the perk: that one of them reads as
+-- known (priestly #5). IsPlayerSpell would add nothing: the client's is C_SpellBook.IsSpellKnown,
+-- which KnowsSpell calls (Blizzard_DeprecatedSpellBook, 71542). Restocking doesn't read it yet.
 local REAGENT_ECONOMY_IDS = { 1225503, 1262636, 1262638, 1262643, 1262647, 1262650, 1262654, 1262662 }
 function F.ReagentFree(host)
-    local isPlayerSpell = rawget(_G, "IsPlayerSpell")
     for _, id in ipairs(REAGENT_ECONOMY_IDS) do
         if host.API.KnowsSpell(id) then return true end
-        if type(isPlayerSpell) == "function" then
-            local ok, known = pcall(isPlayerSpell, id)
-            if ok and known == true then return true end
-        end
     end
     return false
 end

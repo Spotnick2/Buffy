@@ -446,7 +446,8 @@ stock was unlimited.
 
 **Pending acceptance**, in normal play (offline tests only: `tests/test_reagent_count.lua`):
 - in a group with none of the reagent, a group row's left click casts the single buff and its
-  tooltip names the missing reagent; buying some brings the group buff back;
+  tooltip says why, naming the group spell ("No reagent for Arcane Brilliance in your bags.");
+  buying some brings the group buff back;
 - a pull right after the last one is spent: the row casts the single buff in the fight;
 - **Reagent Economy** (the perk, spell 1225503): with it and no reagent, the left click still casts
   the group buff. `F.ReagentFree` assumes the perk, or one of its seven namesakes, reads as known.

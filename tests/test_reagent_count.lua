@@ -44,13 +44,6 @@ for class, s in pairs({ PRIEST = { 21562, FORT, "fort" }, DRUID = { 21849, GIFT,
     MAGE = { 23028, "Arcane Brilliance", "intellect" } }) do
     for _, id in ipairs(ECONOMY) do
         case("Reagent Economy " .. id, class, { { s[1], s[2], "Rank 1" }, { id, "Reagent Economy" } }, {}, { [s[3]] = "nil" })
-        -- Known to IsPlayerSpell only: a perk needn't be in the spellbook.
-        local was = rawget(_G, "IsPlayerSpell")
-        rawset(_G, "IsPlayerSpell", function(spell) return spell == id end)
-        case("Reagent Economy " .. id .. ", IsPlayerSpell only", class, { { s[1], s[2], "Rank 1" } }, {}, { [s[3]] = "nil" })
-        rawset(_G, "IsPlayerSpell", function() error("refused") end)
-        case("IsPlayerSpell fails", class, { { s[1], s[2], "Rank 1" } }, {}, { [s[3]] = 0 })
-        rawset(_G, "IsPlayerSpell", was)
     end
 end
 

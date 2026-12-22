@@ -75,6 +75,7 @@ for _, class in ipairs({ "PRIEST", "MAGE", "DRUID" }) do
     c.buffDuration:SetChecked(true); c.buffDuration:GetScript("OnClick")(c.buffDuration)
     H.eq(B.Get("buffDuration"), true, class .. ": Skip written")
     H.check(has(page, "When nobody needs it \226\128\147 nothing to cast"), class .. ": Skip on shows at once")
+    H.check(has(page, single .. ", even when nobody needs it"), class .. ": Skip on: but not without the reagent")
 
     -- The minimum's tooltip says who counts: members in reach of the single buff, since a group
     -- spell reads no range on Forever (LibGroupBuffs r48, #138; Wildly's wording, PR #96).

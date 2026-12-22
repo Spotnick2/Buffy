@@ -463,7 +463,8 @@ local SKIP_TIP = "For a buff row's left click that casts the group buff: with Pr
     .. "group only has the 10-minute single.\nOff: it recasts the group buff whenever you click, for a "
     .. "reagent each time.\nThis setting covers only the row's own left click: a left click on a member "
     .. "in the row's list doesn't use it: it casts on that member when they can take the buff, and "
-    .. "spends a reagent when that cast is the group buff.\nSolo, the left click casts the single buff either way, except "
+    .. "spends a reagent when that cast is the group buff.\nWith none of the reagent in your bags, the row's "
+    .. "left click casts the single buff, even when nobody needs it.\nSolo, the left click casts the single buff either way, except "
     .. "Shadow Protection, whose Prayer it can still cast when the choice above allows it.\n"
     .. "A buff whose single you haven't learned is cast as the group buff, solo too, and this still "
     .. "governs its row's left click, whatever the choice above."
@@ -524,7 +525,7 @@ function O.CastingExamples(def, reagent, mode, count, skip)
         if skip then lines[#lines + 1] = "When nobody needs it" .. DASH .. "nothing to cast" end
     end
     if def.hasGroup and def.hasSingle and mode ~= "never" then
-        lines[#lines + 1] = "No " .. r .. " in your bags" .. DASH .. single
+        lines[#lines + 1] = "No " .. r .. " in your bags" .. DASH .. single .. (skip and ", even when nobody needs it" or "")
     end
     if def.hasGroup and not def.hasSingle then
         lines[#lines + 1] = "Right-click and solo: " .. group .. " too, 1 " .. r

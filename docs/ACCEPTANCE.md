@@ -448,8 +448,8 @@ stock was unlimited.
 - in a group with none of the reagent, a group row's left click casts the single buff and its
   tooltip names the missing reagent; buying some brings the group buff back;
 - a pull right after the last one is spent: the row casts the single buff in the fight;
-- **Reagent Economy** (spell 1225503): with the talent and no reagent, the left click still casts
-  the group buff. `F.ReagentFree` assumes the talent reads as a known spell.
+- **Reagent Economy** (the perk, spell 1225503): with it and no reagent, the left click still casts
+  the group buff. `F.ReagentFree` assumes the perk, or one of its seven namesakes, reads as known.
 
 ## Instance IDs (#87), 2026-12-10
 

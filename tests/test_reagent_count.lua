@@ -7,7 +7,7 @@ local function count(B, id)
         if d.id == id then return B.class.groupReagentCount(d) end
     end
 end
-local ECONOMY = 1225503
+local ECONOMY = { 1225503, 1262636, 1262638, 1262643, 1262647, 1262650, 1262654, 1262662 }
 
 -- The recipes. Each case: class, the group spells known, the bags, what each def answers.
 local function case(label, class, spells, bags, want)
@@ -42,7 +42,16 @@ case("Brilliance", "MAGE", { { 23028, "Arcane Brilliance", "Rank 1" } }, { [1702
 case("Brilliance, no powder", "MAGE", { { 23028, "Arcane Brilliance", "Rank 1" } }, {}, { intellect = 0 })
 for class, s in pairs({ PRIEST = { 21562, FORT, "fort" }, DRUID = { 21849, GIFT, "mark" },
     MAGE = { 23028, "Arcane Brilliance", "intellect" } }) do
-    case("Reagent Economy", class, { { s[1], s[2], "Rank 1" }, { ECONOMY, "Reagent Economy" } }, {}, { [s[3]] = "nil" })
+    for _, id in ipairs(ECONOMY) do
+        case("Reagent Economy " .. id, class, { { s[1], s[2], "Rank 1" }, { id, "Reagent Economy" } }, {}, { [s[3]] = "nil" })
+        -- Known to IsPlayerSpell only: a perk needn't be in the spellbook.
+        local was = rawget(_G, "IsPlayerSpell")
+        rawset(_G, "IsPlayerSpell", function(spell) return spell == id end)
+        case("Reagent Economy " .. id .. ", IsPlayerSpell only", class, { { s[1], s[2], "Rank 1" } }, {}, { [s[3]] = "nil" })
+        rawset(_G, "IsPlayerSpell", function() error("refused") end)
+        case("IsPlayerSpell fails", class, { { s[1], s[2], "Rank 1" } }, {}, { [s[3]] = 0 })
+        rawset(_G, "IsPlayerSpell", was)
+    end
 end
 
 -- The rows: spent, bought again, in combat, with the window closed, and with the footer hidden.
@@ -88,6 +97,22 @@ for class, s in pairs({ PRIEST = { 21562, FORT, 17028 }, DRUID = { 21849, GIFT, 
         bags(5)
         SlashCmdList.BUFFY("show")
         H.eq(left(), def.grp, label .. "bought while closed, then opened: the group buff")
+        -- Skip on, nobody needing it: nothing to cast with the reagent, the single without.
+        B.SetConfig("buffDuration", true)
+        WoW.SetAura("player", def.grp, def.duration, def.duration)
+        WoW.SetAura("party1", def.grp, def.duration, def.duration)
+        local function click()
+            for _, r in ipairs(B.ui.rows) do
+                if r._active and r._def == def then
+                    r:GetScript("PreClick")(r, "LeftButton")
+                    return r:GetAttribute("spell1")
+                end
+            end
+        end
+        H.eq(click(), nil, label .. "Skip, nobody needs it: nothing to cast")
+        bags(0)
+        H.eq(click(), def.sngl, label .. "Skip, nobody needs it, none left: the single buff, as the page says")
+        bags(5)
         B.SetConfig("groupMode", "never")
         WoW.flushTimers()
         H.eq(left(), def.sngl, label .. "single buffs only still wins")

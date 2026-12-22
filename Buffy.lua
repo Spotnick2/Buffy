@@ -103,6 +103,9 @@ local function Initialize()
             if mode == "min" then return B.Get("groupMinCount") end
             return nil
         end,
+        -- With none of the reagent left, that click casts the single form (LibGroupBuffs
+        -- r52, #18). The library reads it on RefreshFooter, called from BAG_UPDATE below.
+        groupReagentCount = B.class.groupReagentCount,
         getPos = function() return B.WindowState("pos") end,
         setPos = function(pos) B.SetWindowState("pos", pos) end,
         setVisible = function(v) B.SetWindowState("visible", v) end,

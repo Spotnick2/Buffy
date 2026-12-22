@@ -442,6 +442,15 @@ stock was unlimited.
   #136, fixed after this run. The setting was put back (restocking off, target 40), as
   BuffyAccountDB shows.
 
+## No reagent left (#18, LibGroupBuffs r52)
+
+**Pending acceptance**, in normal play (offline tests only: `tests/test_reagent_count.lua`):
+- in a group with none of the reagent, a group row's left click casts the single buff and its
+  tooltip names the missing reagent; buying some brings the group buff back;
+- a pull right after the last one is spent: the row casts the single buff in the fight;
+- **Reagent Economy** (spell 1225503): with the talent and no reagent, the left click still casts
+  the group buff. `F.ReagentFree` assumes the talent reads as a known spell.
+
 ## Instance IDs (#87), 2026-12-10
 
 "In selected instances" matches by map ID, the 8th value of `GetInstanceInfo()`, from

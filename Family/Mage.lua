@@ -243,6 +243,13 @@ F.recipes.MAGE = function(host)
     C.groupReagent = function()
         return { name = C.restock.names[ARCANE_POWDER], icon = ItemIcon(ARCANE_POWDER) }
     end
+    -- How many Arcane Powder are in the bags, for LibGroupBuffs' groupReagentCount (r52,
+    -- Buffy #18): exactly 0 makes the left click cast the single. nil = unknown, or none is
+    -- spent (Amplify and Dampen have no group form): no change.
+    C.groupReagentCount = function(def)
+        if def.id ~= "intellect" or not def.hasGroup or F.ReagentFree(host) then return nil end
+        return API.CountItem(ARCANE_POWDER)
+    end
     C.previewFooterItems = function()
         return { { itemID = ARCANE_POWDER, icon = ItemIcon(ARCANE_POWDER), usedBy = INTELLECT.grp } }
     end

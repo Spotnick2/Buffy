@@ -523,6 +523,9 @@ function O.CastingExamples(def, reagent, mode, count, skip)
         lines[#lines + 1] = "In a group" .. DASH .. group .. ", 1 " .. r
         if skip then lines[#lines + 1] = "When nobody needs it" .. DASH .. "nothing to cast" end
     end
+    if def.hasGroup and def.hasSingle and mode ~= "never" then
+        lines[#lines + 1] = "No " .. r .. " in your bags" .. DASH .. single
+    end
     if def.hasGroup and not def.hasSingle then
         lines[#lines + 1] = "Right-click and solo: " .. group .. " too, 1 " .. r
     else

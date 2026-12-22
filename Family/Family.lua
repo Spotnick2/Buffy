@@ -19,7 +19,8 @@
 -- Besides the recipes, this file holds the rules every class with modes shares:
 -- F.Mode, F.ShowRule (the engine's isVisible), F.AuraMayReopen (#96) and
 -- F.AuraAction, what an aura change means for the window (#128), and
--- F.PlanRestock, what a vendor visit buys (#130).
+-- F.PlanRestock, what a vendor visit buys (#130). F.ReagentFree says whether the player's
+-- group buffs spend nothing (#18).
 -- ============================================================================
 
 local _, ns = ...
@@ -28,6 +29,16 @@ ns.family = F
 
 F.API = 1
 F.recipes = F.recipes or {}
+
+-- Whether the player's class spells need no vendor reagent: the Reagent Economy talent (spell
+-- 1225503, "Your class abilities no longer require reagents purchaseable from vendors", from
+-- the client's tables at 71542). With it, no reagent in the bags must not turn the group buff
+-- into a single. NOT MEASURED: that the spell reads as known once the talent is taken (priestly
+-- #5). Restocking doesn't read it yet.
+local REAGENT_ECONOMY_ID = 1225503
+function F.ReagentFree(host)
+    return host.API.KnowsSpell(REAGENT_ECONOMY_ID) == true
+end
 
 -- ─── The visibility rule every class with modes shares (Mage first) ─────────
 --

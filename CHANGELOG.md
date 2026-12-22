@@ -7,9 +7,11 @@
   game hides buffs, a buff you cast shows a grey time estimated from your cast, and the first real
   reading replaces it. A dispel can end it sooner. In Lower Blackrock Spire, Mor Grayhoof keeps
   buffs hidden out of combat too until the group leaves, which used to leave Shadow Protection on
-  `?` for the rest of the run. While buffs are hidden, a single-buff click moves on from someone
-  you've just buffed: to members Buffy never read (still `?`), then to whoever runs out first. A
-  member the library sees die reads as missing. Embeds LibGroupBuffs r52 (was r49 in v1.2.0), and
+  `?` for the rest of the run. When buffs stay hidden between fights, a click on the row that
+  casts the single buff goes to a member Buffy never read (still `?`) before one with a grey timer;
+  a shorter remembered timer can still come first. In combat the row keeps the target it had when
+  the fight began. Pets get no grey timer: a Thorns cast on a pet Buffy never read leaves it on
+  `?`. A member the library sees die reads as missing. Embeds LibGroupBuffs r52 (was r49 in v1.2.0), and
   needs it.
 
 ### Fixed

@@ -106,8 +106,11 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
   can be wrong, since a dispel can end the buff sooner. A remembered timer that would outlast your
   cast keeps counting down instead. Some bosses keep buffs hidden out of combat too until the group
   leaves the dungeon (Mor Grayhoof in Lower Blackrock Spire), and there the grey timers are all
-  Buffy has. A single-buff click there goes to a member still on `?` before one with a grey
-  timer. A "missing" Buffy only remembers from before
+  Buffy has. Between fights there, a click on the row that casts the single buff goes to a member
+  still on `?` before one with a grey timer; a shorter remembered timer can still come first. In
+  combat the row keeps the target it had when the fight began, so a second click can go to the
+  same member. Pets never get a grey timer: after a Thorns cast on a pet Buffy never read, the pet
+  stays on `?`, and the row can keep choosing it. A "missing" Buffy only remembers from before
   combat is drawn muted.
 - Hunter and warlock pets don't count for Fortitude, Divine Spirit, Shadow Protection, Mark of
   the Wild or Arcane Intellect, and aren't offered as their targets. On Forever these pets scale

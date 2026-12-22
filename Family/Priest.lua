@@ -225,11 +225,14 @@ F.recipes.PRIEST = function(host)
 
     -- The candles the group Prayers spend. forPurchase (the restock): Fortitude's rank picks
     -- a candle only when it's certain, since Holy Candles bought for a rank 2 are gold spent
-    -- on the wrong one. The footer spends nothing and keeps the read.
+    -- on the wrong one, and reads it live. The footer spends nothing: it keeps the rank as
+    -- C.refresh read it, since every window rebuild lists it and finding a rank walks the
+    -- whole spellbook (Codex on Buffy #160).
+    local g_PrayerRank
     local function CandleItems(forPurchase)
         local items = {}
-        local fortRank, how = GetPrayerRank()
-        if forPurchase == true then fortRank = TrustedFortRank(fortRank, how) end
+        local fortRank = g_PrayerRank
+        if forPurchase == true then fortRank = TrustedFortRank(GetPrayerRank()) end
         local trackFort = host.IsBuffEnabled("fort")
         if trackFort and fortRank == 1 then items[#items + 1] = HOLY_CANDLE_ID end
         -- Only Fortitude's rank picks the candle (rank 1 Holy, rank 2 Sacred). Spirit
@@ -303,6 +306,7 @@ F.recipes.PRIEST = function(host)
     end
     C.refresh = function()
         local rank, how = GetPrayerRank()
+        g_PrayerRank = rank
         countedCandle = {}
         if F.ReagentFree(host) then return end
         countedCandle.fort = ({ HOLY_CANDLE_ID, SACRED_CANDLE_ID })[TrustedFortRank(rank, how) or 0]

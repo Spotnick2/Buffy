@@ -128,6 +128,25 @@ for class, s in pairs({ PRIEST = { 21562, FORT, 17028 }, DRUID = { 21849, GIFT, 
     H.eq(ranks .. "," .. knows, "0,0", class .. ": counting reads no spell")
     B.class.refresh()
     H.eq(ranks, class == "MAGE" and 0 or 1, class .. ": a refresh finds the rank once")
+    -- The window itself, footer shown (the default): its reagents are listed at each rebuild.
+    WoW.SetUnit("player", { name = "Karuzo Elegia", guid = "P0", class = class })
+    WoW.SetUnit("party1", { name = "Sten Thornbeard", guid = "P1", class = "WARRIOR" })
+    WoW.groupMembers = 2
+    WoW.dispatch("GROUP_ROSTER_UPDATE")
+    WoW.flushTimers()
+    SlashCmdList.BUFFY("show")
+    local listed, footer = 0, B.class.footerItems
+    B.class.footerItems = function()
+        local items = footer()
+        listed = listed + 1
+        H.eq(items[1] and items[1].itemID, s[3], class .. ": the footer lists the group reagent")
+        return items
+    end
+    ranks = 0
+    for _ = 1, 5 do B.ui:Update() end
+    H.check(listed >= 5, class .. ": each rebuild lists the footer")
+    H.eq(ranks, 0, class .. ": a window rebuild finds no rank")
+    B.class.footerItems = footer
     B.API.GetSpellRank, B.API.KnowsSpell = rank, know
 end
 

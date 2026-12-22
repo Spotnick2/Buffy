@@ -352,8 +352,11 @@ do
     H.check(P.class.defs[1].names ~= nil, "Buffy's engine refreshed its own Priest definitions")
     H.eq(PA.defs[1].names, nil, "a fresh Priest call sees none of that refresh")
     -- Each call reads its own host: Fortitude rank 1 burns a Holy Candle when tracked.
+    PA.refresh()
+    PB.refresh()
     H.eq(PA.candleItems()[1], 17028, "host A: Fortitude tracked, rank 1: Holy Candle")
     H.eq(#PB.candleItems(), 0, "host B: Fortitude untracked: no candle")
+    H.eq(#hA.API.asked, 1, "listing the candles reads no rank: only refresh does (Buffy #160)")
     -- The rank read (Codex F1): C.refresh asks the library even with Fortitude
     -- untracked, by the definition's current name, through the API at call time.
     local before = #hB.API.asked

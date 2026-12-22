@@ -78,7 +78,7 @@ jobs:
         env:
           FOREVERPROBE_OPTIONAL: "1"   # ForeverProbe is private and local: the probe test runs locally
         run: |
-          luac5.1 -p Buffy*.lua Family/*.lua Tools/BuffyProbe/BuffyProbe.lua "$LIBGROUPBUFFS/LibGroupBuffs.lua"
+          luac5.1 -p Buffy*.lua Family/*.lua Tools/BuffyProbe/BuffyProbe.lua Tools/BuffyRaidProbe/BuffyRaidProbe.lua "$LIBGROUPBUFFS/LibGroupBuffs.lua"
           for f in tests/test_*.lua; do lua5.1 "$f"; done
       - name: Tool tests
         if: inputs.tag == ''

@@ -332,6 +332,9 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
         B.previewCommands = nil
         if B.previewExitPending then EndPreview() end
         ui:OnCombatEnd()
+        -- Its rebuild comes 0.2 s later. A reagent spent or looted in the fight rewires the
+        -- clicks now, so a pull before then keeps the right spell (found on priestly #179).
+        if ui:IsVisible() then ui:RefreshFooter() end
         for _, command in ipairs(waiting or {}) do SlashCmdList.BUFFY(command) end
         if B.previewActive and B.previewRefreshPending then
             B.previewRefreshPending = nil

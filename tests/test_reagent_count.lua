@@ -86,6 +86,22 @@ for class, s in pairs({ PRIEST = { 21562, FORT, 17028 }, DRUID = { 21849, GIFT, 
         WoW.dispatch("PLAYER_REGEN_ENABLED")
         WoW.flushTimers()
         H.eq(left(), def.sngl, label .. "after the fight: the single buff")
+        -- A pull inside the 0.2 s before the library's rebuild after a fight: no timer is
+        -- flushed, and the second fight must inherit the right spell (found on priestly #179).
+        WoW.inCombat = true
+        bags(5)
+        WoW.inCombat = false
+        WoW.dispatch("PLAYER_REGEN_ENABLED")
+        WoW.inCombat = true
+        H.eq(left(), def.grp, label .. "looted in a fight, then pulled again at once: the group buff")
+        bags(0)
+        WoW.inCombat = false
+        WoW.dispatch("PLAYER_REGEN_ENABLED")
+        WoW.inCombat = true
+        H.eq(left(), def.sngl, label .. "spent in a fight, then pulled again at once: the single buff")
+        WoW.inCombat = false
+        WoW.dispatch("PLAYER_REGEN_ENABLED")
+        WoW.flushTimers()
         SlashCmdList.BUFFY("hide")
         bags(5)
         SlashCmdList.BUFFY("show")

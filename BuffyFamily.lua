@@ -31,6 +31,7 @@ for _, need in ipairs({
     { F.ShowRule, "Family/Family.lua's visibility rule" }, { F.AuraMayReopen, "Family/Family.lua's reopen gate" },
     { F.AuraAction, "Family/Family.lua's aura routing" },
     { F.PlanRestock, "Family/Family.lua's restock planner" },
+    { F.ReagentFree, "Family/Family.lua's reagent rule" },
 }) do
     if type(need[1]) ~= "function" then
         error("Buffy: " .. need[2] .. " didn't load (a Family/ file is missing or from another revision)")

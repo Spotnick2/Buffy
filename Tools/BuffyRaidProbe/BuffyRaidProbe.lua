@@ -9,6 +9,8 @@
 --   range     what IsSpellInRange answers for members too far to be visible (LibGroupBuffs #63, H2)
 --   reagents  what each group cast spent, and the eight Reagent Economy spells (Buffy #18, priestly #5)
 --   casts     whether our own buff casts' spell ids stay plain in combat (#52)
+--   slow      each frame that took Buffy 10 ms or more, with the events just before it (night 1:
+--             1,306 of them, cause unknown)
 --   auras     the ids, durations and stacks of buffs seen out of combat (#93, LibGroupBuffs #102)
 --
 -- Read-only: it listens to events, reads, and writes only its own saved table. It never casts,
@@ -51,6 +53,7 @@ local function aurasSecret()
     local C = rawget(_G, "C_Secrets")
     return C and ask(C.ShouldAurasBeSecret)
 end
+local mark                 -- set below: names this probe's own work for the slow-frame lines
 local function push(list, max, value)
     list[#list + 1] = value
     if #list > max then table.remove(list, 1); DB.dropped = (DB.dropped or 0) + 1 end
@@ -132,6 +135,7 @@ end
 local function sample(kind)
     local B = buffy()
     if not DB or not B or (GetNumGroupMembers() or 0) < 2 then return end
+    mark("PROBE")   -- it calls Buffy's scan, which the profiler may bill to Buffy
     noteEstimates(B)
     local now, names, stats, settled = GetTime(), {}, {}, {}
     for _, d in ipairs(B.engine.defs) do
@@ -311,6 +315,67 @@ local function onCast(spellID)
     end)
 end
 
+-- ─── slow frames ────────────────────────────────────────────────────────────
+-- Every frame asks the profiler one number: Buffy's time in the most recent tick. The events
+-- are the ones Buffy listens to. Whether that tick is this frame or the one before isn't
+-- measured, so both frames' events are given ("now"), then the others of the last 0.6 s
+-- ("recent": the library's delayed rebuilds), with their age.
+
+local SLOW, SLOWISH, RECENT = 10, 5, 0.6
+local WATCHED = { "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "READY_CHECK", "UNIT_AURA", "UNIT_PET",
+    "RAID_ROSTER_UPDATE", "GROUP_ROSTER_UPDATE", "GROUP_JOINED", "PLAYER_TALENT_UPDATE",
+    "ACTIVE_TALENT_GROUP_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "BAG_UPDATE", "SPELLS_CHANGED",
+    "PLAYER_ROLES_ASSIGNED", "ROLE_CHANGED_INFORM", "MERCHANT_SHOW", "BAG_UPDATE_DELAYED", "UNIT_CONNECTION",
+    "CHAT_MSG_ADDON", "ADDON_RESTRICTION_STATE_CHANGED" }
+local cur, prev, lastSeen = {}, {}, {}
+local lastMem, prevDrop, lastSlow = 0, 0, nil
+
+mark = function(event)
+    cur[event] = (cur[event] or 0) + 1
+    lastSeen[event] = GetTime()
+end
+
+local function slowFrame(ms, dt, drop)
+    local now, near, names, recent = GetTime(), {}, {}, {}
+    for e, t in pairs(lastSeen) do
+        local n = (cur[e] or 0) + (prev[e] or 0)
+        if n > 0 then near[#near + 1] = e .. "x" .. n; names[#names + 1] = e
+        elseif now - t <= RECENT then recent[#recent + 1] = string.format("%s-%.2f", e, now - t) end
+    end
+    table.sort(near); table.sort(names); table.sort(recent)
+    local combat = inCombat() and "combat" or "out"
+    local key = combat .. " " .. (ms >= SLOW and "10+" or "5-10") .. " " .. table.concat(names, " ")
+    DB.slowBy[key] = (DB.slowBy[key] or 0) + 1
+    if ms < SLOW then return end
+    local B = buffy()
+    push(DB.slow, MAX_SAMPLES, string.format("%s t %.3f after %s | %.1f ms frame %.0f ms | %s n %d %s window %s | now %s | recent %s | freed %d KB",
+        stamp(), now, lastSlow and string.format("%.2f", now - lastSlow) or "-", ms, dt * 1000, combat,
+        GetNumGroupMembers() or 0, where(), tostring(B and B.ui and ask(B.ui.IsVisible, B.ui)),
+        table.concat(near, " "), table.concat(recent, " "), drop))
+    lastSlow = now
+end
+
+local function onFrame(_, dt)
+    local P, E = rawget(_G, "C_AddOnProfiler"), rawget(_G, "Enum")
+    local metric = E and E.AddOnProfilerMetric and E.AddOnProfilerMetric.LastTime
+    -- Lua's garbage collector runs inside whichever addon allocates: a drop in memory marks it.
+    local mem = collectgarbage("count")
+    local drop = math.max(0, lastMem - mem)
+    lastMem = mem
+    if DB and P and metric and (GetNumGroupMembers() or 0) >= 2 then
+        local ms = ask(P.GetAddOnMetric, "Buffy", metric)
+        if type(ms) == "number" and ms >= SLOWISH then slowFrame(ms, dt or 0, math.max(drop, prevDrop)) end
+    end
+    prevDrop = drop
+    cur, prev = prev, cur
+    for e in pairs(cur) do cur[e] = nil end
+end
+
+local watcher = CreateFrame("Frame")
+Probe:RegisterEvents(watcher, WATCHED)
+watcher:SetScript("OnEvent", function(_, event) mark(event) end)
+watcher:SetScript("OnUpdate", onFrame)
+
 -- ─── when ───────────────────────────────────────────────────────────────────
 
 -- How long auras stay closed after a fight, in seconds, looked at every half second for 30.
@@ -347,7 +412,7 @@ end
 
 local function status()
     if not DB then say("not ready"); return end
-    say(#DB.samples .. " samples, " .. #DB.cost .. " cost lines, " .. #DB.casts .. " cast lines, "
+    say(#DB.samples .. " samples, " .. #DB.cost .. " cost lines, " .. #DB.casts .. " cast lines, " .. #DB.slow .. " slow frames, "
         .. (DB.nAuras or 0) .. " buffs seen; " .. (DB.dropped or 0) .. " old lines dropped")
 end
 Probe:Command("status", status, "how much the recorder holds")
@@ -358,7 +423,7 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
         Probe:Ready()
         if type(BuffyRaidProbeDB) ~= "table" then BuffyRaidProbeDB = {} end
         DB = BuffyRaidProbeDB
-        for _, k in ipairs({ "log", "samples", "cost", "casts", "auras", "castIDs", "reopen" }) do
+        for _, k in ipairs({ "log", "samples", "cost", "casts", "auras", "castIDs", "reopen", "slow", "slowBy" }) do
             if type(DB[k]) ~= "table" then DB[k] = {} end
         end
         Probe:UseLog(DB.log, MAX_LOG)
@@ -367,7 +432,8 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     if not DB then return end
     if event == "PLAYER_LOGIN" then
         local LS = rawget(_G, "LibStub")
-        local _, minor = LS and LS("LibGroupBuffs-1.0", true)
+        local minor
+        if LS then minor = select(2, LS("LibGroupBuffs-1.0", true)) end
         local version, build = GetBuildInfo()
         say("recording: client " .. tostring(version) .. "." .. tostring(build) .. ", LibGroupBuffs r" .. tostring(minor)
             .. ", " .. stamp())
@@ -398,4 +464,4 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     end
 end)
 
-NS._test = { sample = sample, cost = cost, status = status, tick = tick, noteAuras = noteAuras }
+NS._test = { sample = sample, cost = cost, status = status, tick = tick, noteAuras = noteAuras, onFrame = onFrame }

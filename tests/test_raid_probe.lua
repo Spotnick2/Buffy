@@ -119,6 +119,33 @@ T.cost("test")
 H.check((DB.cost[1] or ""):find("Buffy: PeakTime 4.5, SessionAverageTime 0.5", 1, true), "Buffy's cost: " .. tostring(DB.cost[1]))
 H.eq(#DB.cost, 1, "only the addons loaded")
 
+-- Slow frames: what came just before, and nothing for a quick one.
+local ms = 2
+Enum.AddOnProfilerMetric.LastTime = 3
+C_AddOnProfiler.GetAddOnMetric = function(name, m) return name == "Buffy" and m == 3 and ms or 0 end
+T.onFrame(nil, 0.016); T.onFrame(nil, 0.016)
+DB.slow, DB.slowBy = {}, {}
+WoW.fire("UNIT_AURA", "party1", {})
+WoW.fire("UNIT_AURA", "party1", {})
+T.onFrame(nil, 0.016)
+H.eq(#DB.slow, 0, "a quick frame isn't recorded")
+ms = 12.5
+T.onFrame(nil, 0.04)
+local slow = DB.slow[1] or ""
+H.check(slow:find("12.5 ms frame 40 ms | out n 2", 1, true), "a slow frame: " .. slow)
+H.check(slow:find("now UNIT_AURAx2", 1, true), "with the events of the frame before")
+T.onFrame(nil, 0.016)
+H.check((DB.slow[2] or ""):find("recent UNIT_AURA-0.", 1, true), "then as recent: " .. tostring(DB.slow[2]))
+ms = 6
+T.sample("test")
+T.onFrame(nil, 0.016)
+H.eq(#DB.slow, 2, "5 to 10 ms is only counted")
+H.eq(DB.slowBy["out 5-10 PROBE"], 1, "and the recorder's own sample is named")
+H.check(not table.concat(DB.slow):find("P1", 1, true), "no GUID in it")
+ms = 0
+WoW.fire("PLAYER_LOGIN")
+H.check(table.concat(DB.log, "\n"):find("LibGroupBuffs r%d+"), "the library's revision is logged")
+
 -- The events, a fight from start to end.
 local n = #DB.samples
 WoW.inCombat = true

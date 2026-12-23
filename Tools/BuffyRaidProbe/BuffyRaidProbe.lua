@@ -11,10 +11,12 @@
 --   casts     whether our own buff casts' spell ids stay plain in combat (#52)
 --   slow      each frame that took Buffy 10 ms or more, with the events just before it (night 1:
 --             1,306 of them, cause unknown)
+--   life      whether a protected script sees a member die and come back in combat, which a
+--             right click aimed at the revived member needs (LibGroupBuffs #166, option C)
 --   auras     the ids, durations and stacks of buffs seen out of combat (#93, LibGroupBuffs #102)
 --
 -- Read-only: it listens to events, reads, and writes only its own saved table. It never casts,
--- calls no function that writes Buffy's or the library's state (never BuffRem or GroupStat, which
+-- (the "life" part owns one hidden, protected frame: it has no button and can't be clicked), calls no function that writes Buffy's or the library's state (never BuffRem or GroupStat, which
 -- write the engine's cache), hooks nothing and touches no frame of theirs. No player name or GUID
 -- is saved: GUIDs only key a table in memory.
 
@@ -376,6 +378,70 @@ Probe:RegisterEvents(watcher, WATCHED)
 watcher:SetScript("OnEvent", function(_, event) mark(event) end)
 watcher:SetScript("OnUpdate", onFrame)
 
+-- ─── deaths and revivals, seen by a protected script ─────────────────────────
+-- One hidden handler with a state driver per raid and party unit. Its snippet asks UnitIsDead
+-- and UnitIsGhost in the restricted environment and sets an attribute on its own frame, as a
+-- right click aimed at the revived member would need. The insecure side writes down what the
+-- snippet got, beside what the plain API says at the same moment.
+
+local handler
+local SNIPPET = [[
+    local dead, ghost = UnitIsDead(stateid), UnitIsGhost(stateid)
+    if newstate == "alive" and self:GetAttribute("was-" .. stateid) == "dead" then
+        self:SetAttribute("revived", stateid)
+    end
+    self:SetAttribute("was-" .. stateid, newstate)
+    self:CallMethod("OnLife", stateid, newstate, dead and true or false, ghost and true or false)
+]]
+
+local function plainLife(unit)
+    if ask(UnitExists, unit) ~= true then return "none" end
+    return ask(UnitIsDeadOrGhost, unit) == true and "dead" or "alive"
+end
+local was = {}
+local function onLife(self, unit, state, dead, ghost)
+    local before = was[unit]
+    was[unit] = state
+    -- The first answers and the roster's comings and goings aren't deaths.
+    if not DB or not before or before == "none" or state == "none" then return end
+    push(DB.life, MAX_CASTS, string.format("%s %s %s: %s -> %s | script dead %s ghost %s | plain %s feign %s | revived attribute %s",
+        stamp(), inCombat() and "combat" or "out", where(), before, state, tostring(dead), tostring(ghost),
+        plainLife(unit), tostring(ask(rawget(_G, "UnitIsFeignDeath"), unit)),
+        self:GetAttribute("revived") == unit and "this one" or "not this one"))
+end
+
+local function lifeUnits()
+    local out = {}
+    for i = 1, 40 do out[i] = "raid" .. i end
+    for i = 1, 4 do out[#out + 1] = "party" .. i end
+    return out
+end
+local function setupLife()
+    local register = rawget(_G, "RegisterStateDriver")
+    if handler or inCombat() or type(register) ~= "function" then return end
+    handler = CreateFrame("Frame", nil, nil, "SecureHandlerStateTemplate")
+    handler:Hide()
+    handler.OnLife = onLife
+    for _, unit in ipairs(lifeUnits()) do
+        handler:SetAttribute("_onstate-" .. unit, SNIPPET)
+        register(handler, unit, "[@" .. unit .. ",noexists] none; [@" .. unit .. ",dead] dead; alive")
+    end
+    say("life: watching deaths through a state driver")
+end
+
+-- At each sample: do the drivers' states agree with the plain API, for everybody? A driver is
+-- up to 0.2 s behind, so a rare difference is only that.
+local function compareLife()
+    if not handler then return end
+    local prefix = inCombat() and "combat " or "out "
+    for _, unit in ipairs(units()) do
+        if unit ~= "player" then
+            local key = prefix .. "driver " .. tostring(handler:GetAttribute("state-" .. unit)) .. " plain " .. plainLife(unit)
+            DB.lifeAgree[key] = (DB.lifeAgree[key] or 0) + 1
+        end
+    end
+end
+
 -- ─── when ───────────────────────────────────────────────────────────────────
 
 -- How long auras stay closed after a fight, in seconds, looked at every half second for 30.
@@ -395,6 +461,7 @@ local function tick()
     if not DB or (GetNumGroupMembers() or 0) < 2 then return end
     ticks = ticks + 1
     sample("tick")
+    compareLife()
     if ticks % 4 == 0 then cost("tick") end
     if not inCombat() and aurasSecret() == false then
         local list = units()
@@ -412,7 +479,7 @@ end
 
 local function status()
     if not DB then say("not ready"); return end
-    say(#DB.samples .. " samples, " .. #DB.cost .. " cost lines, " .. #DB.casts .. " cast lines, " .. #DB.slow .. " slow frames, "
+    say(#DB.samples .. " samples, " .. #DB.cost .. " cost lines, " .. #DB.casts .. " cast lines, " .. #DB.slow .. " slow frames, " .. #DB.life .. " deaths and revivals, "
         .. (DB.nAuras or 0) .. " buffs seen; " .. (DB.dropped or 0) .. " old lines dropped")
 end
 Probe:Command("status", status, "how much the recorder holds")
@@ -423,7 +490,7 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
         Probe:Ready()
         if type(BuffyRaidProbeDB) ~= "table" then BuffyRaidProbeDB = {} end
         DB = BuffyRaidProbeDB
-        for _, k in ipairs({ "log", "samples", "cost", "casts", "auras", "castIDs", "reopen", "slow", "slowBy" }) do
+        for _, k in ipairs({ "log", "samples", "cost", "casts", "auras", "castIDs", "reopen", "slow", "slowBy", "life", "lifeAgree" }) do
             if type(DB[k]) ~= "table" then DB[k] = {} end
         end
         Probe:UseLog(DB.log, MAX_LOG)
@@ -438,6 +505,7 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
         say("recording: client " .. tostring(version) .. "." .. tostring(build) .. ", LibGroupBuffs r" .. tostring(minor)
             .. ", " .. stamp())
         C_Timer.After(5, function() notePerk("login") end)
+        setupLife()
         C_Timer.After(TICK, tick)
     elseif event == "SPELLS_CHANGED" then
         if lastPerk then notePerk("spells changed") end
@@ -447,6 +515,7 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     elseif event == "PLAYER_REGEN_ENABLED" then
         local mark = {}
         combatEnded = mark
+        setupLife()   -- after a /reload in combat
         watchReopen(mark, 0)
         for _, s in ipairs({ 2, 10 }) do
             C_Timer.After(s, function() if combatEnded == mark then sample("end+" .. s) end end)
@@ -464,4 +533,4 @@ frame:SetScript("OnEvent", function(_, event, a1, a2, a3, a4, a5)
     end
 end)
 
-NS._test = { sample = sample, cost = cost, status = status, tick = tick, noteAuras = noteAuras, onFrame = onFrame }
+NS._test = { sample = sample, cost = cost, status = status, tick = tick, noteAuras = noteAuras, onFrame = onFrame, onLife = onLife, compareLife = compareLife }

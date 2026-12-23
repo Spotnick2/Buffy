@@ -143,7 +143,29 @@ H.eq(#DB.slow, 2, "5 to 10 ms is only counted")
 H.eq(DB.slowBy["out 5-10 PROBE"], 1, "and the recorder's own sample is named")
 H.check(not table.concat(DB.slow):find("P1", 1, true), "no GUID in it")
 ms = 0
+local drivers, handler = {}, nil
+WoW.allowGlobal("RegisterStateDriver")
+RegisterStateDriver = function(frame, state, values) handler = frame; drivers[state] = values end
+WoW.inCombat = true
 WoW.fire("PLAYER_LOGIN")
+H.check(handler == nil, "no driver is registered in combat")
+WoW.inCombat = false
+WoW.fire("PLAYER_LOGIN")
+H.eq(drivers.raid40, "[@raid40,noexists] none; [@raid40,dead] dead; alive", "a driver for each raid member")
+H.check(drivers.party4 ~= nil and handler:GetAttribute("_onstate-party4") ~= nil, "and each party member")
+H.check(loadstring("local self, stateid, newstate = ... " .. handler:GetAttribute("_onstate-raid1")), "the snippet compiles")
+handler:OnLife("party1", "alive", false, false)
+H.eq(#DB.life, 0, "a first answer isn't a revival")
+handler:OnLife("party1", "dead", true, false)
+handler:SetAttribute("revived", "party1")
+handler:OnLife("party1", "alive", false, false)
+H.eq(#DB.life, 2, "a death and a revival")
+H.check(DB.life[1]:find("alive -> dead | script dead true ghost false | plain alive", 1, true), "with both answers: " .. DB.life[1])
+H.check(DB.life[2]:find("revived attribute this one", 1, true), "and the attribute the script set")
+H.check(not table.concat(DB.life):find("party1", 1, true), "no unit is saved")
+handler:SetAttribute("state-party1", "alive")
+T.compareLife()
+H.eq(DB.lifeAgree["out driver alive plain alive"], 1, "the driver and the plain API agree")
 H.check(table.concat(DB.log, "\n"):find("LibGroupBuffs r%d+"), "the library's revision is logged")
 
 -- The events, a fight from start to end.

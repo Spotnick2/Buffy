@@ -175,7 +175,7 @@ of 3,274 in combat.
 **Aura reads:** closed for everybody in combat, and for the whole boss encounter, even when the
 player is out of combat. Usually open again by the first look after a fight (89 of 94).
 
-**Grey timers (LibGroupBuffs #155):** 10 estimates compared with the aura once it read again, all
+**Grey timers (LibGroupBuffs #155):** 11 estimates compared with the aura once it read again, all
 within 5 s. No buff was cast in combat on either night.
 
 **Range:** `IsSpellInRange` answers nil for every member too far to be visible, never false.

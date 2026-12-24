@@ -149,3 +149,48 @@ previews, click-casting and tooltip work, with no error or blocked action. It do
 this build; those passed on 70959 (rev 1).
 
 The screenshots were looked at and then deleted with `screenshots.ps1 -Remove`.
+
+## `BuffyRaidProbe`: two raid nights, recorded passively (1.60.1.71619, 2026-12-22 and 23)
+
+`Tools/BuffyRaidProbe` records by itself in a group: a sample every 30 s and around each fight, own
+buff casts, deaths, and each slow Buffy frame. Read-only, no names or GUIDs. Priest, raids of 38 and
+20 (night 1, LibGroupBuffs r52) and of 19 (night 2, library main 365953e, r53). 1,152 samples, no
+Lua error from Buffy or the recorder.
+
+**Deaths and revivals in a protected script (LibGroupBuffs #166, option C): they are seen.**
+- A state driver per unit, `[@raidN,noexists] none; [@raidN,dead] dead; alive`, agreed with
+  `UnitIsDeadOrGhost` in all 6,876 comparisons, 2,090 of them in combat (32 of a dead member).
+- All 3 revivals recorded in combat ran the snippet, whose `UnitIsDead` said alive and whose
+  `SetAttribute` on its own frame held. So did every death in combat (75 entries; a member of the
+  player's own party counts twice, as `raidN` and `partyN`).
+- Not measured: a released ghost (`UnitIsGhost` was never true), and a snippet changing a cast
+  button's `unit`. Its own frame's attribute is all this one set.
+
+**Reagents (#18, priestly #5):** 29 group casts each spent one Sacred Candle (17029); the single
+casts spent none. No Reagent Economy perk on this character, so that part stays unmeasured.
+
+**Own casts (#52):** `UNIT_SPELLCAST_SUCCEEDED` for the player gave a plain spell id 3,274 times out
+of 3,274 in combat.
+
+**Aura reads:** closed for everybody in combat, and for the whole boss encounter, even when the
+player is out of combat. Usually open again by the first look after a fight (89 of 94).
+
+**Grey timers (LibGroupBuffs #155):** 10 estimates compared with the aura once it read again, all
+within 5 s. No buff was cast in combat on either night.
+
+**Range:** `IsSpellInRange` answers nil for every member too far to be visible, never false.
+
+**Missing counts over a fight with deaths:** on night 1, nine fights compared by hand; the rows'
+counts at the end equalled the members really without the buff a few seconds later.
+
+**A detect-mode row that nobody needs appears at the pull (Buffy bug).** With Shadow Protection on
+"When detected on a group member" and nobody wearing it, its rows came up at 7 boss pulls on night 2,
+on "MISS", or on "?" after a `/reload`. `Detected()` in `Family/Family.lua` counts a blocked read as
+detected, and the encounter closes the reads just before the lockdown.
+
+**Slow frames:** on night 2, 391 frames took Buffy over 10 ms in about 3 hours, none over 50 (peak
+38). Nearly all were out of combat (2 in combat), with the window shown. Most had an aura change
+0.1 to 0.4 s before, which fits the library's full rebuild 0.35 s after one (`ScheduleRefresh`).
+About a quarter also freed memory (up to 118 MB, so mostly other addons'): Lua's collector runs
+inside whoever allocates. The recorder's own samples explain almost none. Night 1 had 1,306, 11 of
+them over 50 ms, about half in its first 50 minutes, mostly the 38-player raid.

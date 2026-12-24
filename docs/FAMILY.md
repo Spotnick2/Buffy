@@ -161,7 +161,8 @@ end
 - **`C.groupReagentCount(def)`** (#18) answers LibGroupBuffs r52's UI host function of the same
   name: how many of the reagent this def's group form spends are in the bags. A host passes it as
   it is (`groupReagentCount = C.groupReagentCount`) and calls `ui:RefreshFooter()` directly from
-  `BAG_UPDATE`. Exactly 0 casts the single form. It answers `nil` (no change) for a def with no
+  `BAG_UPDATE`, and right after `ui:OnCombatEnd()` when the window is shown: the library's own
+  rebuild comes 0.2 s later, and a pull before it would keep the old spell (#161). Exactly 0 casts the single form. It answers `nil` (no change) for a def with no
   learned group form, for a rank that isn't certain (Fortitude and the Gift, by the same check as
   restocking), and with Reagent Economy (`F.ReagentFree`, whose spell check isn't measured).
   The library asks several times a rebuild, so `C.refresh()` picks the item and the count only reads

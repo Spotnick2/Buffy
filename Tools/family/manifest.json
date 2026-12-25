@@ -21,6 +21,13 @@
       "since": "0195039e5380ebb33c0f14f0db277e120745f991",
       "issue": "https://github.com/Spotnick2/Buffy/issues/85"
     },
+    "rank-levels": {
+      "behaviour": "Each buff's ranks with their levels, which LibGroupBuffs r54 reads to cast a rank that lands on a low-level member. Needs that library pin.",
+      "pointers": ["snglRanks", "grpRanks"],
+      "files": ["<class>"],
+      "since": "7b4b121b8dacc777907e9a484601e649dd89dcbc",
+      "issue": "https://github.com/Spotnick2/LibGroupBuffs/issues/169"
+    },
     "visibility-rule": {
       "behaviour": "The always / detect / instance rule for showing a buff, with the unknown-instance message in the host's words.",
       "pointers": ["F.Mode", "F.ShowRule"],
@@ -75,6 +82,7 @@
     "Priestly": {
       "family-source": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
       "recipe": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
+      "rank-levels": { "state": "planned", "issue": "https://github.com/Spotnick2/LibGroupBuffs/issues/169" },
       "visibility-rule": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
       "instance-registry": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/165", "commit": "544544b5e281f63ddfce5e0286f5162f9afe7d0b" },
@@ -86,6 +94,7 @@
     "Magely": {
       "family-source": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
       "recipe": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
+      "rank-levels": { "state": "planned", "issue": "https://github.com/Spotnick2/LibGroupBuffs/issues/169" },
       "visibility-rule": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
       "instance-registry": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/109", "commit": "e4fae279150f876bcf883f1c01bc74455698cb92" },
@@ -97,6 +106,7 @@
     "Wildly": {
       "family-source": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/81", "commit": "b53b5b7e1f7ff0f703c01c687af3b202e0a7d992" },
       "recipe": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/81", "commit": "b53b5b7e1f7ff0f703c01c687af3b202e0a7d992" },
+      "rank-levels": { "state": "planned", "issue": "https://github.com/Spotnick2/LibGroupBuffs/issues/169" },
       "visibility-rule": { "state": "n/a", "reason": "The Druid recipe has no detect or instance mode." },
       "instance-registry": { "state": "n/a", "reason": "A Druid has no instance list." },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/96", "commit": "69e017406d95cee2dcf939e3f792f8d2e44eda90" },
@@ -116,6 +126,11 @@
       "repo": "Buffy", "capability": "recipe", "state": "passed",
       "scope": "The Druid recipe from Family/ in Buffy, on LibGroupBuffs r41",
       "evidence": "https://github.com/Spotnick2/Buffy/blob/776093e5ccdead78e83b427f3ab5432ac29803a2/docs/ACCEPTANCE.md#the-druid-recipe-from-family-86-part-1-95-on-r41-2026-12-09"
+    },
+    {
+      "repo": "Buffy", "capability": "rank-levels", "state": "pending",
+      "scope": "A low-level member gets a rank that lands (Arcane Intellect rank 3 on a level 21), and the exact level limit",
+      "evidence": "https://github.com/Spotnick2/LibGroupBuffs/issues/169"
     },
     {
       "repo": "Wildly", "capability": "recipe", "state": "passed",

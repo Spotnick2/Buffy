@@ -149,3 +149,60 @@ previews, click-casting and tooltip work, with no error or blocked action. It do
 this build; those passed on 70959 (rev 1).
 
 The screenshots were looked at and then deleted with `screenshots.ps1 -Remove`.
+
+## `BuffyRaidProbe`: two raid nights, recorded passively (1.60.1.71619, 2026-12-22 and 23)
+
+`Tools/BuffyRaidProbe` records by itself in a group: a sample every 30 s and around each fight, own
+buff casts, deaths, and each slow Buffy frame. Read-only, no names or GUIDs. Priest, raids of 38 and
+20 (night 1, LibGroupBuffs r52) and of 19 (night 2, library main 365953e, r53). 1,152 samples, no
+Lua error from Buffy or the recorder.
+
+**Deaths and returns to life in a protected script (LibGroupBuffs #166, option C): the script sees a
+unit's state change.**
+- A state driver per unit, `[@raidN,noexists] none; [@raidN,dead] dead; alive`, agreed with
+  `UnitIsDeadOrGhost` in all 6,876 comparisons, 2,090 of them in combat (32 of a dead member).
+- All 3 `dead -> alive` changes recorded in combat ran the snippet, whose `UnitIsDead` said alive
+  and whose `SetAttribute` on its own frame held. So did every death in combat (75 entries; a member of the
+  player's own party counts twice, as `raidN` and `partyN`).
+- The recorder follows the unit token (`raidN`), not the member, so it can't tell a revival from a
+  living player taking a dead one's slot between two polls.
+- Not measured: a released ghost (`UnitIsGhost` was never true), and a snippet changing a cast
+  button's `unit`. Its own frame's attribute is all this one set.
+
+**Reagents (#18, priestly #5):** 29 group casts each spent one Sacred Candle (17029); the single
+casts spent none. No Reagent Economy perk on this character, so that part stays unmeasured.
+
+**Own casts (#52):** `UNIT_SPELLCAST_SUCCEEDED` for the player gave a plain spell id 3,274 times out
+of 3,274 in combat.
+
+**Aura reads:** no member was readable in any sample taken in combat, nor in the 60 taken out of
+combat between a boss encounter's start and end. After a fight, the client's global secrecy flag was
+already clear at the first look in 89 of 94 cases. That counts every fight, solo or
+outside raids too, and it is the flag, not a member's read.
+
+**Grey timers (LibGroupBuffs #155): not measured.** No sample had a member with an estimate while
+their auras were unreadable, and no buff was cast in combat on either night. What was compared is
+the end the library expects from a cast with the aura's own, both with the reads open: 11
+comparisons, all within 5 s.
+
+**Range:** `IsSpellInRange` answers nil for every member too far to be visible, never false.
+
+**Missing counts over a fight with deaths:** on night 1, nine fights compared by hand; the rows'
+counts at the end equalled the members really without the buff a few seconds later.
+
+**A detect-mode row that nobody needs appears at the pull (Buffy #163, fixed in #165).** With Shadow Protection on
+"When detected on a group member" and nobody wearing it, its rows came up at 7 boss pulls on night 2,
+on "MISS", or on "?" after a `/reload`. At each of the 7, the sample before (1 to 29 s earlier) read all
+19 members, none with the buff, and had no such row; the one at the pull had the rows. `Detected()` in `Family/Family.lua` counted a blocked read as
+detected, and the encounter closes the reads just before the lockdown.
+
+**Slow frames, by the client's profiler counter (read every 30 s):** 391 over 10 ms at night 2's last
+reading, after about 3 hours, none over 50. Night 1 had 1,306, 11 of them over 50 ms, about half in
+its first 50 minutes, mostly the 38-player raid.
+
+**Slow frames, by the recorder's own log (night 2 only, each frame of 10 ms or more):** 396, five of
+them after that last reading; the longest 38 ms. Two were in combat, and the window was shown in
+all. 315 had an aura change 0.1 to 0.5 s before, which fits the library's full rebuild 0.35 s after
+one (`ScheduleRefresh`). In 106 the client's whole Lua memory also dropped (up to 118 MB, so mostly
+other addons'): Lua's collector runs inside whoever allocates. The recorder's own samples explain
+almost none.

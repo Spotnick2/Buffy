@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: BuffyRaidProbe
+## Notes: Throwaway probe for Buffy: a passive recorder for a raid night. A ForeverProbe module: /fp braid
+## Author: Spotnick
+## Version: dev
+## Dependencies: ForeverProbe
+## OptionalDeps: Buffy
+## SavedVariables: BuffyRaidProbeDB
+
+BuffyRaidProbe.lua

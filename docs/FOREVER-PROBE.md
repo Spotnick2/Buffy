@@ -177,8 +177,8 @@ of 3,274 in combat.
 
 **Aura reads:** no member was readable in any sample taken in combat, nor in the 60 taken out of
 combat between a boss encounter's start and end. After a fight, the client's global secrecy flag was
-already clear at the first look in 89 of 94 cases. That counts every fight in a group, outside
-raids too, and it is the flag, not a member's read.
+already clear at the first look in 89 of 94 cases. That counts every fight, solo or
+outside raids too, and it is the flag, not a member's read.
 
 **Grey timers (LibGroupBuffs #155): not measured.** No sample had a member with an estimate while
 their auras were unreadable, and no buff was cast in combat on either night. What was compared is

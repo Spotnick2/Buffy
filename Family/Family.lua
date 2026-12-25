@@ -308,10 +308,10 @@ function F.CastAction(host, C, unit, spellID, visible, inCombat)
     local ok, name = pcall(function()
         return unit == "player" and host.API.SpellName(spellID) or nil
     end)
-    if not ok or not name or not host.WantsOpen() then return nil end
+    if not ok or not name then return nil end
     for _, def in ipairs(C.defs) do
         if (def.sngl == name or def.grp == name) and Detecting(host, C, def) then
-            return inCombat and "latch" or "reopen"
+            return host.WantsOpen() and (inCombat and "latch" or "reopen") or nil
         end
     end
     return nil

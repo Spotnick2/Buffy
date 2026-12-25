@@ -5,14 +5,16 @@
 --   cost      Buffy's CPU time in a full raid, from the client's own addon profiler (#160)
 --   reads     which members' buffs can be read, in and out of combat, and how soon after a fight
 --   "?"       a row still on "?" while the auras read fine (LibGroupBuffs #163, #63)
---   grey time how far an estimated timer was from the aura once it reads again (LibGroupBuffs #155)
+--   grey time how far a cast's expected end was from the aura's own. It takes every cast, reads open
+--             or not: a grey timer is tested only where a sample's est isn't 0 (LibGroupBuffs #155)
 --   range     what IsSpellInRange answers for members too far to be visible (LibGroupBuffs #63, H2)
 --   reagents  what each group cast spent, and the eight Reagent Economy spells (Buffy #18, priestly #5)
 --   casts     whether our own buff casts' spell ids stay plain in combat (#52)
 --   slow      each frame that took Buffy 10 ms or more, with the events just before it (night 1:
 --             1,306 of them, cause unknown)
 --   life      whether a protected script sees a member die and come back in combat, which a
---             right click aimed at the revived member needs (LibGroupBuffs #166, option C)
+--             right click aimed at the revived member needs (LibGroupBuffs #166, option C). By unit
+--             token: a living player taking a dead one's slot would read the same
 --   auras     the ids, durations and stacks of buffs seen out of combat (#93, LibGroupBuffs #102)
 --
 -- Read-only: it listens to events, reads, and writes only its own saved table. It never casts,

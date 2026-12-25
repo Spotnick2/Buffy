@@ -30,6 +30,7 @@ for _, need in ipairs({
     { F.recipes.PRIEST, "Family/Priest.lua" },
     { F.ShowRule, "Family/Family.lua's visibility rule" }, { F.AuraMayReopen, "Family/Family.lua's reopen gate" },
     { F.AuraAction, "Family/Family.lua's aura routing" },
+    { F.CastAction, "Family/Family.lua's cast routing" },
     { F.PlanRestock, "Family/Family.lua's restock planner" },
     { F.ReagentFree, "Family/Family.lua's reagent rule" },
 }) do
@@ -47,11 +48,9 @@ local host = {
     title = "Buffy",
     ReadAura = function(unit, names) return B.engine:ReadAura(unit, names) end,
     WantsOpen = function() return B.visibility:WantsOpen() end,
-    -- LibGroupBuffs r47: "cast" is the player's own cast, with the auras unreadable since.
-    OwnCast = function(unit, def)
-        local _, _, _, _, basis = B.engine:BuffRem(unit, def)
-        return basis == "cast"
-    end,
+    -- What detect mode reads, and when a cast's estimate ends (#163).
+    BuffRem = function(unit, def) return B.engine:BuffRem(unit, def) end,
+    ScheduleRefresh = function() B.ui:ScheduleRefresh() end,
     UnknownInstance = function(name, mapID)
         B.Say("Unrecognized instance: " .. tostring(name) .. " (" .. tostring(mapID)
             .. "). Please report it for the instance buff list.")
@@ -64,10 +63,18 @@ end
 
 -- The shared visibility rule for the class Buffy runs as, built once for it so
 -- each unknown instance is reported once a session across all its rows.
-local rule, ruleFor
+local rule, forget, ruleFor
 function B.FamilyVisible(def, groups, ord)
-    if ruleFor ~= B.class then rule, ruleFor = F.ShowRule(host, B.class), B.class end
+    if ruleFor ~= B.class then
+        rule, forget = F.ShowRule(host, B.class)
+        ruleFor = B.class
+    end
     return rule(def, groups, ord)
+end
+
+-- A setting changed: a buff whose mode it is drops what detect mode last saw (#163).
+function B.ForgetDetected(key)
+    if forget then forget(key) end
 end
 
 -- The hidden-window reopen gate (#96) for the class Buffy runs as.
@@ -76,6 +83,11 @@ function B.AuraMayReopen(unit) return F.AuraMayReopen(host, B.class, unit) end
 -- What a relevant aura change means for the window (#128), for Buffy's class.
 function B.AuraAction(unit, visible, inCombat)
     return F.AuraAction(host, B.class, unit, visible, inCombat)
+end
+
+-- What a spell that succeeded means for a hidden window (#163), for Buffy's class.
+function B.CastAction(unit, spellID, visible, inCombat)
+    return F.CastAction(host, B.class, unit, spellID, visible, inCombat)
 end
 
 -- What a vendor visit buys (#130): Family/'s pure planner, over the facts Buffy gathers.

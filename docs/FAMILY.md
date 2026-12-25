@@ -131,8 +131,10 @@ end
     store the key returns nil for it, so nothing changes there. In detect mode a read the client
     refuses says nothing new (#163): the rule keeps its last readable answer for this group, and
     shows the buff when it has none. The player's own cast counts as detected while the reads stay
-    closed, when the host has the optional `host.OwnCast(unit, def)` (the engine's `BuffRem`
-    answering with basis `"cast"`);
+    closed, when the host has the optional `host.BuffRem(unit, def)` (its engine's `BuffRem`, read
+    instead of `host.ReadAura`), until its estimate ends: `host.ScheduleRefresh()` (its window's)
+    then asks for the rebuild. It also returns `forget(key)`, which the host calls with every
+    setting that changed: a mode switched away and back in combat drops the last answer;
   - `F.AuraMayReopen(host, C, unit)`: the hidden-window reopen gate (#96). It is false for a
     recipe without `C.reopenForAura` (Druid), without asking the host anything, and for a read
     the client refuses (#163);
@@ -140,7 +142,9 @@ end
     and also be on the unit. A detect buff that's absent doesn't count because another, disabled
     buff is present;
   - `F.AuraAction(host, C, unit, visible, inCombat)` (#128): what a relevant aura change means for
-    the window. See "Host events" below.
+    the window. See "Host events" below;
+  - `F.CastAction(host, C, unit, spellID, visible, inCombat)` (#163): what the player's own cast
+    means for a hidden window. See "Host events" below.
 
   All of them read the mode through `F.Mode`, so they never disagree about it.
 - **A host checks what it uses.** New recipes and rules are added without raising `FAMILY_API`, so
@@ -355,6 +359,12 @@ Each host registers its own events and runs its own handler. `Family/` shares on
   Anything else that could make a hidden window open during a fight rebuilds it already: a spell
   learned, a setting changed, a zone, a group joined, solo shown. The library also keeps a show
   that combat blocked.
+- **`UNIT_SPELLCAST_SUCCEEDED`** (#163), after `ui:RefusalEvent`: act on
+  `F.CastAction(host, C, unit, spellID, ui:IsVisible(), InCombatLockdown())` the same way
+  (`"latch"`, `"reopen"` or `nil`), except in a host's test mode. While the client refuses the aura
+  reads, the player's own cast is the only sign of the buff, and the library refreshes only a
+  visible window.
+- **A setting changed** (#163): call `F.ShowRule`'s `forget(key)` with every key.
 - **`PLAYER_REGEN_ENABLED`:** `ui:OnCombatEnd()` first, then, if the latch is set, clear it and call
   `vis:ContentChanged()` once. Buffy runs its preview's deferred exit before `OnCombatEnd`, and its
   refresh after it.

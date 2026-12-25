@@ -237,6 +237,90 @@ do -- Nobody has it: hidden through the pull and after it.
     Close(false)
 end
 
+-- One successful cast of the player's own, as the client reports it.
+local casts = 0
+local function Cast(spellID, name)
+    casts = casts + 1
+    local guid = "Own-" .. casts
+    WoW.dispatch("UNIT_SPELLCAST_SENT", "player", name, guid, spellID)
+    WoW.dispatch("UNIT_SPELLCAST_SUCCEEDED", "player", guid, spellID)
+end
+local function Hidden()   -- only Shadow Protection tracked: no row, no window
+    local p = Party()
+    p.SetConfig("trackFort", false)
+    p.SetConfig("trackSpirit", false)
+    WoW.flushTimers(1)
+    return p, p.class.defs[3]
+end
+
+do -- Codex on #165: a dispelled Prayer, read as gone when the row went, doesn't outlive the
+   -- player's shorter cast.
+    local p = Party(function() WoW.SetAura("party1", "Prayer of Shadow Protection", 1200, 1200) end)
+    local shadow = p.class.defs[3]
+    H.eq(ShadowRow(p), true, "#163: a Prayer on a member: a row")
+    WoW.ClearAuras("party1")
+    p.ui:Update()
+    H.eq(ShadowRow(p), false, "#163: dispelled: no row")
+    Close(true)
+    Cast(shadow.snglID, "Sten Thornbeard")
+    WoW.flushTimers(1)
+    H.eq(ShadowRow(p), true, "#163: a new single after the dispel: a row")
+    -- The estimate ends with no event: the row goes.
+    WoW.flushTimers(700)
+    WoW.flushTimers(1)
+    H.eq(ShadowRow(p), false, "#163: the estimate over: no row again, without an event")
+    Close(false)
+end
+
+do -- Codex on #165: a window closed for want of rows reopens for the player's own cast,
+   -- with no aura event after it.
+    local p, shadow = Hidden()
+    H.eq(p.ui:IsVisible(), false, "#163: hidden, nobody has Shadow Protection")
+    Close(true)
+    Cast(p.class.defs[1].snglID, "Sten Thornbeard")
+    WoW.flushTimers(1)
+    H.eq(p.ui:IsVisible(), false, "#163: another spell doesn't reopen it")
+    Cast(shadow.snglID, "Sten Thornbeard")
+    WoW.flushTimers(1)
+    H.eq(p.ui:IsVisible(), true, "#163: the player's own cast reopens it")
+    Close(false)
+
+    p, shadow = Hidden()
+    Close(true)
+    WoW.inCombat = true
+    Cast(shadow.snglID, "Sten Thornbeard")
+    WoW.flushTimers(1)
+    H.eq(p.ui:IsVisible(), false, "#163: in combat it stays hidden")
+    WoW.inCombat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    WoW.flushTimers(1)
+    H.eq(p.ui:IsVisible(), true, "#163: and reopens after the fight")
+    H.eq(#WoW.combatWrites, 0, "#163: no secure write in combat")
+    Close(false)
+
+    p, shadow = Hidden()
+    p.ui:Close(true)
+    Close(true)
+    Cast(shadow.snglID, "Sten Thornbeard")
+    WoW.flushTimers(1)
+    H.eq(p.ui:IsVisible(), false, "#163: a window the player closed stays closed")
+    Close(false)
+end
+
+do -- Codex on #165: Detect, Always, Detect in combat, through the settings.
+    local p = Party()
+    H.eq(ShadowRow(p), false, "#163: nobody has it: no row")
+    Close(true)
+    WoW.inCombat = true
+    p.SetConfig("shadowMode", "always")
+    p.SetConfig("shadowMode", "detect")
+    WoW.inCombat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    WoW.flushTimers(1)
+    H.eq(ShadowRow(p), true, "#163: the mode changed and back: the old answer is gone")
+    Close(false)
+end
+
 do -- Somebody has it: shown through the pull.
     local p = Party(function() WoW.SetAura("party1", "Shadow Protection", 600, 600) end)
     H.eq(ShadowRow(p), true, "#163: a member has Shadow Protection: a row")

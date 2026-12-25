@@ -36,6 +36,9 @@ F.recipes.DRUID = function(host)
     local C = {}
     local function KnowsSpell(...) return API.KnowsSpell(...) end
     local function ItemIcon(...) return API.ItemIcon(...) end
+    -- snglRanks, grpRanks: each rank's { spell ID, level }, lowest first (SpellLevels, build
+    -- 71619). LibGroupBuffs r54 casts the highest known rank that lands on a low-level member
+    -- (LibGroupBuffs #169); an older one ignores them.
     local DEFS = {
         {
             id          = "mark",
@@ -45,6 +48,9 @@ F.recipes.DRUID = function(host)
             grp         = "Gift of the Wild",
             fallbackIcon= "Interface\\Icons\\Spell_Nature_Regeneration",
             duration    = 1800,
+            snglRanks   = { { 1126, 1 }, { 5232, 10 }, { 6756, 20 }, { 5234, 30 }, { 8907, 40 }, { 9884, 50 },
+                { 9885, 60 } },
+            grpRanks    = { { 21849, 50 }, { 21850, 60 } },
         },
         {
             id          = "thorns",
@@ -52,6 +58,7 @@ F.recipes.DRUID = function(host)
             sngl        = "Thorns",
             fallbackIcon= "Interface\\Icons\\Spell_Nature_Thorns",
             duration    = 600,
+            snglRanks   = { { 467, 6 }, { 782, 14 }, { 1075, 24 }, { 8914, 34 }, { 9756, 44 }, { 9910, 54 } },
         },
     }
     local DEFAULTS = {

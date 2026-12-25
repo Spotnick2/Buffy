@@ -53,7 +53,7 @@
       "behaviour": "In detect mode a refused aura read keeps the last readable answer, and the player's own cast counts until its estimate ends: host.BuffRem and host.ScheduleRefresh, F.CastAction on UNIT_SPELLCAST_SUCCEEDED, and F.ShowRule's forget(key) on a setting.",
       "pointers": ["F.ShowRule", "F.CastAction", "host.BuffRem", "host.ScheduleRefresh"],
       "files": ["Family/Family.lua"],
-      "since": "89c8e99b282aab9dfa674452f41213649d0565e3",
+      "since": "0aa72de7cfe513fcbf8dbe24331e3cd931fbbadb",
       "issue": "https://github.com/Spotnick2/Buffy/issues/163"
     },
     "restock": {

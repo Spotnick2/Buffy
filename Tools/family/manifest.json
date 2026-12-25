@@ -49,6 +49,13 @@
       "since": "463ea3ffaa3246bd8b4ab320ae18b28d817c1924",
       "issue": "https://github.com/Spotnick2/Buffy/issues/128"
     },
+    "detect-evidence": {
+      "behaviour": "In detect mode a refused aura read keeps the last readable answer, and the player's own cast counts until its estimate ends: host.BuffRem and host.ScheduleRefresh, F.CastAction on UNIT_SPELLCAST_SUCCEEDED, and F.ShowRule's forget(key) on a setting.",
+      "pointers": ["F.ShowRule", "F.CastAction", "host.BuffRem", "host.ScheduleRefresh"],
+      "files": ["Family/Family.lua"],
+      "since": "0aa72de7cfe513fcbf8dbe24331e3cd931fbbadb",
+      "issue": "https://github.com/Spotnick2/Buffy/issues/163"
+    },
     "restock": {
       "behaviour": "Vendor restocking planned by the shared planner over LibGroupBuffs r49's facts, in purchases of at most the vendor's limit; a standalone buys nothing unless IsAddOnLoaded(\"Buffy\") answers exactly false.",
       "pointers": ["F.PlanRestock"],
@@ -72,6 +79,7 @@
       "instance-registry": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/164", "commit": "fbb0e14626a20890254169a1ae67508d4328e750" },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/165", "commit": "544544b5e281f63ddfce5e0286f5162f9afe7d0b" },
       "aura-routing": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/167", "commit": "070d61d352d3f75e9065c61ed4f9519048b23f4b" },
+      "detect-evidence": { "state": "planned", "issue": "https://github.com/Spotnick2/Buffy/issues/163" },
       "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/166", "commit": "97510cf72986d162ef6ca3f582831992a9cea5ca" },
       "reagent-count": { "state": "adopted", "pr": "https://github.com/Spotnick2/priestly/pull/179", "commit": "ada150b232d0e1f12fc711fc2aa45d46c8807545" }
     },
@@ -82,6 +90,7 @@
       "instance-registry": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/108", "commit": "03c704fdf1f59d0532a512f0ea57dfa361327dbb" },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/109", "commit": "e4fae279150f876bcf883f1c01bc74455698cb92" },
       "aura-routing": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/111", "commit": "6eaf39f75903bd36c47e5bef66d9c7a9fb112272" },
+      "detect-evidence": { "state": "planned", "issue": "https://github.com/Spotnick2/Buffy/issues/163" },
       "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/114", "commit": "056822e77c44031897afca5ae717c63bafe3fc72" },
       "reagent-count": { "state": "adopted", "pr": "https://github.com/Spotnick2/Magely/pull/125", "commit": "ec5b0d229c6573c4b01e129e66c2f93b653c381e" }
     },
@@ -92,11 +101,17 @@
       "instance-registry": { "state": "n/a", "reason": "A Druid has no instance list." },
       "settings-layer": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/96", "commit": "69e017406d95cee2dcf939e3f792f8d2e44eda90" },
       "aura-routing": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/103", "commit": "e0220e78d24b527b85581c22407594259165e557", "note": "Only the refresh applies: no Druid buff has a detect mode, so nothing reopens or latches." },
+      "detect-evidence": { "state": "n/a", "reason": "The Druid recipe has no detect mode." },
       "restock": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/103", "commit": "e0220e78d24b527b85581c22407594259165e557" },
       "reagent-count": { "state": "adopted", "pr": "https://github.com/Spotnick2/Wildly/pull/117", "commit": "7b6323a0b521f617b7926dc7c42a5a8caf93f5fe" }
     }
   },
   "acceptance": [
+    {
+      "repo": "Buffy", "capability": "detect-evidence", "state": "pending",
+      "scope": "A boss pull with nobody carrying Shadow Protection: no row; the player's own cast during it: a row with the grey timer",
+      "evidence": "https://github.com/Spotnick2/Buffy/pull/165"
+    },
     {
       "repo": "Buffy", "capability": "recipe", "state": "passed",
       "scope": "The Druid recipe from Family/ in Buffy, on LibGroupBuffs r41",

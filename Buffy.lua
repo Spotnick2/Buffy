@@ -39,6 +39,7 @@ local function RefreshSpells()
 end
 
 function B.OnConfigChanged(key)
+    B.ForgetDetected(key)
     if not B.ui or not loggedIn then return end
     if key == "learnedDurations" or key == "pos" or key == "visible" then return end
     if B.previewActive then
@@ -129,7 +130,17 @@ local function Initialize()
     if B.ui.RefusalEvents then
         local refusals = CreateFrame("Frame")
         B.RegisterEvents(refusals, unpack(B.ui:RefusalEvents()))
-        refusals:SetScript("OnEvent", function(_, event, ...) B.ui:RefusalEvent(event, ...) end)
+        refusals:SetScript("OnEvent", function(_, event, ...)
+            B.ui:RefusalEvent(event, ...)
+            -- The library refreshes a visible window; a hidden one may have a row to show
+            -- now (#163). In test mode the exit rebuilds the real window anyway.
+            if event == "UNIT_SPELLCAST_SUCCEEDED" and loggedIn and not B.previewActive then
+                local unit, _, spellID = ...
+                local action = B.CastAction(unit, spellID, B.ui:IsVisible(), InCombatLockdown())
+                if action == "latch" then auraVisibilityPending = true
+                elseif action == "reopen" then B.visibility:ContentChanged() end
+            end
+        end)
     end
     B.visibility = GB.Visibility({
         ui = B.ui, isMyClass = function() return loggedIn == true end,

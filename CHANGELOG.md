@@ -24,6 +24,12 @@
   needs it.
 
 ### Fixed
+- **Buffs on "When detected on a group member" no longer show up at a boss pull** when nobody has
+  them (#163): Shadow Protection, Amplify Magic and Dampen Magic. The game hides buffs as a boss
+  fight begins, and Buffy took a hidden buff for a detected one, so the rows sat on `MISS` or
+  `?` for the whole fight. It now keeps what it last saw: hidden stays hidden, shown stays shown. If you cast the
+  buff yourself while buffs are hidden, its row still shows, with the grey timer. After a
+  `/reload` in the middle of a fight Buffy has seen nothing yet, so the rows show as before.
 - **The test window no longer moves the real window** (LibGroupBuffs r50, #154 there). Opened
   before the window's first showing, with Window growth changed during a test, or with
   `/buffy reset` typed in one, the window used to come back hundreds of units away, and could

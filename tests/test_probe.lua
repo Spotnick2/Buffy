@@ -89,7 +89,7 @@ H.check(alog:find("party1 \"Party\" shadow: walk 1 auras, Prayer of Shadow Prote
 H.check(alog:find("lib.ReadBuff \"HAS\"", 1, true) ~= nil and alog:find("cached missing (90s old)", 1, true) ~= nil,
     "beside the remembered missing, with its age")
 H.eq(#WoW.messages, before, "the sample stays out of chat")
-WoW.groupMembers = nil
+WoW.groupMembers = 0
 
 -- The procedure is registered under the module.
 H.check(ForeverProbe.procedures["BuffyProbe/pin"] ~= nil, "the pin procedure is defined")
@@ -353,7 +353,7 @@ local landed = ForeverProbe.procedures["BuffyProbe/landed"].steps
 WoW.inCombat = true
 logAt = #BuffyProbeDB.log
 H.eq(landed[10].run(), true, "the in-combat sample step runs in combat")
-WoW.groupMembers = nil
+WoW.groupMembers = 0
 H.check(table.concat(BuffyProbeDB.log, "\n", logAt + 1):find("AURAS combat=true", 1, true) ~= nil,
     "the sample is logged in combat")
 WoW.inCombat = false
@@ -511,7 +511,7 @@ do
     B.SetConfig = function(key, value) values[key] = value end
     WoW.allowGlobal("GetMerchantItemMaxStack")
     GetMerchantItemMaxStack = function() return 20 end
-    WoW.groupMembers = 0                   -- solo (an earlier block leaves it nil)
+    WoW.groupMembers = 0                   -- solo
     WoW.Know(21562, "Prayer of Fortitude", "Rank 1")
     WoW.Know(21564, "Prayer of Fortitude", "Rank 2")
     WoW.dispatch("SPELLS_CHANGED")

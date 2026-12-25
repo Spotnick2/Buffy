@@ -116,7 +116,7 @@ do
         local stub = function() return {} end
         return { API = 1, instances = {}, recipes = { DRUID = stub, MAGE = stub, PRIEST = stub },
             ShowRule = function() return function() return true end end, AuraMayReopen = function() return false end,
-            AuraAction = function() return nil end, PlanRestock = function() return {} end,
+            AuraAction = function() return nil end, CastAction = function() return nil end, PlanRestock = function() return {} end,
             ReagentFree = function() return false end }
     end
     local ok4, err4 = pcall(host, "Buffy", { family = Full() })
@@ -128,6 +128,7 @@ do
         { "visibility rule", function(f) f.ShowRule = nil end },
         { "reopen gate", function(f) f.AuraMayReopen = nil end },
         { "aura routing", function(f) f.AuraAction = nil end },
+        { "cast routing", function(f) f.CastAction = nil end },
         { "restock planner", function(f) f.PlanRestock = nil end },
         { "reagent rule", function(f) f.ReagentFree = nil end },
     }) do
@@ -202,8 +203,154 @@ do
     H.eq(rule(damp, groups, ord), false, "rule: detect, nobody has it")
     auras.party1 = "HAS"
     H.eq(rule(damp, groups, ord), true, "rule: detect, a member has it")
+    -- A refused read says nothing new (#163): the last readable answer stands.
     auras.party1 = "BLOCKED"
-    H.eq(rule(damp, groups, ord), true, "rule: detect, a refused read counts")
+    H.eq(rule(damp, groups, ord), true, "rule: detect, refused after it was seen: still shown")
+    auras.party1 = nil
+    H.eq(rule(damp, groups, ord), false, "rule: detect, readable again, nobody has it")
+    auras.party1 = "BLOCKED"
+    H.eq(rule(damp, groups, ord), false, "rule: detect, refused after nobody had it: still hidden")
+    auras.player = "BLOCKED"
+    H.eq(rule(damp, groups, ord), false, "rule: detect, everybody refused: still hidden")
+    H.eq(MF.ShowRule(host, C)(damp, groups, ord), true, "rule: a second host's rule, never read: shown, and the first one's answer isn't its own")
+    H.eq(MF.AuraMayReopen(host, C, "player"), false, "gate: a refused read reopens nothing")
+    auras.player = "HAS"
+    H.eq(rule(damp, groups, ord), true, "rule: detect, somebody readable has it, another refused")
+    auras.player = nil
+    H.eq(rule(damp, groups, ord), true, "rule: detect, that answer stands while one is refused")
+    auras.player = "BLOCKED"
+    H.eq(rule(damp, groups, ord), true, "rule: detect, everybody refused after it was seen: still shown")
+    -- The answer is each buff's own.
+    settings.amplifyMode = "detect"
+    H.eq(rule(amp, groups, ord), true, "rule: another buff never read: shown")
+    settings.amplifyMode = "always"
+    -- Another mode in between drops it.
+    auras.player, auras.party1 = nil, nil
+    H.eq(rule(damp, groups, ord), false, "rule: nobody has it")
+    settings.dampenMode = "always"
+    H.eq(rule(damp, groups, ord), true, "rule: switched to always")
+    settings.dampenMode = "detect"
+    auras.player, auras.party1 = "BLOCKED", "BLOCKED"
+    H.eq(rule(damp, groups, ord), true, "rule: back in detect mode, refused: no answer kept")
+    -- A different group: the old answer was about other people.
+    do
+        local realGUID, guids = UnitGUID, { player = "me", party1 = "ann", party2 = "bob" }
+        UnitGUID = function(unit) return guids[unit] end
+        auras.player, auras.party1 = nil, nil
+        H.eq(rule(damp, groups, ord), false, "group: nobody has it")
+        auras.player, auras.party1, auras.party2 = "BLOCKED", "BLOCKED", "BLOCKED"
+        local three = { [1] = { { unit = "player" }, { unit = "party1" }, { unit = "party2" } } }
+        H.eq(rule(damp, three, ord), false, "group: somebody joined, refused: still hidden")
+        H.eq(rule(damp, { [1] = { { unit = "player" } } }, ord), false, "group: alone, refused: still hidden")
+        guids.party1 = nil
+        H.eq(rule(damp, groups, ord), false, "group: no readable GUID says nothing: still hidden")
+        guids.party1 = "cat"
+        H.eq(rule(damp, groups, ord), true, "group: nobody left of the old one, refused: no answer")
+        guids.party1 = "ann"
+        H.eq(rule(damp, groups, ord), true, "group: the dropped answer doesn't come back")
+        UnitGUID, auras.party2 = realGUID, nil
+    end
+    -- The player's own cast while the reads are closed counts, until its estimate ends.
+    auras.player, auras.party1 = nil, nil
+    H.eq(rule(damp, groups, ord), false, "own cast: nobody has it")
+    auras.player, auras.party1 = "BLOCKED", "BLOCKED"
+    local castOn, castLeft, refreshes, reads = nil, 600, 0, 0
+    -- The engine's BuffRem (rem, dur, state, spell, basis) over the same auras.
+    host.BuffRem = function(unit, def)
+        reads = reads + 1
+        if auras[unit] == "HAS" then return 300, 600, "HAS", nil, "live" end
+        if auras[unit] ~= "BLOCKED" then return 0, 0, "MISSING", nil, "live" end
+        if castOn == unit and def == damp then return castLeft, 600, "UNKNOWN", nil, "cast" end
+        if unit == "party9" then return 300, 600, "HAS", nil, "remembered" end
+        return 0, 0, "MISSING", nil, "remembered"
+    end
+    host.ScheduleRefresh = function() refreshes = refreshes + 1 end
+    H.eq(rule(damp, groups, ord), false, "own cast: none yet")
+    castOn = "party1"
+    H.eq(rule(damp, groups, ord), true, "own cast: shown")
+    H.eq(MF.AuraMayReopen(host, C, "party1"), true, "gate: the player's own cast reopens")
+    H.eq(MF.AuraMayReopen(host, C, "player"), false, "gate: not for another member")
+    castOn = nil
+    H.eq(rule(damp, groups, ord), false, "own cast: over, the answer from before it stands")
+    H.check(reads > 0, "own cast: read through the engine's BuffRem")
+    auras.party9 = "BLOCKED"
+    H.eq(rule(damp, { [1] = { { unit = "party9" } } }, ord), false, "a remembered buff isn't a detected one")
+    auras.party9 = nil
+    auras.player, castOn = nil, "party1"
+    H.eq(rule(damp, groups, ord), true, "own cast: shown with everybody else readable and without it")
+    auras.player, castOn = "BLOCKED", nil
+    -- When the estimate that alone shows the row ends, the rule asks for a rebuild once.
+    WoW.timers = {}
+    settings.dampenMode = "always"; rule(damp, groups, ord); settings.dampenMode = "detect"
+    auras.player, auras.party1 = nil, nil
+    rule(damp, groups, ord)
+    auras.player, auras.party1, castOn = "BLOCKED", "BLOCKED", "party1"
+    refreshes = 0
+    rule(damp, groups, ord); rule(damp, groups, ord)
+    H.eq(#WoW.timers, 1, "estimate: one timer")
+    WoW.flushTimers(599)
+    H.eq(refreshes, 0, "estimate: nothing before it ends")
+    WoW.flushTimers(2)
+    H.eq(refreshes, 1, "estimate: one refresh when it ends, however many rebuilds asked")
+    -- A renewed cast gets its own timer from that rebuild.
+    rule(damp, groups, ord)
+    WoW.flushTimers(601)
+    H.eq(refreshes, 2, "estimate: a longer cast is asked about again")
+    rule(damp, groups, ord)
+    settings.dampenMode = "always"; rule(damp, groups, ord); settings.dampenMode = "detect"
+    WoW.flushTimers(601)
+    H.eq(refreshes, 2, "estimate: another mode since, no refresh")
+    auras.player, auras.party1 = "HAS", "BLOCKED"
+    rule(damp, groups, ord)
+    WoW.flushTimers(601)
+    H.eq(refreshes, 2, "estimate: a readable buff shows the row, nothing to ask")
+    -- A readable buff behind a member with an estimate is still the last answer.
+    auras.player, auras.party1 = nil, nil
+    H.eq(rule(damp, groups, ord), false, "behind an estimate: nobody has it")
+    auras.player, auras.party1, castOn = "BLOCKED", "HAS", "player"
+    H.eq(rule(damp, groups, ord), true, "behind an estimate: a later member has it")
+    auras.party1, castOn = "BLOCKED", nil
+    H.eq(rule(damp, groups, ord), true, "behind an estimate: that answer stands when it ends")
+    -- forget(key): a mode switched away and back with no rebuild in between.
+    do
+        local fresh, forget = MF.ShowRule(host, C)
+        auras.player, auras.party1 = nil, nil
+        H.eq(fresh(damp, groups, ord), false, "forget: nobody has it")
+        auras.player, auras.party1 = "BLOCKED", "BLOCKED"
+        forget("amplifyMode"); forget("trackDampen"); forget(nil)
+        H.eq(fresh(damp, groups, ord), false, "forget: another setting keeps the answer")
+        forget("dampenMode")
+        H.eq(fresh(damp, groups, ord), true, "forget: its own mode drops it")
+    end
+    -- F.CastAction: the player's own cast on a hidden window.
+    do
+        local realName = host.API
+        host.API = { SpellName = function(id) return ({ [1] = "Dampen Magic", [2] = "Amplify Magic", [3] = "Fireball" })[id] end }
+        damp.sngl, amp.sngl = "Dampen Magic", "Amplify Magic"
+        local function act(unit, id, visible, inCombat) return MF.CastAction(host, C, unit, id, visible, inCombat) end
+        H.eq(act("player", 1, false, false), "reopen", "cast: a detect-mode buff reopens")
+        H.eq(act("player", 1, false, true), "latch", "cast: in combat it waits")
+        H.eq(act("player", 1, true, false), nil, "cast: a visible window is the library's")
+        H.eq(act("party1", 1, false, false), nil, "cast: another player's says nothing")
+        H.eq(act("player", 2, false, false), nil, "cast: a buff not in detect mode")
+        H.eq(act("player", 3, false, false), nil, "cast: another spell")
+        H.eq(act("player", 9, false, false), nil, "cast: a spell the client doesn't name")
+        settings.trackDampen = false
+        H.eq(act("player", 1, false, false), nil, "cast: a buff turned off")
+        settings.trackDampen, damp.hasSingle = true, nil
+        H.eq(act("player", 1, false, false), nil, "cast: a buff not learned")
+        damp.hasSingle, open = true, false
+        H.eq(act("player", 1, false, false), nil, "cast: a closed window stays closed")
+        open = true
+        damp.grp = "Fireball"
+        H.eq(act("player", 3, false, false), "reopen", "cast: the group form too")
+        damp.grp = nil
+        host.API.SpellName = function() error("secret") end
+        H.eq(act("player", 1, false, false), nil, "cast: a payload that throws says nothing")
+        host.API = realName
+    end
+    host.BuffRem, host.ScheduleRefresh, castOn = nil, nil, nil
+    auras.player, auras.party1 = nil, "HAS"
     local names = damp.names; damp.names = nil
     H.eq(rule(damp, groups, ord), false, "rule: detect before the names are resolved")
     damp.names = names

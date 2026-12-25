@@ -47,6 +47,11 @@ local host = {
     title = "Buffy",
     ReadAura = function(unit, names) return B.engine:ReadAura(unit, names) end,
     WantsOpen = function() return B.visibility:WantsOpen() end,
+    -- LibGroupBuffs r47: "cast" is the player's own cast, with the auras unreadable since.
+    OwnCast = function(unit, def)
+        local _, _, _, _, basis = B.engine:BuffRem(unit, def)
+        return basis == "cast"
+    end,
     UnknownInstance = function(name, mapID)
         B.Say("Unrecognized instance: " .. tostring(name) .. " (" .. tostring(mapID)
             .. "). Please report it for the instance buff list.")

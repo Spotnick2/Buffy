@@ -190,4 +190,82 @@ do -- Detect mode turned on in combat, after an aura that didn't latch: the
     WoW.ClearAuras("player")
 end
 
+-- #163: a boss encounter closes the aura reads just before the lockdown. A rebuild in
+-- between keeps the rows as the last readable auras had them.
+local function ShadowRow(B)
+    for _, r in ipairs(B.ui.rows) do
+        if r._active and r._def and r._def.id == "shadow" then return true end
+    end
+    return false
+end
+local function Party(setup)
+    local p = H.load("PRIEST")
+    WoW.SetUnit("player", { name = "Karuzo Elegia", guid = "P0", class = "PRIEST" })
+    WoW.SetUnit("party1", { name = "Sten Thornbeard", guid = "P1", class = "WARRIOR" })
+    WoW.groupMembers = 2
+    if setup then setup() end
+    WoW.dispatch("GROUP_ROSTER_UPDATE")
+    WoW.flushTimers()
+    SlashCmdList.BUFFY("show")
+    WoW.flushTimers()
+    return p
+end
+local function Close(closed)
+    WoW.secret, WoW.auraReadsThrow = closed, closed
+end
+
+do -- Nobody has it: hidden through the pull and after it.
+    local p = Party()
+    H.eq(ShadowRow(p), false, "#163: nobody has Shadow Protection: no row")
+    Close(true)
+    p.ui:Update()
+    H.eq(ShadowRow(p), false, "#163: the reads close before the lockdown: still no row")
+    WoW.inCombat = true
+    WoW.dispatch("UNIT_AURA", "party1", { updatedAuraInstanceIDs = { 1 } })
+    WoW.flushTimers()
+    WoW.inCombat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    WoW.flushTimers()
+    H.eq(ShadowRow(p), false, "#163: out of combat with the reads still closed: still no row")
+    -- The player's own cast then gives it a row, with the grey timer (LibGroupBuffs r51).
+    local shadow = p.class.defs[3]
+    WoW.dispatch("UNIT_SPELLCAST_SENT", "player", "Sten Thornbeard", "Cast-1", shadow.snglID)
+    WoW.dispatch("UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-1", shadow.snglID)
+    WoW.dispatch("UNIT_AURA", "party1", { updatedAuraInstanceIDs = { 2 } })
+    WoW.flushTimers()
+    H.eq(ShadowRow(p), true, "#163: the player's own cast with the reads closed: a row")
+    Close(false)
+end
+
+do -- Somebody has it: shown through the pull.
+    local p = Party(function() WoW.SetAura("party1", "Shadow Protection", 600, 600) end)
+    H.eq(ShadowRow(p), true, "#163: a member has Shadow Protection: a row")
+    Close(true)
+    p.ui:Update()
+    H.eq(ShadowRow(p), true, "#163: the reads close: the row stays")
+    Close(false)
+    WoW.ClearAuras("party1")
+    p.ui:Update()
+    H.eq(ShadowRow(p), false, "#163: readable again and gone: no row")
+end
+
+do -- Nothing readable yet (a /reload in the fight): shown, as before.
+    Close(true)
+    local p = Party(function() Close(true) end)
+    H.eq(ShadowRow(p), true, "#163: never read: a row")
+    Close(false)
+end
+
+do -- A hidden window: refused reads rebuild nothing.
+    local m, c = HiddenMage("detect")
+    Close(true)
+    for i = 1, 5 do
+        WoW.dispatch("UNIT_AURA", "player", { updatedAuraInstanceIDs = { i } })
+        WoW.flushTimers()
+    end
+    H.eq(c.updates, 0, "#163: refused reads don't rebuild a hidden window")
+    H.eq(m.ui:IsVisible(), false, "#163: and it stays hidden")
+    Close(false)
+end
+
 H.done("detect visibility")

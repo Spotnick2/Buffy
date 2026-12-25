@@ -128,9 +128,14 @@ end
     instances by map ID), with its own once-per-name set of reported unknown instances. A buff
     named in `C.bgKeys` (the Priest's Shadow Protection: `shadowInBG`) also shows in every
     battleground when `host.Get` of that key is `true`, whatever its mode. A host that doesn't
-    store the key returns nil for it, so nothing changes there;
+    store the key returns nil for it, so nothing changes there. In detect mode a read the client
+    refuses says nothing new (#163): the rule keeps its last readable answer for this group, and
+    shows the buff when it has none. The player's own cast counts as detected while the reads stay
+    closed, when the host has the optional `host.OwnCast(unit, def)` (the engine's `BuffRem`
+    answering with basis `"cast"`);
   - `F.AuraMayReopen(host, C, unit)`: the hidden-window reopen gate (#96). It is false for a
-    recipe without `C.reopenForAura` (Druid), without asking the host anything;
+    recipe without `C.reopenForAura` (Druid), without asking the host anything, and for a read
+    the client refuses (#163);
   - `F.AuraMayReopen`'s one condition: a single buff must be learned, enabled and in detect mode,
     and also be on the unit. A detect buff that's absent doesn't count because another, disabled
     buff is present;

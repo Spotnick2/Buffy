@@ -2,6 +2,10 @@
 
 ## v1.3.0 - 2026-12-27
 
+Played in groups of 2 and 5. Not checked in game yet: the left click once you're out of a reagent, a
+grey timer against the real one, a group buff cast on somebody too low for it, the exact level limit,
+the right click on somebody revived in combat, and *When detected on a group member* at a boss pull.
+
 ### New
 - **Out of candles, Arcane Powder or the Gift's reagent, the left click casts the single buff**
   (#18, LibGroupBuffs #159) instead of a group buff the game refuses. The row's tooltip says why. That

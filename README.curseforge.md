@@ -43,8 +43,7 @@ the single one when you're solo and once you've learned it. **Right-click** buff
 - **See who is dead and who needs a buff:** the number beside each row is split by colour, red for
   alive and missing the buff, grey for dead, white for offline.
 - **Rebuff someone revived mid-fight:** right-click their group's row, and the tooltip names who
-  is next. Hunters and pets are left out. This one is new and not yet checked in a real fight, so
-  please report how it goes.
+  is next. Hunters and pets are left out.
 - **Out of reagents?** The left click casts the single buff instead of a group buff the game refuses.
 - **A grey timer instead of `?`:** when the game hides buffs, a buff you cast shows an estimated
   time until Buffy can read the real one.
@@ -52,6 +51,9 @@ the single one when you're solo and once you've learned it. **Right-click** buff
   a group member* should no longer appear when nobody has them.
 - **Test window fixes:** it no longer moves your real window, and `/buffy` commands typed during a
   test act on the real one.
+
+Not yet checked in a real fight: the revived right-click and the boss pull fix. The out-of-reagent
+click and the grey timer's accuracy are untested in game too. Please report how they go.
 
 ## Getting started
 

@@ -101,7 +101,10 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
   offline tests only. Vendor restocking was checked in game on a Priest (41 Sacred Candles, in
   purchases of 20, 20 and 1); a Druid's and a Mage's restocking, and battleground Shadow
   Protection, have passed offline tests only. Version 1.3.0 was played in groups of 2 and 5, short of its
-  final boss pull fix; what is known not to be checked in game is said below. Please report anything that misbehaves.
+  final boss pull fix. Not checked in game yet: the left click once you're out of a reagent, a grey
+  timer against the real one, a group buff cast on somebody too low for it, the exact level limit,
+  the right click on somebody revived in combat, and *When detected on a group member* at a boss
+  pull. Please report anything that misbehaves.
 - The window's text uses the font your client's language uses. Korean and Chinese clients should
   now see names instead of empty boxes (not yet checked on those clients). English and Russian
   clients see no change.

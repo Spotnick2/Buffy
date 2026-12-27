@@ -36,24 +36,27 @@ the single one when you're solo and once you've learned it. **Right-click** buff
   because someone has a stronger one (a world buff, for example), the row skips them for up to
   30 seconds.
 
-## New in 1.2.0
+## New in 1.3.0
 
-- **Choose when a group buff spends a reagent:** always, only when at least a number of members
-  you set need it (casting the single buff below that), or never. Members in range count.
-- **Recast at will, PallyPower style:** in a group, a left click casts the group buff even when
-  everyone has it. Turn on *Skip unnecessary group recasts* to cast only when someone needs it.
-  Solo, it casts the single buff, which lasts as long for no reagent.
-- **Where a reagent is still spent:** a click on a group buff whose single form you haven't
-  learned casts the group buff whenever it casts, solo too, whatever you choose. Solo, Prayer of Shadow Protection (20
-  minutes, twice the single's) can still be cast, for a candle, when your choice allows it.
-- **New settings pages:** an overview, your class's buffs with a searchable instance list,
-  Casting & Reagents, and Window with a live picture of your window. Your settings are kept.
-- **Restocking fixed:** a purchase bigger than what a merchant sells at once (20 Sacred Candles,
-  for example) used to buy nothing. Buffy now buys in several purchases in one visit, doesn't buy
-  a reagent again while a purchase is still arriving, and tells you how many more are in your
-  bags.
-- **No false "missing" in combat:** after you buff someone mid-fight, Buffy shows `?` until it
-  can read their buffs again, instead of calling them unbuffed.
+- **Lower ranks for low-level players:** when Buffy can read a player's level, it casts your single
+  buff at the highest rank they should be able to take, and shows `LOW` for someone too low for all
+  of them. Group buffs still use your highest rank.
+- **See who is dead and who needs a buff:** the number beside each row is split by colour, red for
+  alive and missing the buff, grey for dead, white for offline.
+- **Rebuff someone revived mid-fight:** right-click their group's row, and the tooltip names who
+  is next. Hunters and pets are left out.
+- **Out of reagents?** When Buffy can confirm the reagent your group buff needs is missing, the left
+  click casts the single buff instead, if you've learned it.
+- **A grey timer instead of `?`:** when the game hides buffs, a buff you cast shows an estimated
+  time until Buffy can read the real one.
+- **Fewer rows at boss pulls:** Shadow Protection, Amplify and Dampen Magic set to *When detected on
+  a group member* should stay hidden through the pull if Buffy had already seen that nobody has them.
+- **Test window fixes:** it no longer moves your real window, and `/buffy` commands typed during a
+  test act on the real one.
+
+Not yet checked in game: the revived right-click, the boss pull fix, the out-of-reagent click, the
+grey timer's accuracy, the exact level a rank stops landing at, and a group buff cast with someone
+too low for it in the group. Please report how they go.
 
 ## Getting started
 

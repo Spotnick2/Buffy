@@ -14,8 +14,10 @@
   highest rank on everyone, and the game refused it with "Target is too low level". Now the single
   buff is cast at the highest rank you know that lands on that player: Arcane Intellect rank 3 on
   a level 21. When only low-level players are missing a buff, the left click casts the
-  single buff on one of them, without a reagent; if that's so when a fight starts, it stays on that
-  player until the fight ends. A player too low for every rank you know shows `LOW` and isn't
+  single buff on one of them within range, without a reagent; if that's so when a fight starts, it
+  stays on that player until the fight ends. With all of them out of range, it can still cast the
+  group buff, for a reagent, though everyone else has it; with *Skip unnecessary group recasts* on,
+  it casts nothing then. A player too low for every rank you know shows `LOW` and isn't
   counted as missing. The limit Buffy uses is the classic one, a rank up to 10 levels above the player.
 - **Rebuff someone revived in combat with a right click** (LibGroupBuffs #166). When a player in
   a row's group dies and comes back during the fight, the row's right click casts the single buff on

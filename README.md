@@ -126,7 +126,9 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
 - On a low-level player, Buffy casts the single buff at the highest rank you know that they can
   take: up to 10 levels above theirs, the classic limit. A player too low for every rank you know
   shows `LOW` and isn't counted as missing. When only low-level players are missing a buff, the
-  left click casts the single buff on one of them, without a reagent.
+  left click casts the single buff on one of them within range, without a reagent. With all of them
+  out of range, it can still cast the group buff, for a reagent, though everyone else has it; with
+  *Skip unnecessary group recasts* on, it casts nothing then.
 - Hunter and warlock pets don't count for Fortitude, Divine Spirit, Shadow Protection, Mark of
   the Wild or Arcane Intellect, and aren't offered as their targets. On Forever these pets scale
   from their master. Druid Thorns in *Everyone* mode includes pets when *Track eligible pets* is on.

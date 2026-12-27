@@ -105,6 +105,15 @@ adoption is recorded in a later Buffy PR. `python3 Tools/family/drift.py` report
 (`--check`: the manifest alone, offline); tests/test_family_manifest.py tests both, and the
 `Family drift` workflow runs the report on main and weekly.
 
+Maintaining the family (owner, 2026-12-27, after the audit #84):
+- **Buffy first.** A change to shared behaviour starts in Buffy's `Family/` or in LibGroupBuffs,
+  whichever owns it (docs/FAMILY.md), and the standalones take it from there.
+- **Read the drift report before a coordinated release.** Run `python3 Tools/family/drift.py` before
+  the release-prep PRs. Fix an unexpected difference first, and name an intentional one, with its
+  reason, in Buffy's release-prep PR.
+- **Review each PR on its own.** Another full family audit is for a major architectural change, a
+  client API transition, or a regression that keeps coming back across the addons.
+
 The companion changes are merged (LibGroupBuffs #69 and #70, GlassUI #160). Use-LibAt's copies
 sit at the declared pins; any checkout at those pins will do, and the runner
 reports whether each library matches its pin. tests/check_package.py (#88) checks a staged

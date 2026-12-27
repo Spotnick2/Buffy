@@ -274,8 +274,17 @@ do
     H.eq(rule(damp, groups, ord), false, "own cast: over, the answer from before it stands")
     H.check(reads > 0, "own cast: read through the engine's BuffRem")
     auras.party9 = "BLOCKED"
-    H.eq(rule(damp, { [1] = { { unit = "party9" } } }, ord), false, "a remembered buff isn't a detected one")
-    auras.party9 = nil
+    do  -- A buff the engine remembers was read after the last "no" (priestly #180).
+        local fresh = MF.ShowRule(host, C)
+        local with9 = { [1] = { { unit = "player" }, { unit = "party9" } } }
+        auras.player, auras.party9 = nil, nil
+        H.eq(fresh(damp, with9, ord), false, "remembered: nobody has it")
+        auras.player, auras.party9 = "BLOCKED", "BLOCKED"
+        H.eq(fresh(damp, with9, ord), true, "remembered: gained since, the reads closed: shown")
+        H.eq(fresh(damp, groups, ord), true, "remembered: and that is the new last answer")
+        H.eq(MF.AuraMayReopen(host, C, "party9"), true, "remembered: the gate agrees with the rule")
+        auras.player, auras.party9 = "BLOCKED", nil
+    end
     auras.player, castOn = nil, "party1"
     H.eq(rule(damp, groups, ord), true, "own cast: shown with everybody else readable and without it")
     auras.player, castOn = "BLOCKED", nil
@@ -317,10 +326,15 @@ do
         auras.player, auras.party1 = nil, nil
         H.eq(fresh(damp, groups, ord), false, "forget: nobody has it")
         auras.player, auras.party1 = "BLOCKED", "BLOCKED"
-        forget("amplifyMode"); forget("trackDampen"); forget(nil)
+        forget("amplifyMode"); forget("trackAmplify"); forget("frameScale"); forget(nil)
         H.eq(fresh(damp, groups, ord), false, "forget: another setting keeps the answer")
         forget("dampenMode")
         H.eq(fresh(damp, groups, ord), true, "forget: its own mode drops it")
+        auras.player, auras.party1 = nil, nil
+        fresh(damp, groups, ord)
+        auras.player, auras.party1 = "BLOCKED", "BLOCKED"
+        forget("trackDampen")
+        H.eq(fresh(damp, groups, ord), true, "forget: so does turning it off or on")
     end
     -- F.CastAction: the player's own cast on a hidden window.
     do

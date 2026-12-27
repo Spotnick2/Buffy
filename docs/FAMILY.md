@@ -134,10 +134,15 @@ end
     closed, when the host has the optional `host.BuffRem(unit, def)` (its engine's `BuffRem`, read
     instead of `host.ReadAura`), until its estimate ends: `host.ScheduleRefresh()` (its window's)
     then asks for the rebuild. It also returns `forget(key)`, which the host calls with every
-    setting that changed: a mode switched away and back in combat drops the last answer;
+    setting that changed: a mode switched away and back in combat, or a buff
+    turned off and on, drops the last answer. A buff
+    the engine remembers and that hasn't run out counts as a readable yes (priestly #180). Known
+    limit: with the window visible, a buff somebody else gave in the 0.35 s before the reads close is
+    only seen when they open again. So is one gained while the player kept the window closed;
   - `F.AuraMayReopen(host, C, unit)`: the hidden-window reopen gate (#96). It is false for a
     recipe without `C.reopenForAura` (Druid), without asking the host anything, and for a read
-    the client refuses (#163);
+    the client refuses (#163). For a buff hidden on an old answer, any member who reads again
+    asks for one rebuild (Magely #126);
   - `F.AuraMayReopen`'s one condition: a single buff must be learned, enabled and in detect mode,
     and also be on the unit. A detect buff that's absent doesn't count because another, disabled
     buff is present;

@@ -307,6 +307,84 @@ do -- Codex on #165: a window closed for want of rows reopens for the player's o
     Close(false)
 end
 
+do -- priestly #180: somebody else gives the buff just before a pull. The reads close before the
+   -- rebuild that the aura's own event asked for.
+    local p = Hidden()
+    H.eq(p.ui:IsVisible(), false, "#163: hidden before the buff")
+    WoW.SetAura("party1", "Shadow Protection", 600, 600)
+    WoW.dispatch("UNIT_AURA", "party1", { updatedAuraInstanceIDs = { 7 } })
+    Close(true)
+    WoW.flushTimers(1)
+    H.eq(p.ui:IsVisible(), true, "#163: gained just before the reads closed: the window opens")
+    H.eq(ShadowRow(p), true, "#163: with its row")
+    -- Once it has run out it isn't remembered as there: the row stays, as for any buff seen.
+    WoW.flushTimers(700)
+    p.ui:Update()
+    H.eq(ShadowRow(p), true, "#163: run out, still unreadable: the row stays, to buff again")
+    Close(false)
+    WoW.ClearAuras("party1")
+    p.ui:Update()
+    H.eq(p.ui:IsVisible(), false, "#163: readable and gone: the window closes")
+end
+
+do -- Magely #126: gained in a fight, on a window with no row, and the reads stay closed after it.
+    local p = Hidden()
+    local updates, real = 0, p.ui.Update
+    Close(true)
+    WoW.inCombat = true
+    WoW.SetAura("party1", "Shadow Protection", 600, 600)
+    WoW.dispatch("UNIT_AURA", "party1", { updatedAuraInstanceIDs = { 8 } })
+    WoW.inCombat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    WoW.flushTimers(1)
+    H.eq(p.ui:IsVisible(), false, "#163: nothing readable after the fight: still hidden")
+    p.ui.Update = function(...) updates = updates + 1; return real(...) end
+    WoW.dispatch("UNIT_AURA", "player", { updatedAuraInstanceIDs = { 9 } })
+    WoW.flushTimers(1)
+    H.eq(updates, 0, "#163: no rebuild while the reads are closed")
+    Close(false)
+    WoW.dispatch("UNIT_AURA", "player", { updatedAuraInstanceIDs = { 10 } })
+    WoW.flushTimers(1)
+    H.eq(p.ui:IsVisible(), true, "#163: the reads open: another member's event brings it back")
+
+    -- And when nobody gained it: one rebuild, then none.
+    WoW.ClearAuras("party1")
+    p = Hidden()
+    Close(true)
+    p.visibility:ContentChanged()
+    WoW.flushTimers(1)
+    Close(false)
+    updates, real = 0, p.ui.Update
+    p.ui.Update = function(...) updates = updates + 1; return real(...) end
+    for i = 1, 5 do
+        WoW.dispatch("UNIT_AURA", "player", { updatedAuraInstanceIDs = { 20 + i } })
+        WoW.flushTimers(1)
+    end
+    H.eq(updates, 1, "#163: nobody has it: one rebuild settles it")
+    H.eq(p.ui:IsVisible(), false, "#163: and the window stays hidden")
+end
+
+do -- Magely #126: a buff turned off and on again while the reads are closed.
+    local m = H.load("MAGE")
+    WoW.SetUnit("party1", { name = "Sten Thornbeard", guid = "P1", class = "WARRIOR" })
+    WoW.groupMembers = 2
+    WoW.dispatch("GROUP_ROSTER_UPDATE")
+    m.SetConfig("dampenMode", "always")
+    WoW.flushTimers(1)
+    local function amplify()
+        for _, r in ipairs(m.ui.rows) do if r._active and r._def.id == "amplify" then return true end end
+        return false
+    end
+    H.eq(amplify(), false, "#163: nobody has Amplify Magic: no row")
+    m.SetConfig("trackAmplify", false)
+    WoW.flushTimers(1)
+    Close(true)
+    m.SetConfig("trackAmplify", true)
+    WoW.flushTimers(1)
+    H.eq(amplify(), true, "#163: turned back on with nothing readable: no old answer")
+    Close(false)
+end
+
 do -- Codex on #165: Detect, Always, Detect in combat, through the settings.
     local p = Party()
     H.eq(ShadowRow(p), false, "#163: nobody has it: no row")

@@ -119,8 +119,9 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
 - The number beside a row's icon counts the members without the buff: **red** when they're alive,
   muted red when Buffy only remembers it from before combat, **grey** when they're dead, white when
   they're offline. A row where everybody is dead says `DEAD`.
-- When a player in a row's group dies and is revived during a fight, the row's next two right clicks
-  cast the single buff on them, and its tooltip names them. Hunters (Feign Death could look like a
+- When a player in a row's group dies and is revived during a fight, the row's right click casts the
+  single buff on them, up to two clicks per revival. With several players revived, each gets a first
+  click before anyone gets a second, and the row's tooltip names who is next. Hunters (Feign Death could look like a
   death) and pets are left out. Not checked in game yet.
 - On a low-level player, Buffy casts the single buff at the highest rank you know that they can
   take: up to 10 levels above theirs, the classic limit. A player too low for every rank you know

@@ -18,9 +18,10 @@
   player until the fight ends. A player too low for every rank you know shows `LOW` and isn't
   counted as missing. The limit Buffy uses is the classic one, a rank up to 10 levels above the player.
 - **Rebuff someone revived in combat with a right click** (LibGroupBuffs #166). When a player in
-  a row's group dies and comes back during the fight, the row's next two right clicks cast the single
-  buff on them (two, in case the first doesn't land), and the row's tooltip names them. Then it
-  goes to the next revived player, or back to the one set before the fight. Hunters are left out,
+  a row's group dies and comes back during the fight, the row's right click casts the single buff on
+  them, up to two clicks per revival in case the first doesn't land. With several players revived,
+  each gets a first click before anyone gets a second. The row's tooltip names who is next. After
+  that, the right click goes back to the player set before the fight. Hunters are left out,
   since Feign Death could look like a death, and so are pets. *Not checked in game yet.*
 
 ### Changed

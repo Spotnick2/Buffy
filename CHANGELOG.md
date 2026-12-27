@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.3.0 - 2026-12-27
 
 ### New
 - **Out of candles, Arcane Powder or the Gift's reagent, the left click casts the single buff**
@@ -18,7 +18,8 @@
   stays on that player until the fight ends. With all of them out of range, it can still cast the
   group buff, for a reagent, though everyone else has it; with *Skip unnecessary group recasts* on,
   it casts nothing then. A player too low for every rank you know shows `LOW` and isn't
-  counted as missing. The limit Buffy uses is the classic one, a rank up to 10 levels above the player.
+  counted as missing. The limit Buffy uses is the classic one, a rank up to 10 levels above the player; the
+  exact limit isn't measured on Forever.
 - **Rebuff someone revived in combat with a right click** (LibGroupBuffs #166). When a player in
   a row's group dies and comes back during the fight, the row's right click casts the single buff on
   them, up to two clicks per revival in case the first doesn't land. With several players revived,
@@ -47,7 +48,9 @@
   them (#163): Shadow Protection, Amplify Magic and Dampen Magic. The game hides buffs as a boss
   fight begins, and Buffy took a hidden buff for a detected one, so the rows sat on `MISS` or
   `?` for the whole fight. It now keeps what it last saw: hidden stays hidden, shown stays shown. If you cast the
-  buff yourself while buffs are hidden, its row still shows, with the grey timer. After a
+  buff yourself while buffs are hidden, its row still shows, with the grey timer. One somebody else
+  gives meanwhile may only show once the game lets Buffy read buffs again. The final version of this
+  fix is *not checked in game yet*. After a
   `/reload` in the middle of a fight Buffy has seen nothing yet, so the rows show as before.
 - **The test window no longer moves the real window** (LibGroupBuffs r50, #154 there). Opened
   before the window's first showing, with Window growth changed during a test, or with

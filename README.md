@@ -100,7 +100,8 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
   Thorns mode, and closing and minimizing in combat. Who each Thorns mode targets has passed
   offline tests only. Vendor restocking was checked in game on a Priest (41 Sacred Candles, in
   purchases of 20, 20 and 1); a Druid's and a Mage's restocking, and battleground Shadow
-  Protection, have passed offline tests only. Please report anything that misbehaves.
+  Protection, have passed offline tests only. Version 1.3.0 was played in groups of 2 and 5, short of its
+  final boss pull fix; what is known not to be checked in game is said below. Please report anything that misbehaves.
 - The window's text uses the font your client's language uses. Korean and Chinese clients should
   now see names instead of empty boxes (not yet checked on those clients). English and Russian
   clients see no change.
@@ -116,6 +117,11 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
   combat the row keeps the target it had when the fight began, so a second click can go to the
   same member. A single buff cast on a pet gives it no grey timer: after Thorns on a pet never read, it
   stays on `?`, and the row can keep choosing it.
+- *When detected on a group member* (Shadow Protection, Amplify and Dampen Magic) goes by the last
+  time Buffy could read the group's buffs. The game hides them as a boss fight begins: a row that was
+  hidden stays hidden, and one that was shown stays shown. Casting the buff yourself shows its row, and
+  one somebody else gives meanwhile may only show once buffs can be read again. After a `/reload` in
+  the middle of a fight the rows show until then. Not checked at a boss pull yet.
 - The number beside a row's icon counts the members without the buff: **red** when they're alive,
   muted red when Buffy only remembers it from before combat, **grey** when they're dead, white when
   they're offline. A row where everybody is dead says `DEAD`.
@@ -124,7 +130,7 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
   click before anyone gets a second, and the row's tooltip names who is next. Hunters (Feign Death could look like a
   death) and pets are left out. Not checked in game yet.
 - On a low-level player, Buffy casts the single buff at the highest rank you know that they can
-  take: up to 10 levels above theirs, the classic limit. A player too low for every rank you know
+  take: up to 10 levels above theirs, the classic limit (the exact limit isn't measured on Forever). A player too low for every rank you know
   shows `LOW` and isn't counted as missing. When only low-level players are missing a buff, the
   left click casts the single buff on one of them within range, without a reagent. With all of them
   out of range, it can still cast the group buff, for a reagent, though everyone else has it; with

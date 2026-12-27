@@ -196,13 +196,14 @@ on "MISS", or on "?" after a `/reload`. At each of the 7, the sample before (1 t
 19 members, none with the buff, and had no such row; the one at the pull had the rows. `Detected()` in `Family/Family.lua` counted a blocked read as
 detected, and the encounter closes the reads just before the lockdown.
 
-**Slow frames, by the client's profiler counter (read every 30 s):** 391 over 10 ms at night 2's last
+**Slow frames, by the client's profiler counter (read about every 2 minutes and at an encounter's
+end):** 391 over 10 ms at night 2's last
 reading, after about 3 hours, none over 50. Night 1 had 1,306, 11 of them over 50 ms, about half in
 its first 50 minutes, mostly the 38-player raid.
 
 **Slow frames, by the recorder's own log (night 2 only, each frame of 10 ms or more):** 396, five of
 them after that last reading; the longest 38 ms. Two were in combat, and the window was shown in
 all. 315 had an aura change 0.1 to 0.5 s before, which fits the library's full rebuild 0.35 s after
-one (`ScheduleRefresh`). In 106 the client's whole Lua memory also dropped (up to 118 MB, so mostly
-other addons'): Lua's collector runs inside whoever allocates. The recorder's own samples explain
+one (`ScheduleRefresh`). In 106 the client's whole Lua memory also dropped (up to 118 MB; most of it is
+probably other addons'): Lua's collector runs inside whoever allocates. The recorder's own samples explain
 almost none.

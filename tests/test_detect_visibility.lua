@@ -347,12 +347,41 @@ do -- Magely #126: gained in a fight, on a window with no row, and the reads sta
     WoW.flushTimers(1)
     H.eq(p.ui:IsVisible(), true, "#163: the reads open: another member's event brings it back")
 
-    -- And when nobody gained it: one rebuild, then none.
+    -- With no event between the fight's end and the reads opening: the rebuild at its end marks it.
+    WoW.ClearAuras("party1")
+    p = Hidden()
+    Close(true)
+    WoW.inCombat = true
+    WoW.SetAura("party1", "Shadow Protection", 600, 600)
+    WoW.dispatch("UNIT_AURA", "party1", { updatedAuraInstanceIDs = { 14 } })
+    WoW.inCombat = false
+    WoW.dispatch("PLAYER_REGEN_ENABLED")
+    WoW.flushTimers(1)
+    Close(false)
+    WoW.dispatch("UNIT_AURA", "player", { updatedAuraInstanceIDs = { 15 } })
+    WoW.flushTimers(1)
+    H.eq(p.ui:IsVisible(), true, "#163: the rebuild after the fight is enough to bring it back")
+
+    -- The same out of combat, where nothing latches and no rebuild is waiting (Codex on #168).
+    WoW.ClearAuras("party1")
+    p = Hidden()
+    Close(true)
+    WoW.SetAura("party1", "Shadow Protection", 600, 600)
+    WoW.dispatch("UNIT_AURA", "party1", { updatedAuraInstanceIDs = { 11 } })
+    WoW.flushTimers(1)
+    H.eq(p.ui:IsVisible(), false, "#163: gained out of combat, unreadable: still hidden")
+    Close(false)
+    WoW.dispatch("UNIT_AURA", "player", { updatedAuraInstanceIDs = { 12 } })
+    WoW.flushTimers(1)
+    H.eq(p.ui:IsVisible(), true, "#163: and another member's event brings it back once they open")
+
+    -- And when nobody gained it: one rebuild, then none, whichever way it was marked.
     WoW.ClearAuras("party1")
     p = Hidden()
     Close(true)
     p.visibility:ContentChanged()
     WoW.flushTimers(1)
+    WoW.dispatch("UNIT_AURA", "party1", { updatedAuraInstanceIDs = { 13 } })
     Close(false)
     updates, real = 0, p.ui.Update
     p.ui.Update = function(...) updates = updates + 1; return real(...) end

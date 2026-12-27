@@ -141,8 +141,8 @@ end
     only seen when they open again. So is one gained while the player kept the window closed;
   - `F.AuraMayReopen(host, C, unit)`: the hidden-window reopen gate (#96). It is false for a
     recipe without `C.reopenForAura` (Druid), without asking the host anything, and for a read
-    the client refuses (#163). For a buff hidden on an old answer, any member who reads again
-    asks for one rebuild (Magely #126);
+    the client refuses (#163). For a buff hidden on an old answer, or whose event couldn't be
+    read, any member who reads again asks for one rebuild (Magely #126, Codex on #168);
   - `F.AuraMayReopen`'s one condition: a single buff must be learned, enabled and in detect mode,
     and also be on the unit. A detect buff that's absent doesn't count because another, disabled
     buff is present;

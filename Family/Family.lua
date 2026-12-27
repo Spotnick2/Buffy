@@ -171,10 +171,16 @@ local function DetectedInGroup(host, def, groups, ord, last)
     return true
 end
 
--- Per host, the buffs hidden on an old answer, for F.AuraMayReopen: a window with no row left
+-- Per host, the buffs hidden on an old answer, or whose aura event on a hidden window
+-- couldn't be read (Codex on #168), for F.AuraMayReopen: a window with no row left
 -- would otherwise wait for an aura event on the very member who gained the buff meanwhile
 -- (Magely #126). Weak, so a host's entry goes with it.
 local unsure = setmetatable({}, { __mode = "k" })
+local function Unsure(host)
+    local marks = unsure[host]
+    if not marks then marks = {}; unsure[host] = marks end
+    return marks
+end
 
 -- The engine's isVisible for class C: always, when detected on the group, or in
 -- the instances ticked for it; in a battleground too for a buff in C.bgKeys whose
@@ -188,8 +194,7 @@ local unsure = setmetatable({}, { __mode = "k" })
 -- answer grows old (Magely #126). A key that is neither does nothing.
 function F.ShowRule(host, C)
     local reported, last, ending = {}, {}, {}
-    local old = unsure[host] or {}
-    unsure[host] = old
+    local old = Unsure(host)
 
     -- A cast's estimate ends with no event, and it was all that showed the row: ask for a
     -- rebuild then (Codex on #165). One timer per buff; a longer cast since gets the next
@@ -278,7 +283,8 @@ end
 -- A recipe without C.reopenForAura (Druid) has nothing to reopen for, and
 -- neither the host's visibility nor its aura read is called.
 --
--- A buff hidden on an old answer is the exception: the first member who reads again, with
+-- A buff hidden on an old answer, or one whose event came while nothing could be read (no
+-- combat, so no latch either), is the exception: the first member who reads again, with
 -- the buff or not, asks for one rebuild, which reads everybody. The reads close and open for
 -- the whole group at once (FOREVER-PROBE.md, two raid nights: no mixed sample in 1,152), so
 -- that rebuild settles it.
@@ -292,7 +298,8 @@ local function MayReopen(host, C, unit)
         if Detecting(host, C, def) then
             local seen = unit ~= nil and Detected(host, unit, def)
             if unit == nil or seen == "yes" or seen == "cast" then return true end
-            if seen == "no" and unsure[host] and unsure[host][def.id] then return true end
+            if seen == "blocked" then Unsure(host)[def.id] = true
+            elseif Unsure(host)[def.id] then return true end
         end
     end
     return false

@@ -122,9 +122,10 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
   stays on `?`, and the row can keep choosing it.
 - *When detected on a group member* (Shadow Protection, Amplify and Dampen Magic) goes by the last
   time Buffy could read the group's buffs. The game hides them as a boss fight begins: a row that was
-  hidden stays hidden, and one that was shown stays shown. Casting the buff yourself shows its row, and
-  one somebody else gives meanwhile may only show once buffs can be read again. After a `/reload` in
-  the middle of a fight the rows show until then. Not checked at a boss pull yet.
+  hidden stays hidden, and one that was shown stays shown. If you cast the buff yourself, its row can
+  appear once Buffy can rebuild its window, after the fight; one somebody else gives meanwhile may
+  only show once buffs can be read again. After a `/reload` in the middle of a fight, or for a group
+  Buffy hasn't read yet, the rows show until then. Not checked at a boss pull yet.
 - The number beside a row's icon counts the members without the buff: **red** when they're alive,
   muted red when Buffy only remembers it from before combat, **grey** when they're dead, white when
   they're offline. A row where everybody is dead says `DEAD`.
@@ -133,7 +134,8 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
   click before anyone gets a second, and the row's tooltip names who is next. Hunters (Feign Death could look like a
   death) and pets are left out. Not checked in game yet.
 - On a low-level player, Buffy casts the single buff at the highest rank you know that they can
-  take: up to 10 levels above theirs, the classic limit (the exact limit isn't measured on Forever). A player too low for every rank you know
+  take: up to 10 levels above theirs, the classic limit (the exact limit isn't measured on Forever). The
+  group buff always uses your highest rank, and so does the single when Buffy can't read their level. A player too low for every rank you know
   shows `LOW` and isn't counted as missing. When only low-level players are missing a buff, the
   left click casts the single buff on one of them within range, without a reagent. With all of them
   out of range, it can still cast the group buff, for a reagent, though everyone else has it; with

@@ -17,7 +17,8 @@ the right click on somebody revived in combat, and *When detected on a group mem
 - **Low-level players get a rank they can take** (LibGroupBuffs #169). Buffy used to cast your
   highest rank on everyone, and the game refused it with "Target is too low level". Now the single
   buff is cast at the highest rank you know that lands on that player: Arcane Intellect rank 3 on
-  a level 21. When only low-level players are missing a buff, the left click casts the
+  a level 21. The group buff always uses your highest rank, and so does the single when Buffy can't
+  read the player's level. When only low-level players are missing a buff, the left click casts the
   single buff on one of them within range, without a reagent; if that's so when a fight starts, it
   stays on that player until the fight ends. With all of them out of range, it can still cast the
   group buff, for a reagent, though everyone else has it; with *Skip unnecessary group recasts* on,
@@ -52,10 +53,11 @@ the right click on somebody revived in combat, and *When detected on a group mem
   them (#163): Shadow Protection, Amplify Magic and Dampen Magic. The game hides buffs as a boss
   fight begins, and Buffy took a hidden buff for a detected one, so the rows sat on `MISS` or
   `?` for the whole fight. It now keeps what it last saw: hidden stays hidden, shown stays shown. If you cast the
-  buff yourself while buffs are hidden, its row still shows, with the grey timer. One somebody else
+  buff yourself while buffs are hidden, its row can appear, with the grey timer, once Buffy can rebuild
+  its window: after the fight, since the game locks it in combat. One somebody else
   gives meanwhile may only show once the game lets Buffy read buffs again. The final version of this
   fix is *not checked in game yet*. After a
-  `/reload` in the middle of a fight Buffy has seen nothing yet, so the rows show as before.
+  `/reload` in the middle of a fight, or for a group Buffy hasn't read yet, the rows show as before.
 - **The test window no longer moves the real window** (LibGroupBuffs r50, #154 there). Opened
   before the window's first showing, with Window growth changed during a test, or with
   `/buffy reset` typed in one, the window used to come back hundreds of units away, and could

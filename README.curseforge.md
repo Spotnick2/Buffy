@@ -38,22 +38,25 @@ the single one when you're solo and once you've learned it. **Right-click** buff
 
 ## New in 1.3.0
 
-- **The right rank for low-level players:** no more "Target is too low level". Buffy casts the
-  highest rank you know that they can take, and shows `LOW` for someone too low for all of them.
+- **Lower ranks for low-level players:** when Buffy can read a player's level, it casts your single
+  buff at the highest rank they should be able to take, and shows `LOW` for someone too low for all
+  of them. Group buffs still use your highest rank.
 - **See who is dead and who needs a buff:** the number beside each row is split by colour, red for
   alive and missing the buff, grey for dead, white for offline.
 - **Rebuff someone revived mid-fight:** right-click their group's row, and the tooltip names who
   is next. Hunters and pets are left out.
-- **Out of reagents?** The left click casts the single buff instead of a group buff the game refuses.
+- **Out of reagents?** When Buffy can confirm the reagent your group buff needs is missing, the left
+  click casts the single buff instead, if you've learned it.
 - **A grey timer instead of `?`:** when the game hides buffs, a buff you cast shows an estimated
   time until Buffy can read the real one.
 - **Fewer rows at boss pulls:** Shadow Protection, Amplify and Dampen Magic set to *When detected on
-  a group member* should no longer appear when nobody has them.
+  a group member* should stay hidden through the pull if Buffy had already seen that nobody has them.
 - **Test window fixes:** it no longer moves your real window, and `/buffy` commands typed during a
   test act on the real one.
 
-Not yet checked in a real fight: the revived right-click and the boss pull fix. The out-of-reagent
-click and the grey timer's accuracy are untested in game too. Please report how they go.
+Not yet checked in game: the revived right-click, the boss pull fix, the out-of-reagent click, the
+grey timer's accuracy, the exact level a rank stops landing at, and a group buff cast with someone
+too low for it in the group. Please report how they go.
 
 ## Getting started
 

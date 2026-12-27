@@ -34,6 +34,7 @@ for class, buffs in pairs(WANT) do
 end
 
 -- The owner's case: a mage of 60 with every rank, and a level 21 hunter in the party.
+H.check(reads, "the library reads the rank levels (r54; Buffy pins r55)")
 if reads then
     local B = H.load("MAGE")
     local def = B.class.defs[1]

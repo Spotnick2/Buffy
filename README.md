@@ -115,8 +115,18 @@ it, it buys no reagents while Buffy is loaded: only Buffy restocks.
   still on `?` before one with a grey timer; a shorter remembered timer can still come first. In
   combat the row keeps the target it had when the fight began, so a second click can go to the
   same member. A single buff cast on a pet gives it no grey timer: after Thorns on a pet never read, it
-  stays on `?`, and the row can keep choosing it. A "missing" Buffy only remembers from before
-  combat is drawn muted.
+  stays on `?`, and the row can keep choosing it.
+- The number beside a row's icon counts the members without the buff: **red** when they're alive,
+  muted red when Buffy only remembers it from before combat, **grey** when they're dead, white when
+  they're offline. A row where everybody is dead says `DEAD`.
+- When a player in a row's group dies and is revived during a fight, the row's right click casts the
+  single buff on them, up to two clicks per revival. With several players revived, each gets a first
+  click before anyone gets a second, and the row's tooltip names who is next. Hunters (Feign Death could look like a
+  death) and pets are left out. Not checked in game yet.
+- On a low-level player, Buffy casts the single buff at the highest rank you know that they can
+  take: up to 10 levels above theirs, the classic limit. A player too low for every rank you know
+  shows `LOW` and isn't counted as missing. When only low-level players are missing a buff, the
+  left click casts the single buff on one of them, without a reagent.
 - Hunter and warlock pets don't count for Fortitude, Divine Spirit, Shadow Protection, Mark of
   the Wild or Arcane Intellect, and aren't offered as their targets. On Forever these pets scale
   from their master. Druid Thorns in *Everyone* mode includes pets when *Track eligible pets* is on.

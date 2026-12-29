@@ -133,7 +133,7 @@ for _, class in ipairs({ "PRIEST", "MAGE", "DRUID" }) do
     end
     on:SetChecked(true); on:GetScript("OnClick")(on)
     H.eq(shown(target), true, class .. ": the target shows at once")
-    H.eq(target.steps, 199, class .. ": by one from 1 to 200")
+    H.eq(H.steps(target), 199, class .. ": by one from 1 to 200")
     H.slide(target, 1); H.eq(B.Get(restock.targetKey), 1, class .. ": target 1")
     H.slide(target, 200); H.eq(B.Get(restock.targetKey), 200, class .. ": target 200")
     H.slide(target, 120)

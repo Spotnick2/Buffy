@@ -37,15 +37,8 @@ end
 --   outgoing one; SelectCategory (:841) switches in place; OpenToCategory (:313) opens the
 --   panel first, whose Open wipes the pending changes (:305-326, :587-590): counted in
 --   WoW.settings.wipes.
--- - MinimalSliderWithSteppersTemplate (Blizzard_SharedXML/Shared/Slider/MinimalSlider.lua,
---   MinimalSliderTemplates.xml:34): .Slider, .Back, .Forward and the mixin's Init (:126, steps
---   are intervals), SetEnabled (:185), SetValue (:202) and RegisterCallback (CallbackRegistry.lua
---   :112, the callback gets owner, value).
--- - WowStyle1DropdownTemplate (Blizzard_Menu/Mainline/MenuTemplates.xml:3, DropdownButtonMixin,
---   DropdownButton.lua:237 SetupMenu, :255 GenerateMenu): the generator runs on a description
---   that records its radios; H.choices / H.pick read and click them.
--- Mixin methods are set on the frame itself, as a mixin's are, so the methods check sees only
--- the widget API they call.
+-- The pages' stepper sliders and dropdowns are the kit's templates: WoW.choices(dd) reads a
+-- dropdown's entries and WoW.pick(dd, text) clicks one.
 local function installSettings()
     local S = { categories = {}, wipes = 0, selected = {} }
     WoW.settings = S
@@ -92,48 +85,6 @@ local function installSettings()
     RegisterGameMenuEscHandler = function()
         error("Buffy must not register a game-menu Escape handler (#121)", 2)
     end
-    MinimalSliderWithSteppersMixin = { Event = { OnValueChanged = "OnValueChanged" } }
-    WoW.templates.MinimalSliderWithSteppersTemplate = function(w)
-        w.Slider = CreateFrame("Slider", nil, w, "MinimalSliderTemplate")
-        w.Back, w.Forward = CreateFrame("Button", nil, w), CreateFrame("Button", nil, w)
-        local callbacks = {}
-        rawset(w, "RegisterCallback", function(_, event, fn, owner) callbacks[event] = { fn, owner } end)
-        rawset(w, "Init", function(self, value, lo, hi, steps)
-            self.Slider:SetMinMaxValues(lo, hi)
-            self.Slider:SetValueStep((hi - lo) / steps)
-            self.Slider:SetValue(value)
-            self.steps = steps
-            self.Slider:SetScript("OnValueChanged", function(_, v)
-                local c = callbacks.OnValueChanged
-                if c then c[1](c[2], v) end
-            end)
-        end)
-        rawset(w, "SetEnabled", function(self, on)
-            self.sliderEnabled = on
-            self.Slider:SetEnabled(on); self.Back:SetEnabled(on); self.Forward:SetEnabled(on)
-        end)
-        rawset(w, "SetValue", function(self, v) self.Slider:SetValue(v) end)
-    end
-    WoW.templates.WowStyle1DropdownTemplate = function(w)
-        -- The template's own hover handlers (ButtonStateBehaviorMixin's OnEnter / OnLeave set and
-        -- clear `over`, which drives the arrow's atlas), so a test sees whether they're kept.
-        w:SetScript("OnEnter", function(self) self.over = true end)
-        w:SetScript("OnLeave", function(self) self.over = false end)
-        rawset(w, "SetupMenu", function(self, gen)
-            self.menuGenerator = gen
-            if self:IsShown() then self:GenerateMenu() end
-        end)
-        rawset(w, "GenerateMenu", function(self)
-            local root = { radios = {} }
-            function root:CreateRadio(text, isSelected, setSelected)
-                self.radios[#self.radios + 1] = { text = text, isSelected = isSelected, setSelected = setSelected }
-            end
-            self.menuGenerator(self, root)
-            self.menu = root
-            self.generated = (self.generated or 0) + 1
-            for _, r in ipairs(root.radios) do if r.isSelected() then self.selectedText = r.text end end
-        end)
-    end
 end
 
 -- The Settings page a name names, shown as the panel shows it (another one hides). The name is
@@ -146,20 +97,13 @@ function H.openSettings(name)
     WoW.flushTimers()
 end
 function H.closeSettings() SettingsPanel:Hide() end
--- A dropdown's radios, as { text = selected } and in order; H.pick clicks one by its text.
-function H.choices(dd)
-    dd:GenerateMenu()
-    local list = {}
-    for _, r in ipairs(dd.menu.radios) do list[#list + 1] = r.text end
-    return list, dd.selectedText
-end
-function H.pick(dd, text)
-    dd:GenerateMenu()
-    for _, r in ipairs(dd.menu.radios) do if r.text == text then r.setSelected(); dd:GenerateMenu(); return true end end
-    return false
-end
 -- A stepper slider moved by the player.
 function H.slide(s, v) s.Slider:SetValue(v) end
+-- The number of steps it moves in, from one end to the other.
+function H.steps(s)
+    local lo, hi = s.Slider:GetMinMaxValues()
+    return math.floor((hi - lo) / s.Slider:GetValueStep() + 0.5)
+end
 
 function H.load(class, suite, beforeLogin)
     dofile(library .. "/tests/wow_stubs.lua")
@@ -168,11 +112,6 @@ function H.load(class, suite, beforeLogin)
     WoW.allowMethod("SetNormalTexture", "SetPushedTexture", "SetHighlightTexture", "SetCheckedTexture", "EnableKeyboard")
     WoW.SetPlayerDefaults({ class = class or "PRIEST", name = "Buffy Test", level = 60 })
     WoW.reset()
-    -- WowTestKit #158: the kit has no geterrorhandler. The client's reports the error and the
-    -- caller goes on; here it is recorded in H.handled.
-    WoW.allowGlobal("geterrorhandler")
-    H.handled = {}
-    geterrorhandler = function() return function(e) H.handled[#H.handled + 1] = e end end
     installSettings()
     Buffy, LibStub, BuffyDB, BuffyAccountDB = nil, nil, nil, nil
     GlassUI = suite and { Suite = suite } or nil

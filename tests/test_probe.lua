@@ -119,10 +119,7 @@ H.check(not newLines:find("MISSING", 1, true), "no MISSING diagnostic on a cast"
 -- its widgets, so Show and Refresh are no-ops for this test.
 local FP = ForeverProbe
 FP.Steps.Show, FP.Steps.Refresh = function() end, function() end
-local handled = {}
-WoW.allowGlobal("geterrorhandler")         -- a client global the shared stub leaves out
-local realHandler = rawget(_G, "geterrorhandler")
-geterrorhandler = function() return function(e) handled[#handled + 1] = e end end
+H.eq(#WoW.errors, 0, "no error handled so far")
 H.check(T.Probe:StartSteps("pin"), "the procedure starts")
 local rec = ForeverProbeDB.steps.records["BuffyProbe/pin"]
 FP.Steps.Next()                                  -- 1: the setup step; 2 runs on arrival
@@ -137,7 +134,7 @@ H.eq(rec.at, 3, "a throwing command keeps the step")
 H.eq(r3.errors, 1, "the error is counted on the step")
 H.check(r3.status == nil and r3.check == nil, "the step neither completed nor ran its check")
 H.check(tostring(r3.lastError):find("boom from /buffy", 1, true) ~= nil, "the command's error is recorded")
-H.eq(#handled, 1, "the error reached the error handler")
+H.eq(#WoW.errors, 1, "the error reached the error handler")
 H.check(table.concat(BuffyProbeDB.log, "\n"):find("/buffy help: ERROR", 1, true) ~= nil, "the failure is logged")
 SlashCmdList.BUFFY = nil                         -- a missing handler fails the same way
 FP.Steps.Run()
@@ -145,7 +142,6 @@ H.eq(rec.at, 3, "a missing command keeps the step")
 H.eq((rec.results[3] or {}).errors, 2, "and counts as an error")
 SlashCmdList.BUFFY = realSlash
 FP.Steps.Stop("test over")
-rawset(_G, "geterrorhandler", realHandler)
 
 -- #52, the cooldown pane's measurements.
 H.check(ForeverProbe.procedures["BuffyProbe/cd"] ~= nil, "the cd procedure is defined")

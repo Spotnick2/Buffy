@@ -153,8 +153,8 @@ do
     local B = H.load("PRIEST", nil, function()
         Buffy.RegisterOptions = function() error("options boom", 0) end
     end)
-    H.eq(#H.handled, 1, "the settings error reached the error handler")
-    H.eq(H.handled[1], "options boom", "and it is that error")
+    H.eq(#WoW.errors, 1, "the settings error reached the error handler")
+    H.eq(WoW.errors[1], "options boom", "and it is that error")
     H.check(B.ui ~= nil and B.ui:MainFrame() ~= nil, "the window is built after it")
     B.SetConfig("showSolo", true)
     WoW.flushTimers()
